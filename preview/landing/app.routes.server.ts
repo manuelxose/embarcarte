@@ -3,6 +3,7 @@ import { CATALOG_PREVIEW_ROUTES } from '../../src/app/marea-catalog/models/catal
 import { BUNDLE_PREVIEW_ROUTES } from '../../src/app/marea-catalog/models/bundle-identity';
 import { CONFIGURATOR_PREVIEW_ROUTES } from '../../src/app/marea-catalog/models/configurator-identity';
 import { GOVERNANCE_PREVIEW_ROUTES } from '../../src/app/marea-catalog/models/governance-identity';
+import { PAYMENTS_PREVIEW_ROUTES } from '../../src/app/marea-catalog/models/payments-identity';
 
 /**
  * SSR is proved per request for both preview locales and every internal
@@ -34,6 +35,11 @@ const governanceServerRoutes: ServerRoute[] = GOVERNANCE_PREVIEW_ROUTES.map((rou
   renderMode: RenderMode.Server,
 }));
 
+const paymentsServerRoutes: ServerRoute[] = PAYMENTS_PREVIEW_ROUTES.map((route) => ({
+  path: route.path,
+  renderMode: RenderMode.Server,
+}));
+
 export const serverRoutes: ServerRoute[] = [
   { path: '', renderMode: RenderMode.Server },
   { path: 'marea', renderMode: RenderMode.Server },
@@ -42,5 +48,6 @@ export const serverRoutes: ServerRoute[] = [
   ...bundleServerRoutes,
   ...configuratorServerRoutes,
   ...governanceServerRoutes,
+  ...paymentsServerRoutes,
   { path: '**', renderMode: RenderMode.Server, status: 404 },
 ];
