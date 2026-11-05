@@ -17,6 +17,13 @@
 | RES-MC26-08 | No approved privacy basis, DPA or DPIA for any customer data processing. | BLOCKER | **OPEN — external** | MC-26 processes no personal customer data; synthetic identities only. `GATE-PRIVACY-DPA-DPIA = BLOCKED`. |
 | RES-MC26-09 | Screen-reader and assistive-technology testing not run. | MEDIUM | **OPEN** | WCAG conformance is **not claimed**. Automation (axe) is not equivalent to manual AT testing. |
 | RES-MC26-10 | Professional English copy review not completed. | LOW | **OPEN** | Inherited from earlier milestones; unchanged by MC-26. |
+| RES-MC26-11 | Webhook signature is a deterministic non-cryptographic FNV-1a over a synthetic test key; it proves the domain wiring, not authenticity against an adversary. | MEDIUM | **OPEN — by design** | `WEBHOOK_FACTS.signingKeyIsSecret = false`. A real integration must supply a provider HMAC secret, which does not exist. The validator asserts this limitation rather than hiding it. |
+
+## 1a. Defects found and closed during MC-26 (captain review)
+
+| ID | Defect | Found by | Fix | Evidence |
+| --- | --- | --- | --- | --- |
+| D-MC26-01 | The webhook freshness check was **one-sided** (age only). An event timestamped ~31 years in the future verified as `ACCEPTED`, defeating freshness entirely. | Captain, by direct probing of `verifyWebhook` (not by trusting the implementation report) | Added a two-sided window: `now - maxAgeEpochMs <= ts <= now + maxFutureSkewEpochMs` (default skew 300 000 ms); far-future timestamps are refused `WEBHOOK_TIMESTAMP_EXPIRED`. Made normative in `MC26-TRANSACTION-ARCHITECTURE.md` §7 and asserted by the adversarial suite. | Probe at `now=T`, `maxAge=300 000`: `+999 999 999 999` REJECTED, `+1 000 000` REJECTED, `0` ACCEPTED, `-60 000` ACCEPTED, `-299 000` ACCEPTED, `-301 000` REJECTED. Typecheck PASS after the fix. |
 
 ## 2. Inherited debt — kept visible
 

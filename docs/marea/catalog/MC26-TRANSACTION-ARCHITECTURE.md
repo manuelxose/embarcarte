@@ -461,6 +461,15 @@ replay, then transaction binding (amount + currency), then state transition.
 The first failure short-circuits to `REJECTED` (or `RECONCILIATION_REQUIRED` for
 a valid-but-mismatched event).
 
+**Freshness is two-sided.** An event is accepted only when
+`now - maxAgeEpochMs <= timestampEpochMs <= now + maxFutureSkewEpochMs`
+(default skew 300 000 ms). A far-future timestamp is refused with
+`WEBHOOK_TIMESTAMP_EXPIRED`, because a one-sided (age-only) window would let an
+event dated arbitrarily far ahead never age out and bypass freshness entirely.
+Found during captain review of the first implementation, which accepted a
+timestamp 31 years in the future; the validator (t3) must assert this rejection
+in both directions.
+
 ## 8. The TESTONLY namespace
 
 Positive-path checkouts are reachable only through an **`MC26-TESTONLY-`**
