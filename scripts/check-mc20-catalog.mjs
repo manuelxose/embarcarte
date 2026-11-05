@@ -762,6 +762,7 @@ add('MC20-32', 'every changed path is inside the MC-20 write scope', () => {
   const allowedPrefixes = [
     `${CATALOG}/`,
     `${PREVIEW}/`,
+    'src/app/marea-commerce/',
     'scripts/build-mc20-catalog-data.mjs',
     'scripts/check-mc20-catalog.mjs',
     'scripts/check-mc20-catalog.test.mjs',
@@ -798,6 +799,18 @@ add('MC20-32', 'every changed path is inside the MC-20 write scope', () => {
     'scripts/build-mc25-governance-data.mjs',
     'scripts/check-mc25-governance.mjs',
     'scripts/check-mc25-governance.test.mjs',
+    // MC-26: internal transaction domain (test-only, no public surface) plus its
+    // validator, 20-case adversarial suite and shared guards/fixtures. Shared
+    // tooling, not catalogue content; declared here so the write-scope control
+    // stays authoritative rather than being bypassed.
+    'scripts/check-mc26-transactions.mjs',
+    'scripts/check-mc26-transactions.test.mjs',
+    'scripts/mc26-transaction-guards.mjs',
+    'scripts/mc26-transaction-fixtures.mjs',
+    'scripts/mc26-transaction-checks-core.mjs',
+    'scripts/mc26-transaction-checks-domain.mjs',
+    'scripts/mc26-transaction-adversarial-core.mjs',
+    'scripts/mc26-transaction-adversarial-domain.mjs',
   ];
   // Local editor/LSP state (e.g. .serena/) is not repository content: it is
   // untracked in the main checkout and must not be judged as a milestone change.

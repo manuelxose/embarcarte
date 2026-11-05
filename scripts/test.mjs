@@ -30,6 +30,11 @@ const stages = [
   // stages are REQUIRED: a missing MC-25 control must fail the runner.
   { id: 'mc25', file: 'scripts/check-mc25-governance.mjs' },
   { id: 'mc25unit', file: 'scripts/check-mc25-governance.test.mjs', tests: true },
+  // MC-26: the validator proves the zero commercial invariant and the refusal
+  // surface; the suite exercises the 20 adversarial boundaries. REQUIRED - a
+  // missing MC-26 control must fail the runner.
+  { id: 'mc26', file: 'scripts/check-mc26-transactions.mjs' },
+  { id: 'mc26unit', file: 'scripts/check-mc26-transactions.test.mjs', tests: true },
 ];
 
 const results = [];
