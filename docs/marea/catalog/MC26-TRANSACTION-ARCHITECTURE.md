@@ -378,9 +378,24 @@ Invariants:
 - A verified event is one that passed layer G (signature, freshness, non-replay,
   known transaction) **and** matched amount and currency. No client callback or
   success redirect can produce any transition (A-04).
+- **Check order (normative).** `transitionPayment` validates in this sequence:
+  1. known current state (`UNKNOWN_PAYMENT_STATE`);
+  2. for a `PROVIDER_EVENT`, the runtime provenance token
+     (`FORGED_PAYMENT_CONFIRMATION`) — this precedes the transition table, so a
+     caller-built event is refused from **any** state, not only where the table
+     happens to be illegal;
+  3. intent binding, single-refund and expiry;
+  4. the transition table (`ILLEGAL_PAYMENT_TRANSITION`).
+  The consequence is deliberate: a **minted but out-of-order** event (for example
+  a minted `CAPTURED` while the record is still `CHECKOUT_PENDING`) is
+  `ILLEGAL_PAYMENT_TRANSITION`, whereas a **caller-built** event is always
+  `FORGED_PAYMENT_CONFIRMATION`. Tests assert both codes separately so neither
+  passes for the wrong reason.
 - `CAPTURED` is reachable only from `AUTHORIZED`; `REFUNDED` has no outgoing
   transition, so a second refund is refused (case 15).
-- State objects are frozen; mutation is rejected (A-03).
+- State objects are frozen; mutation is rejected (A-03). Every embedded `Money`
+  is frozen too (**D-MC26-03**): an order intent's amount is authoritative for the
+  reconciliation binding, so a mutable nested amount would rewrite the check.
 
 ### 7.2 Invoice lifecycle (layer E) — assigned, ceiling `DRAFT`
 
