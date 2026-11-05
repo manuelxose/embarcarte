@@ -19,6 +19,7 @@ import type {
 } from './provider-adapter';
 import type { RuntimeContext } from './checkout-eligibility';
 import { fnv1aHex } from './digest';
+import { makeMoney } from './money';
 
 export const OFFLINE_TEST_ADAPTER: PaymentProviderAdapter = Object.freeze({
   id: 'MC26-OFFLINE-TEST-ADAPTER',
@@ -28,7 +29,7 @@ export const OFFLINE_TEST_ADAPTER: PaymentProviderAdapter = Object.freeze({
     const session: ProviderSession = {
       sessionId: `MC26-TESTONLY-SESSION-${fnv1aHex(request.intentId)}`,
       intentId: request.intentId,
-      amount: request.amount,
+      amount: makeMoney(request.amount.amountMinor, request.amount.currency),
       tokenized: true,
       synthetic: true,
     };

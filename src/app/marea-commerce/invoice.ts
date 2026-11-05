@@ -11,6 +11,7 @@
  */
 
 import type { Money } from './money';
+import { makeMoney } from './money';
 
 export const INVOICE_STATES = ['PREVIEW', 'DRAFT', 'LEGALLY_ISSUED'] as const;
 
@@ -59,7 +60,7 @@ export function createInvoicePreview(invoiceId: string, amount: Money): InvoiceR
     invoiceId,
     state: 'PREVIEW',
     accountingState: 'UNPOSTED',
-    amount,
+    amount: makeMoney(amount.amountMinor, amount.currency),
     legalIdentity: null,
     synthetic: true,
   };

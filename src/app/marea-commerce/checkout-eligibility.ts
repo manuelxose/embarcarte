@@ -20,6 +20,7 @@ import {
   evaluateSkuReadiness,
 } from '../marea-catalog/governance/sku-readiness';
 import type { Money } from './money';
+import { makeMoney } from './money';
 import { fnv1aHex } from './digest';
 
 export type RuntimeContext = 'TEST' | 'PRODUCTION';
@@ -195,10 +196,7 @@ export class InMemoryCheckoutStore {
     const intent: OrderIntent = {
       intentId: `${TESTONLY_PREFIX}INTENT-${fnv1aHex(submission.idempotencyKey)}`,
       targetId: eligibility.target.targetId,
-      amount: {
-        amountMinor: eligibility.target.amountMinor,
-        currency: eligibility.target.currency,
-      },
+      amount: makeMoney(eligibility.target.amountMinor, eligibility.target.currency),
       context: submission.context,
       expiresAtEpochMs: submission.expiresAtEpochMs,
       realOrder: false,
