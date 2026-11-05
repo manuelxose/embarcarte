@@ -36,7 +36,7 @@ A green D1 never implies D2–D5.
 | A-12 | Production bundle has 0 payment test code and 0 catalogue identifiers | D1 | build + validator | **PASS** — real production build: 206 built files, 0 MC-26 payment-test symbols (D-MC26-05 corrected the scan scope) |
 | A-13 | All 20 adversarial boundaries fail closed | D1 | test suite | **PASS** — 20/20 validator + 24/24 adversarial incl. negative controls |
 | A-14 | Typecheck, production build, preview build, negative binding, MC-25 and catalogue regressions green | D1 | command set | **PASS** — tsc PASS; production and preview builds PASS; negative binding rejected; MC-20 56/56, MC-22 56/56, MC-23 15/15, MC-24 13/13, MC-25 20/20; unit 108/108; E2E 140/140 |
-| A-15 | Independent audit by a non-author; BLOCKER/MAJOR closed | D1 | audit record | **PENDING** — independent audit in progress |
+| A-15 | Independent audit by a non-author; BLOCKER/MAJOR closed | D1 | audit record | **PASS** — native independent auditor (non-author): `PASS_INTERNAL_SCOPE`, 0 BLOCKER, 0 MAJOR; MINOR F-MC26-A1 fixed in `45fb6cb`; 3 INFO accepted and disclosed |
 | A-16 | Zero real orders, payments, invoices, subscriptions | D1 | validator | **PASS** — validator MC26-01: all four counters zero |
 | A-17 | External gates preserved open and unmodified | D1 | validator | **PASS** — validator MC26-18: 12 external gates intact and open |
 
