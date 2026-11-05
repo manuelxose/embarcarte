@@ -12,7 +12,11 @@ what was executed and what was not.
 | --- | --- | --- |
 | 1 | Claude Code (external) | **DENIED ALL TOOLS.** The sandbox refused pwsh, Glob and Read on the worktree path, so the auditor could not run `git log` or any command. It issued **no verdict** and explicitly refused to invent one. |
 | 2 | Claude Code (external, retry with narrower permissions) | **DENIED AGAIN.** Bash denied in "don't ask" mode and Read denied for the worktree. Again issued **no verdict**, correctly, and did not attempt to bypass the denial. |
-| 3 | Native DSH subagent, `deepseek-official/deepseek-v4-pro` | see §2 |
+| 3 | Native DSH subagent, `deepseek-official/deepseek-v4-pro`, time-boxed | **COMPLETED** — `PASS_INTERNAL_SCOPE`, 0 BLOCKER, 0 MAJOR. See §2. |
+
+A fourth (preceding) native attempt ran ~22 minutes without reporting and was
+interrupted with **no findings**; that is recorded as an unsuccessful attempt, not
+as a pass, and it was replaced by the time-boxed attempt above.
 
 The two external attempts are recorded as failures of the environment, not as
 passes. No verdict was fabricated for either.
