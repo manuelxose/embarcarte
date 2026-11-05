@@ -1,0 +1,68 @@
+# MC-26 residual risk and inherited-debt register
+
+**Milestone:** MC-26/36
+**Rule:** no internal success closes an external gate. Debt is recorded, not hidden.
+
+## 1. Residual risks introduced or carried by MC-26
+
+| ID | Risk | Severity | Status | Mitigation / statement |
+| --- | --- | --- | --- | --- |
+| RES-MC26-01 | No live payment provider and no approved merchant agreement; the only executed adapter is an offline deterministic test adapter. | HIGH | **OPEN — accepted residual** | The adapter contract is real and vendor-neutral; the live client is deliberately not implemented. `GATE-PAYMENTS = BLOCKED` remains. Real provider sandbox verification is **NOT VERIFIED**, not "passed". |
+| RES-MC26-02 | No durable persistence infrastructure. Webhook idempotency and reconciliation are exercised against a test-only store. | HIGH | **OPEN — accepted residual** | Crash-safe durability is **NOT VERIFIED**. In-memory tests cannot prove crash recovery. A production-grade recovery claim is withheld. |
+| RES-MC26-03 | No legal entity, no fiscal identity, no approved invoice template and no numbering sequence. | HIGH | **OPEN — external** | `LEGALLY_ISSUED` is unreachable by construction. No real invoice can be issued. Requires legal and accounting approval outside engineering. |
+| RES-MC26-04 | No approved VAT rates, no OSS decision, no import-VAT or Incoterms treatment. | HIGH | **OPEN — external** | Only labelled synthetic tax fixtures exist. No produced rate may be promoted to a real price. |
+| RES-MC26-05 | No billing contract exists, so subscription activation cannot be authorised. | HIGH | **OPEN — external** | Subscription lifecycle terminates at a synthetic test entitlement. No live recurring charge. |
+| RES-MC26-06 | Zero real orders are possible while every catalogue object is `NOT_ORDERABLE`, so the checkout happy path is only proven synthetically. | MEDIUM | **OPEN — by design** | The real path is proven to refuse; the synthetic path is confined to an `MC26-TESTONLY-` namespace. |
+| RES-MC26-07 | Deposit/refund, chargeback, reserve and fraud-screening terms are not agreed. | HIGH | **OPEN — external** | Refund restrictions are modelled as refusals, not promises. Chargeback exposure `UNKNOWN`. |
+| RES-MC26-08 | No approved privacy basis, DPA or DPIA for any customer data processing. | BLOCKER | **OPEN — external** | MC-26 processes no personal customer data; synthetic identities only. `GATE-PRIVACY-DPA-DPIA = BLOCKED`. |
+| RES-MC26-09 | Screen-reader and assistive-technology testing not run. | MEDIUM | **OPEN** | WCAG conformance is **not claimed**. Automation (axe) is not equivalent to manual AT testing. |
+| RES-MC26-10 | Professional English copy review not completed. | LOW | **OPEN** | Inherited from earlier milestones; unchanged by MC-26. |
+
+## 2. Inherited debt — kept visible
+
+| Item | Owner of closure | MC-26 effect |
+| --- | --- | --- |
+| `FINANCIAL_V18` | Finance | unchanged |
+| `MC16_FINAL_02` | Commerce data | unchanged |
+| MC-13 `F-05` / `F-11` / `F-14` | Financial model | unchanged |
+| MC-15 `GSC-01` / `GSC-02` | SEO / Search Console | unchanged |
+| AIS licensing `DEC-04` | Legal | unchanged |
+| HUB hardware selection | Hardware | unchanged |
+| Zero verified compatibility rows | MC-24 / hardware | unchanged |
+| Professional English review | Editorial | unchanged |
+| Manual WCAG / AT testing | Accessibility | unchanged |
+| Six inherited unformatted MC-23 files | Engineering | preserved, not reformatted |
+| Heuristic claims validation limitations | Governance | unchanged |
+| No durable SKU approval backend | MC-25 successor | unchanged; MC-26 does not invent one |
+| No merchant SKU registry | Commercial | unchanged; empty frozen registry preserved |
+| No approved price list | Commercial | unchanged; 0 approved prices |
+| No verified inventory | Operations | unchanged; 0 verified stock rows |
+| No approved privacy / consumer terms | Legal | unchanged; `GATE-CONSUMER-TERMS` open |
+| No payment merchant agreement | Commercial/Legal | blocks D2–D5; `GATE-PAYMENTS = BLOCKED` |
+
+## 3. External gates — immutable in MC-26
+
+```
+TRADEMARK_LEGAL_CLEARANCE = NOT_GRANTED
+MAREA_PUBLIC_USE = NO_GO
+SOURCE_IP_CLEARANCE = NOT_CLEARED
+LICENSING_RIGHTS_GRANTED = false
+PRICE_APPROVED = NONE
+COMMERCIAL_AVAILABILITY = NOT_FOR_SALE
+PUBLICATION_AUTHORIZED = false
+INDEXATION_AUTHORIZED = false
+PRODUCTION_DEPLOYMENT = NOT_AUTHORIZED
+GATE-PRIVACY-DPA-DPIA = BLOCKED
+GATE-PAYMENTS = BLOCKED
+PILOT_SAFETY_GATE = BLOCKED
+```
+
+## 4. Claims MC-26 explicitly does NOT make
+
+- Live payment integration, or a verified provider sandbox run.
+- PCI DSS compliance of any kind; MC-26 never touches card data because it collects none.
+- Durable database recovery or crash-safe idempotency.
+- Legal compliance, fiscal validity or invoice issuance authority.
+- Subscription SLA, renewal obligations or customer service capability.
+- Commercial readiness of any product.
+- WCAG conformance.
