@@ -305,6 +305,37 @@ export function defineCoreCases(both, context) {
       'DOUBLE_REFUND_REJECTED',
       'second refund',
     );
+
+    // Audit finding F-MC26-A1, defence in depth: when a state record carries the
+    // authoritative amount, the state machine itself refuses a minted event whose
+    // amount or currency differs, without relying on reconcileEvent.
+    const bound = commerce.createPaymentStateRecord(
+      intent.intent.intentId,
+      null,
+      intent.intent.amount,
+    );
+    assert.equal(Object.isFrozen(bound.amount), true, 'the bound amount must be frozen');
+    const boundSession = commerce.transitionPayment(bound, { kind: 'SESSION_CREATED' });
+    assert.ok(boundSession.ok);
+    assert.equal(
+      Object.isFrozen(boundSession.state.amount),
+      true,
+      'the bound amount survives a transition, still frozen',
+    );
+    for (const override of [{ amountMinor: 1 }, { currency: 'ZZZ' }]) {
+      const wrong = commerce.transitionPayment(boundSession.state, {
+        kind: 'PROVIDER_EVENT',
+        event: commerce.mintVerifiedEvent(
+          fx.rawEvent('AUTHORIZED', { intentId: intent.intent.intentId, ...override }),
+        ),
+      });
+      assert.equal(
+        wrong.ok,
+        false,
+        `a mismatched event must be refused (${JSON.stringify(override)})`,
+      );
+      assert.match(wrong.detail, /AMOUNT_MISMATCH|CURRENCY_MISMATCH/u);
+    }
   });
 
   both('a7 a client amount is ignored and malformed money is refused', () => {

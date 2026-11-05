@@ -10,6 +10,8 @@
  */
 
 import type { ProviderEventType } from './provider-adapter';
+import type { Money } from './money';
+import { makeMoney, moneyMatches } from './money';
 
 export const PAYMENT_STATES = [
   'CHECKOUT_PENDING',
@@ -58,6 +60,12 @@ export interface PaymentStateRecord {
   readonly state: PaymentState;
   readonly expiresAtEpochMs: number | null;
   readonly transitionCount: number;
+  /**
+   * The authoritative amount bound to this payment, when known. When present,
+   * `transitionPayment` re-checks every provider event against it (audit finding
+   * F-MC26-A1, defence in depth). Absent on bare fixture records.
+   */
+  readonly amount?: Money;
 }
 
 export const PAYMENT_REFUSAL_CODES = [
@@ -150,12 +158,14 @@ export type PaymentTransitionResult =
 export function createPaymentStateRecord(
   intentId: string,
   expiresAtEpochMs: number | null,
+  amount?: Money,
 ): PaymentStateRecord {
   const record: PaymentStateRecord = {
     intentId,
     state: 'CHECKOUT_PENDING',
     expiresAtEpochMs,
     transitionCount: 0,
+    ...(amount === undefined ? {} : { amount: makeMoney(amount.amountMinor, amount.currency) }),
   };
   return Object.freeze(record);
 }
@@ -248,6 +258,23 @@ export function transitionPayment(
         detail: 'the event is bound to a different order intent',
       };
     }
+    // Defence in depth (audit finding F-MC26-A1): when the record carries the
+    // authoritative amount, re-check the event against it HERE rather than
+    // relying solely on reconcileEvent. A record without a bound amount (a bare
+    // fixture record) skips this check, so existing callers are unaffected.
+    if (current.amount !== undefined) {
+      const match = moneyMatches(current.amount, {
+        amountMinor: event.amountMinor,
+        currency: event.currency,
+      });
+      if (match !== 'OK') {
+        return {
+          ok: false,
+          code: 'ILLEGAL_PAYMENT_TRANSITION',
+          detail: `the provider event amount does not match the intent amount (${match})`,
+        };
+      }
+    }
     if (current.state === 'REFUNDED' && event.type === 'REFUNDED') {
       return {
         ok: false,
@@ -284,6 +311,7 @@ export function transitionPayment(
     state: to,
     expiresAtEpochMs: current.expiresAtEpochMs,
     transitionCount: current.transitionCount + 1,
+    ...(current.amount === undefined ? {} : { amount: current.amount }),
   };
   return { ok: true, state: Object.freeze(next) };
 }
