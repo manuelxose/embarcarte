@@ -173,7 +173,7 @@ non-TEST runtime context all produce a **refusal**, never a success.
 | T2 | Catalogue vs test | `MC26-TESTONLY-` targets live in a separate frozen registry, unreachable from the production path unless runtime context is `TEST`. |
 | T3 | Money | Integer minor units + explicit currency, no floats; client amounts ignored; server amount authoritative. |
 | T4 | Card data | Hosted/tokenized only; no PAN/CVV/track data is collected, stored or transmitted. |
-| T5 | Payment confirmation | Only a verified provider event confirms; no client callback or success redirect can. |
+| T5 | Payment confirmation | Only a verified provider event confirms; no client callback or success redirect can. Enforced **at runtime**: the event must carry the module-private provenance token minted solely by `mintVerifiedEvent` (called only from `reconcileEvent`). A caller-built object is refused even if it declares `verified: true`. |
 | T6 | Secrets | No payment secret, signing key or token in source, logs or the frontend bundle. |
 | T7 | Public surface | No public route/endpoint; production bundle contains zero payment-test code and zero catalogue identifiers. |
 | T8 | Legal issuance | Invoice `LEGALLY_ISSUED` and real subscription/entitlement grants are unreachable by construction, not by a disabled button. |
