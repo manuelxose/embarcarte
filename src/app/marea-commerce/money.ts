@@ -73,6 +73,20 @@ export function parseMoney(input: unknown): MoneyParseResult {
 
 export type MoneyMatchCode = 'OK' | 'AMOUNT_MISMATCH' | 'CURRENCY_MISMATCH';
 
+/**
+ * Construct an immutable Money from already-validated parts.
+ *
+ * Every transaction object (order intent, provider session, invoice) embeds an
+ * amount, and reconciling that amount is authoritative for the payment binding.
+ * Callers that build a Money literal inline would leave the nested object
+ * mutable, so a caller could rewrite an intent from 19 900 EUR to 1 ZZZ after
+ * creation (defect D-MC26-03). Always build Money through this function or
+ * `parseMoney`, never as an inline object literal.
+ */
+export function makeMoney(amountMinor: number, currency: CurrencyCode): Money {
+  return Object.freeze({ amountMinor, currency });
+}
+
 /** Compare an authoritative intent amount with a provider event amount. */
 export function moneyMatches(intent: Money, event: Money): MoneyMatchCode {
   if (intent.currency !== event.currency) return 'CURRENCY_MISMATCH';
