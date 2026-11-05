@@ -15,7 +15,7 @@
 
 import type { ProviderEventType } from './provider-adapter';
 import type { PaymentState, VerifiedPaymentEvent } from './payment-state-machine';
-import { isLegalEventTransition } from './payment-state-machine';
+import { isLegalEventTransition, mintVerifiedEvent } from './payment-state-machine';
 import { fnv1aHex } from './digest';
 import type { Money } from './money';
 
@@ -235,15 +235,15 @@ export function reconcileEvent(
     };
   }
 
-  const event: VerifiedPaymentEvent = {
+  const event: VerifiedPaymentEvent = mintVerifiedEvent({
     intentId: payload.intentId,
     transactionId: payload.transactionId,
     type: payload.type,
     amountMinor: payload.amountMinor,
     currency: payload.currency,
     verified: true,
-  };
-  return { ok: true, event: Object.freeze(event) };
+  });
+  return { ok: true, event };
 }
 
 export const WEBHOOK_FACTS = Object.freeze({

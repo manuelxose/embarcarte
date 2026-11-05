@@ -81,6 +81,52 @@ export interface VerifiedPaymentEvent {
   readonly verified: true;
 }
 
+/**
+ * Non-forgeable provenance token (trust boundary T5).
+ *
+ * `verified: true` is a compile-time literal: a runtime caller can construct an
+ * object that claims it. The only runtime proof that an event passed layer G is
+ * this symbol, which is module-private and reachable exclusively through
+ * `mintVerifiedEvent`. A caller can neither build the symbol nor guess its value,
+ * so a hand-built `PROVIDER_EVENT` object is refused even when it declares
+ * `verified: true`.
+ */
+const VERIFIED_EVENT_PROVENANCE = Symbol('mc26.verified-provider-event');
+
+type Provenance = typeof VERIFIED_EVENT_PROVENANCE;
+
+/** An event that carries proof it came from the verified reconciliation path. */
+export interface ProvenanceVerifiedEvent extends VerifiedPaymentEvent {
+  readonly [VERIFIED_EVENT_PROVENANCE]: true;
+}
+
+/**
+ * Mint a provenance-bearing verified event. This is the ONLY way to obtain an
+ * event the state machine will accept, and the webhook module calls it after
+ * signature, freshness, replay and binding checks have all passed.
+ */
+export function mintVerifiedEvent(event: VerifiedPaymentEvent): ProvenanceVerifiedEvent {
+  const minted = {
+    intentId: event.intentId,
+    transactionId: event.transactionId,
+    type: event.type,
+    amountMinor: event.amountMinor,
+    currency: event.currency,
+    verified: true as const,
+    [VERIFIED_EVENT_PROVENANCE]: true as const,
+  };
+  return Object.freeze(minted);
+}
+
+/** Runtime check: does this event carry the provenance token minted above? */
+export function hasVerifiedProvenance(event: unknown): event is ProvenanceVerifiedEvent {
+  return (
+    typeof event === 'object' &&
+    event !== null &&
+    (event as Record<Provenance, unknown>)[VERIFIED_EVENT_PROVENANCE] === true
+  );
+}
+
 export type PaymentOperation =
   | { readonly kind: 'SESSION_CREATED' }
   | { readonly kind: 'CANCEL' }
@@ -174,6 +220,16 @@ export function transitionPayment(
 
   if (operation.kind === 'PROVIDER_EVENT') {
     const { event } = operation;
+    // Trust boundary T5, enforced at runtime and not by a type literal: only an
+    // event carrying the module-private provenance token may advance state.
+    if (!hasVerifiedProvenance(event)) {
+      return {
+        ok: false,
+        code: 'FORGED_PAYMENT_CONFIRMATION',
+        detail:
+          'the provider event does not carry verified provenance; a caller-built event cannot confirm or change a payment',
+      };
+    }
     if (event.intentId !== current.intentId) {
       return {
         ok: false,
