@@ -1,0 +1,244 @@
+/**
+ * MC-26 payment state machine (layer D).
+ *
+ * A pure transition table. Illegal transitions are rejected with a named code;
+ * state records are immutable (Object.freeze). Only a VERIFIED provider event can
+ * advance a state toward capture: a client callback or success redirect is
+ * refused (FORGED_PAYMENT_CONFIRMATION).
+ *
+ * Trust boundary T5: only a verified provider event confirms a payment.
+ */
+
+import type { ProviderEventType } from './provider-adapter';
+
+export const PAYMENT_STATES = [
+  'CHECKOUT_PENDING',
+  'SESSION_CREATED',
+  'AUTHORIZED',
+  'CAPTURED',
+  'FAILED',
+  'CANCELLED',
+  'REFUNDED',
+  'RECONCILIATION_REQUIRED',
+] as const;
+
+export type PaymentState = (typeof PAYMENT_STATES)[number];
+
+export const PAYMENT_TRIGGERS = [
+  'CREATE_SESSION',
+  'CANCEL',
+  'PROVIDER_AUTHORIZED',
+  'PROVIDER_FAILED',
+  'PROVIDER_CAPTURED',
+  'PROVIDER_REFUNDED',
+] as const;
+
+export type PaymentTrigger = (typeof PAYMENT_TRIGGERS)[number];
+
+export interface PaymentTransition {
+  readonly from: PaymentState;
+  readonly to: PaymentState;
+  readonly trigger: PaymentTrigger;
+}
+
+/** The exact legal transition table (§7.1 of MC26-TRANSACTION-ARCHITECTURE.md). */
+export const PAYMENT_TRANSITIONS: readonly PaymentTransition[] = [
+  { from: 'CHECKOUT_PENDING', to: 'SESSION_CREATED', trigger: 'CREATE_SESSION' },
+  { from: 'CHECKOUT_PENDING', to: 'CANCELLED', trigger: 'CANCEL' },
+  { from: 'SESSION_CREATED', to: 'AUTHORIZED', trigger: 'PROVIDER_AUTHORIZED' },
+  { from: 'SESSION_CREATED', to: 'FAILED', trigger: 'PROVIDER_FAILED' },
+  { from: 'AUTHORIZED', to: 'CAPTURED', trigger: 'PROVIDER_CAPTURED' },
+  { from: 'AUTHORIZED', to: 'FAILED', trigger: 'PROVIDER_FAILED' },
+  { from: 'AUTHORIZED', to: 'CANCELLED', trigger: 'CANCEL' },
+  { from: 'CAPTURED', to: 'REFUNDED', trigger: 'PROVIDER_REFUNDED' },
+];
+
+export interface PaymentStateRecord {
+  readonly intentId: string;
+  readonly state: PaymentState;
+  readonly expiresAtEpochMs: number | null;
+  readonly transitionCount: number;
+}
+
+export const PAYMENT_REFUSAL_CODES = [
+  'UNKNOWN_PAYMENT_STATE',
+  'ILLEGAL_PAYMENT_TRANSITION',
+  'MUTATION_REJECTED',
+  'FORGED_PAYMENT_CONFIRMATION',
+  'EXPIRED_CHECKOUT_CONFIRMATION',
+  'DOUBLE_REFUND_REJECTED',
+] as const;
+
+export type PaymentRefusalCode = (typeof PAYMENT_REFUSAL_CODES)[number];
+
+export interface VerifiedPaymentEvent {
+  readonly intentId: string;
+  readonly transactionId: string;
+  readonly type: ProviderEventType;
+  readonly amountMinor: number;
+  readonly currency: string;
+  /** Set to the literal true ONLY by the webhook reconciliation pipeline. */
+  readonly verified: true;
+}
+
+export type PaymentOperation =
+  | { readonly kind: 'SESSION_CREATED' }
+  | { readonly kind: 'CANCEL' }
+  | { readonly kind: 'PROVIDER_EVENT'; readonly event: VerifiedPaymentEvent };
+
+export type PaymentTransitionResult =
+  | { readonly ok: true; readonly state: PaymentStateRecord }
+  | { readonly ok: false; readonly code: PaymentRefusalCode; readonly detail: string };
+
+export function createPaymentStateRecord(
+  intentId: string,
+  expiresAtEpochMs: number | null,
+): PaymentStateRecord {
+  const record: PaymentStateRecord = {
+    intentId,
+    state: 'CHECKOUT_PENDING',
+    expiresAtEpochMs,
+    transitionCount: 0,
+  };
+  return Object.freeze(record);
+}
+
+export function isPaymentState(value: unknown): value is PaymentState {
+  return typeof value === 'string' && (PAYMENT_STATES as readonly string[]).includes(value);
+}
+
+const EVENT_TRIGGER: Readonly<Record<ProviderEventType, PaymentTrigger>> = {
+  AUTHORIZED: 'PROVIDER_AUTHORIZED',
+  CAPTURED: 'PROVIDER_CAPTURED',
+  FAILED: 'PROVIDER_FAILED',
+  REFUNDED: 'PROVIDER_REFUNDED',
+};
+
+/** Map a provider event type to its transition trigger. */
+export function providerEventTrigger(type: ProviderEventType): PaymentTrigger {
+  return EVENT_TRIGGER[type];
+}
+
+/** Legal triggers available from a state, in contract order. */
+export function legalTriggersFromState(state: PaymentState): readonly PaymentTrigger[] {
+  return PAYMENT_TRANSITIONS.filter((transition) => transition.from === state).map(
+    (transition) => transition.trigger,
+  );
+}
+
+/** True when a provider event type is a legal next step for the current state. */
+export function isLegalEventTransition(state: PaymentState, type: ProviderEventType): boolean {
+  return legalTriggersFromState(state).includes(providerEventTrigger(type));
+}
+
+function transitionTarget(from: PaymentState, trigger: PaymentTrigger): PaymentState | null {
+  const match = PAYMENT_TRANSITIONS.find(
+    (transition) => transition.from === from && transition.trigger === trigger,
+  );
+  return match ? match.to : null;
+}
+
+function operationTrigger(operation: PaymentOperation): PaymentTrigger | null {
+  switch (operation.kind) {
+    case 'SESSION_CREATED':
+      return 'CREATE_SESSION';
+    case 'CANCEL':
+      return 'CANCEL';
+    case 'PROVIDER_EVENT':
+      return providerEventTrigger(operation.event.type);
+    default:
+      return null;
+  }
+}
+
+function isConfirmation(type: ProviderEventType): boolean {
+  return type === 'AUTHORIZED' || type === 'CAPTURED';
+}
+
+/**
+ * Apply one operation to a payment state record. Returns a NEW frozen record on
+ * success, or a named refusal. The input record is never mutated.
+ */
+export function transitionPayment(
+  current: PaymentStateRecord,
+  operation: PaymentOperation,
+  nowEpochMs: number | null = null,
+): PaymentTransitionResult {
+  if (!isPaymentState(current.state)) {
+    return {
+      ok: false,
+      code: 'UNKNOWN_PAYMENT_STATE',
+      detail: 'the record does not hold a known payment state',
+    };
+  }
+
+  if (operation.kind === 'PROVIDER_EVENT') {
+    const { event } = operation;
+    if (event.intentId !== current.intentId) {
+      return {
+        ok: false,
+        code: 'ILLEGAL_PAYMENT_TRANSITION',
+        detail: 'the event is bound to a different order intent',
+      };
+    }
+    if (current.state === 'REFUNDED' && event.type === 'REFUNDED') {
+      return {
+        ok: false,
+        code: 'DOUBLE_REFUND_REJECTED',
+        detail: 'a captured payment may be refunded at most once',
+      };
+    }
+    if (
+      nowEpochMs !== null &&
+      current.expiresAtEpochMs !== null &&
+      nowEpochMs > current.expiresAtEpochMs &&
+      isConfirmation(event.type)
+    ) {
+      return {
+        ok: false,
+        code: 'EXPIRED_CHECKOUT_CONFIRMATION',
+        detail: 'the checkout intent has expired',
+      };
+    }
+  }
+
+  const trigger = operationTrigger(operation);
+  const to = trigger === null ? null : transitionTarget(current.state, trigger);
+  if (to === null) {
+    return {
+      ok: false,
+      code: 'ILLEGAL_PAYMENT_TRANSITION',
+      detail: `no legal transition from ${current.state}`,
+    };
+  }
+
+  const next: PaymentStateRecord = {
+    intentId: current.intentId,
+    state: to,
+    expiresAtEpochMs: current.expiresAtEpochMs,
+    transitionCount: current.transitionCount + 1,
+  };
+  return { ok: true, state: Object.freeze(next) };
+}
+
+/**
+ * A client callback or success redirect can never confirm a payment. This
+ * function has no success branch (A-04; adversarial case 6).
+ */
+export function confirmPaymentFromClient(_intentId: unknown): PaymentTransitionResult {
+  return {
+    ok: false,
+    code: 'FORGED_PAYMENT_CONFIRMATION',
+    detail:
+      'a client callback or success redirect cannot confirm a payment; only a verified provider event can',
+  };
+}
+
+export const PAYMENT_FACTS = Object.freeze({
+  stateCount: PAYMENT_STATES.length,
+  transitionCount: PAYMENT_TRANSITIONS.length,
+  immutableRecords: true,
+  terminalStates: Object.freeze(['REFUNDED'] as const),
+  confirmedStates: Object.freeze(['CAPTURED'] as const),
+  reconciliationState: 'RECONCILIATION_REQUIRED' as const,
+});
