@@ -4,7 +4,7 @@
 **Branch:** `feature/marea-mc26-checkout-payments`
 **Base:** `6e7e6a052eb59d77ba748c3d3a08fce66fdbfcac` — the verified MC-25 delivery HEAD
 **Persistent worktree:** `C:\Users\Admin\Documents\workspace\wt-mc26\integration` (ENGINE-03 lifecycle id `mc26-integration`)
-**Delivery HEAD:** `cab2d7cf2167d5fe7bc601e788a256236b660535`
+**Delivery HEAD:** `bd4cd0511ce649780252efd1a7890450c20db524`
 **Commits from base:** 29
 **Date:** 2026-11-05
 **State:** local branch, **unpushed**, **unmerged**, draft PR not yet opened
