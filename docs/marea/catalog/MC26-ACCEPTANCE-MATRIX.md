@@ -22,23 +22,23 @@ A green D1 never implies D2–D5.
 
 | ID | Criterion | Dimension | Verification | Result |
 | --- | --- | --- | --- | --- |
-| A-01 | Checkout eligibility refuses all 26 editions and 6 bundles, with named refusal reasons | D1 | MC-26 validator | pending |
-| A-02 | Forged readiness injection, forged approved SKU and unknown identity refused | D1 | adversarial | pending |
-| A-03 | Payment state machine legal/illegal transition table exact; state immutable | D1 | adversarial | **partial** — nested `Money` mutability found (D-MC26-03) and fixed via `makeMoney`; suite pending |
-| A-04 | No client callback or success redirect confirms a payment | D1 | adversarial | **partial** — provenance token added (D-MC26-02); suite pending |
-| A-05 | Integer minor units, explicit currency, client amounts ignored, zero/negative/mismatch refused | D1 | adversarial | pending |
-| A-06 | Duplicate checkout submission refused by idempotency key | D1 | adversarial | pending |
-| A-07 | Webhook signature missing/invalid/expired/replayed refused; duplicates absorbed idempotently | D1 | adversarial | pending |
-| A-08 | Out-of-order, unknown tx, amount and currency mismatch route to reconciliation | D1 | adversarial | pending |
-| A-09 | Invoice reaches at most DRAFT; LEGALLY_ISSUED unreachable | D1 | adversarial | pending |
-| A-10 | Subscription reaches at most TEST entitlement; no real grant | D1 | adversarial | pending |
-| A-11 | Test adapter zero network, synthetic ids, unselectable in production | D1/D2 | adversarial | pending |
-| A-12 | Production bundle has 0 payment test code and 0 catalogue identifiers | D1 | build + validator | pending |
-| A-13 | All 20 adversarial boundaries fail closed | D1 | test suite | pending |
-| A-14 | Typecheck, production build, preview build, negative binding, MC-25 and catalogue regressions green | D1 | command set | pending |
-| A-15 | Independent audit by a non-author; BLOCKER/MAJOR closed | D1 | audit record | pending |
-| A-16 | Zero real orders, payments, invoices, subscriptions | D1 | validator | pending |
-| A-17 | External gates preserved open and unmodified | D1 | validator | pending |
+| A-01 | Checkout eligibility refuses all 26 editions and 6 bundles, with named refusal reasons | D1 | MC-26 validator | **PASS** — validator MC26-02/03: 26 editions + 6 bundles refused with named reasons |
+| A-02 | Forged readiness injection, forged approved SKU and unknown identity refused | D1 | adversarial | **PASS** — adversarial a2/a3/a4 refuse forged readiness, forged SKU and unknown identity |
+| A-03 | Payment state machine legal/illegal transition table exact; state immutable | D1 | adversarial | **PASS** — 8 legal transitions exact; a5 asserts frozen state and nested Money (D-MC26-03 fixed) |
+| A-04 | No client callback or success redirect confirms a payment | D1 | adversarial | **PASS** — a6: caller-built event refused FORGED_PAYMENT_CONFIRMATION from any state (D-MC26-02 fixed) |
+| A-05 | Integer minor units, explicit currency, client amounts ignored, zero/negative/mismatch refused | D1 | adversarial | **PASS** — a7..a10: integer minor units, explicit currency, client amount ignored, bad amounts refused |
+| A-06 | Duplicate checkout submission refused by idempotency key | D1 | adversarial | **PASS** — a11: DUPLICATE_CHECKOUT_ATTEMPT on reuse of an idempotency key |
+| A-07 | Webhook signature missing/invalid/expired/replayed refused; duplicates absorbed idempotently | D1 | adversarial | **PASS** — a12..a15: missing/invalid signature, stale and far-future timestamps, replay refused; duplicate absorbed once |
+| A-08 | Out-of-order, unknown tx, amount and currency mismatch route to reconciliation | D1 | adversarial | **PASS** — a16/a17: unknown, out-of-order, amount and currency mismatch route to RECONCILIATION_REQUIRED |
+| A-09 | Invoice reaches at most DRAFT; LEGALLY_ISSUED unreachable | D1 | adversarial | **PASS** — a18: LEGALLY_ISSUED has no inbound transition; ceiling DRAFT |
+| A-10 | Subscription reaches at most TEST entitlement; no real grant | D1 | adversarial | **PASS** — a19: ceiling is a SYNTHETIC_TEST grant; REAL_* unreachable |
+| A-11 | Test adapter zero network, synthetic ids, unselectable in production | D1/D2 | adversarial | **PASS** — validator MC26-15: adapter unselectable in PRODUCTION, zero network calls |
+| A-12 | Production bundle has 0 payment test code and 0 catalogue identifiers | D1 | build + validator | **PASS** — real production build: 206 built files, 0 MC-26 payment-test symbols (D-MC26-05 corrected the scan scope) |
+| A-13 | All 20 adversarial boundaries fail closed | D1 | test suite | **PASS** — 20/20 validator + 24/24 adversarial incl. negative controls |
+| A-14 | Typecheck, production build, preview build, negative binding, MC-25 and catalogue regressions green | D1 | command set | **PASS** — tsc PASS; production and preview builds PASS; negative binding rejected; MC-20 56/56, MC-22 56/56, MC-23 15/15, MC-24 13/13, MC-25 20/20; unit 108/108; E2E 140/140 |
+| A-15 | Independent audit by a non-author; BLOCKER/MAJOR closed | D1 | audit record | **PENDING** — independent audit in progress |
+| A-16 | Zero real orders, payments, invoices, subscriptions | D1 | validator | **PASS** — validator MC26-01: all four counters zero |
+| A-17 | External gates preserved open and unmodified | D1 | validator | **PASS** — validator MC26-18: 12 external gates intact and open |
 
 ## 3. Command set
 
