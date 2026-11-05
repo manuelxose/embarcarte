@@ -5,10 +5,12 @@ import { CatalogPreview } from './catalog-preview';
 import { BundlePreview } from './bundle-preview';
 import { ConfiguratorPreview } from './configurator-preview';
 import { GovernancePreview } from './governance-preview';
+import { PaymentsPreview } from './payments-preview';
 import { CATALOG_PREVIEW_ROUTES } from '../../src/app/marea-catalog/models/catalog-identity';
 import { BUNDLE_PREVIEW_ROUTES } from '../../src/app/marea-catalog/models/bundle-identity';
 import { CONFIGURATOR_PREVIEW_ROUTES } from '../../src/app/marea-catalog/models/configurator-identity';
 import { GOVERNANCE_PREVIEW_ROUTES } from '../../src/app/marea-catalog/models/governance-identity';
+import { PAYMENTS_PREVIEW_ROUTES } from '../../src/app/marea-catalog/models/payments-identity';
 
 /**
  * Isolated preview routes.
@@ -46,6 +48,12 @@ const governanceRoutes: Routes = GOVERNANCE_PREVIEW_ROUTES.map((route) => ({
   data: { locale: route.locale },
 }));
 
+const paymentsRoutes: Routes = PAYMENTS_PREVIEW_ROUTES.map((route) => ({
+  path: route.path,
+  component: PaymentsPreview,
+  data: { locale: route.locale },
+}));
+
 export const landingPreviewRoutes: Routes = [
   { path: '', pathMatch: 'full', component: LandingPreview, data: { locale: 'es' } },
   { path: 'marea', component: LandingPreview, data: { locale: 'es' } },
@@ -54,5 +62,6 @@ export const landingPreviewRoutes: Routes = [
   ...bundleRoutes,
   ...configuratorRoutes,
   ...governanceRoutes,
+  ...paymentsRoutes,
   { path: '**', component: LandingPreviewNotFound },
 ];
