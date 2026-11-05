@@ -4,6 +4,8 @@
 **Branch:** `feature/marea-mc26-checkout-payments`
 **Base:** `6e7e6a052eb59d77ba748c3d3a08fce66fdbfcac` — the verified MC-25 delivery HEAD
 **Persistent worktree:** `C:\Users\Admin\Documents\workspace\wt-mc26\integration` (ENGINE-03 lifecycle id `mc26-integration`)
+**Delivery HEAD:** `cab2d7cf2167d5fe7bc601e788a256236b660535`
+**Commits from base:** 29
 **Date:** 2026-11-05
 **State:** local branch, **unpushed**, **unmerged**, draft PR not yet opened
 
@@ -32,6 +34,8 @@
 | `a52bf37` | Validator, 20-case adversarial suite, confined runner wiring |
 | `f5072ac` | Internal transaction preview UI, ES/EN copy, `@mc26` E2E |
 | `0e6553a` | Production-leak scan scope correction (D-MC26-05) |
+| `c7c1a07` | Module-private provenance capability (D-MC26-06) |
+| `45fb6cb` | Defence in depth: event amount re-checked in the state machine (F-MC26-A1) |
 | `60e9dcc` | Measured test/build evidence and acceptance results |
 
 Merge commits: `a5347cb`, `43e48fb`, `11b9d8f`, `f2d8706`.
