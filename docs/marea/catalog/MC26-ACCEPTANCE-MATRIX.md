@@ -24,8 +24,8 @@ A green D1 never implies D2–D5.
 | --- | --- | --- | --- | --- |
 | A-01 | Checkout eligibility refuses all 26 editions and 6 bundles, with named refusal reasons | D1 | MC-26 validator | pending |
 | A-02 | Forged readiness injection, forged approved SKU and unknown identity refused | D1 | adversarial | pending |
-| A-03 | Payment state machine legal/illegal transition table exact; state immutable | D1 | adversarial | pending |
-| A-04 | No client callback or success redirect confirms a payment | D1 | adversarial | pending |
+| A-03 | Payment state machine legal/illegal transition table exact; state immutable | D1 | adversarial | **partial** — nested `Money` mutability found (D-MC26-03) and fixed via `makeMoney`; suite pending |
+| A-04 | No client callback or success redirect confirms a payment | D1 | adversarial | **partial** — provenance token added (D-MC26-02); suite pending |
 | A-05 | Integer minor units, explicit currency, client amounts ignored, zero/negative/mismatch refused | D1 | adversarial | pending |
 | A-06 | Duplicate checkout submission refused by idempotency key | D1 | adversarial | pending |
 | A-07 | Webhook signature missing/invalid/expired/replayed refused; duplicates absorbed idempotently | D1 | adversarial | pending |
