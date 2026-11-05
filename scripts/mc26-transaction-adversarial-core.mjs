@@ -213,6 +213,41 @@ export function defineCoreCases(both, context) {
       'minted but illegal capture',
     );
     assert.equal(commerce.hasVerifiedProvenance(fx.rawEvent('AUTHORIZED')), false);
+
+    // Defect D-MC26-06: provenance was a Symbol, which is discoverable with
+    // Object.getOwnPropertySymbols and copied by spread/assign/create, so one
+    // harvested token let a caller forge a CAPTURE at any amount. Provenance is
+    // now module-private state, so EVERY copy of a genuine event must be refused.
+    const genuine = fx.mint('AUTHORIZED');
+    assert.equal(commerce.hasVerifiedProvenance(genuine), true, 'a minted event is accepted');
+    assert.equal(
+      Object.getOwnPropertySymbols(genuine).length,
+      0,
+      'a minted event must not leak a provenance symbol',
+    );
+    const copies = [
+      ['JSON round-trip', () => JSON.parse(JSON.stringify(genuine))],
+      ['spread copy', () => ({ ...genuine })],
+      ['Object.assign copy', () => Object.assign({}, genuine)],
+      ['structuredClone', () => structuredClone(genuine)],
+      ['Object.create', () => Object.create(genuine)],
+    ];
+    for (const [label, make] of copies) {
+      const forgedCapture = { ...make(), type: 'CAPTURED', amountMinor: 1, currency: 'ZZZ' };
+      assert.equal(
+        commerce.hasVerifiedProvenance(forgedCapture),
+        false,
+        `${label} must not carry provenance`,
+      );
+      expectRefusal(
+        commerce.transitionPayment(fx.record('AUTHORIZED'), {
+          kind: 'PROVIDER_EVENT',
+          event: forgedCapture,
+        }),
+        'FORGED_PAYMENT_CONFIRMATION',
+        `${label} of a genuine event`,
+      );
+    }
     const store = new commerce.InMemoryCheckoutStore();
     const intent = store.createOrderIntent({
       idempotencyKey: 'MC26-TESTONLY-KEY-A6',

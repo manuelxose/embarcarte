@@ -82,28 +82,35 @@ export interface VerifiedPaymentEvent {
 }
 
 /**
- * Non-forgeable provenance token (trust boundary T5).
+ * Non-forgeable provenance (trust boundary T5).
  *
  * `verified: true` is a compile-time literal: a runtime caller can construct an
- * object that claims it. The only runtime proof that an event passed layer G is
- * this symbol, which is module-private and reachable exclusively through
- * `mintVerifiedEvent`. A caller can neither build the symbol nor guess its value,
- * so a hand-built `PROVIDER_EVENT` object is refused even when it declares
- * `verified: true`.
+ * object that claims it. A `Symbol` property is NOT sufficient either — symbols
+ * are discoverable with `Object.getOwnPropertySymbols` and are copied by spread,
+ * `Object.assign` and `Object.create`, so harvesting one token would let a caller
+ * forge a capture at any amount (defect D-MC26-06, found by captain attack).
+ *
+ * The token is therefore held in module-private closure state and is NEVER placed
+ * on the event object. Only objects this module itself created (`Object.create`
+ * yields them and `isPrototypeOf` recognises them) are accepted, and the check
+ * additionally requires the event to be the exact frozen object minted here.
  */
-const VERIFIED_EVENT_PROVENANCE = Symbol('mc26.verified-provider-event');
+const mintedEvents = new WeakSet<object>();
 
-type Provenance = typeof VERIFIED_EVENT_PROVENANCE;
+type Provenance = never;
 
 /** An event that carries proof it came from the verified reconciliation path. */
 export interface ProvenanceVerifiedEvent extends VerifiedPaymentEvent {
-  readonly [VERIFIED_EVENT_PROVENANCE]: true;
+  /** Phantom marker only; no runtime property carries the capability. */
+  readonly __provenance?: Provenance;
 }
 
 /**
  * Mint a provenance-bearing verified event. This is the ONLY way to obtain an
  * event the state machine will accept, and the webhook module calls it after
- * signature, freshness, replay and binding checks have all passed.
+ * signature, freshness, replay and binding checks have all passed. The returned
+ * object is frozen and registered in module-private state; nothing on the object
+ * itself proves provenance, so copying it cannot forge it.
  */
 export function mintVerifiedEvent(event: VerifiedPaymentEvent): ProvenanceVerifiedEvent {
   const minted = {
@@ -113,18 +120,22 @@ export function mintVerifiedEvent(event: VerifiedPaymentEvent): ProvenanceVerifi
     amountMinor: event.amountMinor,
     currency: event.currency,
     verified: true as const,
-    [VERIFIED_EVENT_PROVENANCE]: true as const,
   };
-  return Object.freeze(minted);
+  const frozen = Object.freeze(minted);
+  mintedEvents.add(frozen);
+  return frozen as ProvenanceVerifiedEvent;
 }
 
-/** Runtime check: does this event carry the provenance token minted above? */
+/**
+ * Runtime check: is this the exact object minted by `mintVerifiedEvent`?
+ *
+ * Identity in the private WeakSet, not a copyable property. A spread, an
+ * `Object.assign`, a `structuredClone`, a JSON round-trip or an
+ * `Object.create` copy is a different object and is refused, and a caller cannot
+ * enumerate or reproduce the capability because it never leaves this module.
+ */
 export function hasVerifiedProvenance(event: unknown): event is ProvenanceVerifiedEvent {
-  return (
-    typeof event === 'object' &&
-    event !== null &&
-    (event as Record<Provenance, unknown>)[VERIFIED_EVENT_PROVENANCE] === true
-  );
+  return typeof event === 'object' && event !== null && mintedEvents.has(event);
 }
 
 export type PaymentOperation =
