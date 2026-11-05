@@ -23,6 +23,7 @@ import {
   DOMAIN_ROOT,
   PRODUCTION_ROOTS,
   domainSourceProblems,
+  isProductionSource,
   productionLeakProblems,
 } from './mc26-transaction-guards.mjs';
 
@@ -34,7 +35,12 @@ function check(id, title, run) {
   try {
     checks.push({ id, title, pass: true, detail: run() ?? '' });
   } catch (error) {
-    checks.push({ id, title, pass: false, detail: error instanceof Error ? error.message : String(error) });
+    checks.push({
+      id,
+      title,
+      pass: false,
+      detail: error instanceof Error ? error.message : String(error),
+    });
   }
 }
 const readText = (relative) => readFileSync(resolve(root, relative), 'utf8');
@@ -43,14 +49,25 @@ const listTree = (relativeRoot) =>
   readdirSync(resolve(root, relativeRoot), { recursive: true })
     .filter((entry) => entry.endsWith('.ts'))
     .map((entry) => `${relativeRoot}/${entry.replace(/\\/g, '/')}`);
-// Optional built-output scan: only a real production build can carry payment
-// test symbols into the bundle. No build present is reported, never assumed safe.
-const listBuilt = () =>
-  existsSync(resolve(root, 'dist'))
-    ? readdirSync(resolve(root, 'dist'), { recursive: true })
-        .filter((entry) => /\.(?:m?js)$/u.test(entry))
-        .map((entry) => `dist/${entry.replace(/\\/g, '/')}`)
-    : [];
+// Optional built-output scan: only a real PRODUCTION build can leak payment test
+// symbols into a public bundle. `dist/` also holds the INTERNAL preview builds
+// (for example dist/marea-landing-preview, which intentionally renders the
+// transaction preview and therefore contains these symbols); scanning those
+// would conflate an internal screen with a public bundle. Only the production
+// application output is scanned. No build present is reported, never assumed safe.
+const listBuilt = () => {
+  const dist = resolve(root, 'dist');
+  if (!existsSync(dist)) return [];
+  const productionOutputs = readdirSync(dist, { withFileTypes: true })
+    .filter((entry) => entry.isDirectory())
+    .map((entry) => entry.name)
+    .filter((name) => !name.includes('preview'));
+  return productionOutputs.flatMap((name) =>
+    readdirSync(resolve(dist, name), { recursive: true })
+      .filter((entry) => /\.(?:m?js)$/u.test(entry))
+      .map((entry) => `dist/${name}/${entry.replace(/\\/g, '/')}`),
+  );
+};
 
 const commerce = await import('../src/app/marea-commerce/index.ts');
 const readiness = await import('../src/app/marea-catalog/governance/sku-readiness.ts');
@@ -71,6 +88,7 @@ const context = {
   listBuilt,
   domainSourceProblems,
   productionLeakProblems,
+  isProductionSource,
   DOMAIN_ROOT,
   PRODUCTION_ROOTS,
 };
@@ -82,7 +100,9 @@ for (const item of checks) {
   console.log(`${item.pass ? 'PASS' : 'FAIL'} ${item.id} — ${item.title}`);
   if (item.detail) console.log(`     ${item.detail}`);
 }
-console.log(`\nMC-26 transaction validator: ${checks.length - failed.length}/${checks.length} ${failed.length === 0 ? 'PASS' : 'FAIL'}`);
+console.log(
+  `\nMC-26 transaction validator: ${checks.length - failed.length}/${checks.length} ${failed.length === 0 ? 'PASS' : 'FAIL'}`,
+);
 
 // The confined runner imports this module in-process and calls runConfined();
 // `exitCode` (not process.exit) keeps that observation possible.

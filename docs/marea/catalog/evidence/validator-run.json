@@ -9,8 +9,8 @@
   "total": 56,
   "passed": 56,
   "failed": 0,
-  "runAt": "2026-11-05T18:47:21.714Z",
-  "head": "11b9d8f9eb951a0c2f47b00f5773b861fd2a3dbe",
+  "runAt": "2026-11-05T19:00:38.510Z",
+  "head": "2b4e15c0b6871f7f0a0d87bb65e51c4136ebac65",
   "checks": [
     {
       "id": "MC20-01",
@@ -166,7 +166,7 @@
       "id": "MC20-26",
       "title": "the catalogue defines no form, input, storage or network call",
       "status": "PASS",
-      "detail": "53 catalogue modules: 0 storage, 0 network call, 1 local-only configurator form"
+      "detail": "57 catalogue modules: 0 storage, 0 network call, 1 local-only configurator form"
     },
     {
       "id": "MC20-27",
@@ -190,7 +190,7 @@
       "id": "MC20-30",
       "title": "no catalogue identifier appears in a production bundle if one exists",
       "status": "PASS",
-      "detail": "no production build present; import-graph check MC20-29 applies"
+      "detail": "168 production bundle files carry 0 catalogue identifiers"
     },
     {
       "id": "MC20-31",
@@ -202,7 +202,7 @@
       "id": "MC20-32",
       "title": "every changed path is inside the MC-20 write scope",
       "status": "PASS",
-      "detail": "134 changed paths (working tree + since 1dc9aa0) inside scope"
+      "detail": "140 changed paths (working tree + since 1dc9aa0) inside scope"
     },
     {
       "id": "MC20-34",

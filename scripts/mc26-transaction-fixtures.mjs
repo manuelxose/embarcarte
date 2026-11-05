@@ -25,7 +25,10 @@ export function createFixtures(commerce) {
     currency: 'EUR',
     ...over,
   });
-  const signed = (value) => ({ payload: value, signature: commerce.computeWebhookSignature(value) });
+  const signed = (value) => ({
+    payload: value,
+    signature: commerce.computeWebhookSignature(value),
+  });
   const record = (state, over = {}) => ({
     intentId: INTENT,
     state,
@@ -46,5 +49,17 @@ export function createFixtures(commerce) {
   // model the verified reconciliation pipeline; forged paths use rawEvent().
   const mint = (type, over = {}) => commerce.mintVerifiedEvent(rawEvent(type, over));
   const eventOperation = (type, over = {}) => ({ kind: 'PROVIDER_EVENT', event: mint(type, over) });
-  return { NOW, TARGET, INTENT, EVENT_TYPES, TRIGGER, payload, signed, record, rawEvent, mint, eventOperation };
+  return {
+    NOW,
+    TARGET,
+    INTENT,
+    EVENT_TYPES,
+    TRIGGER,
+    payload,
+    signed,
+    record,
+    rawEvent,
+    mint,
+    eventOperation,
+  };
 }

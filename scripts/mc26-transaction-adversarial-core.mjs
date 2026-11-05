@@ -15,16 +15,29 @@ export function defineCoreCases(both, context) {
   both('a1 NOT_ORDERABLE SKU checkout is refused before any payable session', () => {
     for (const edition of editionsContract.editions) {
       for (const runtime of ['TEST', 'PRODUCTION']) {
-        expectRefusal(commerce.evaluateCheckoutEligibility(edition.editionId, runtime), 'NOT_ORDERABLE', `${edition.editionId}/${runtime}`);
+        expectRefusal(
+          commerce.evaluateCheckoutEligibility(edition.editionId, runtime),
+          'NOT_ORDERABLE',
+          `${edition.editionId}/${runtime}`,
+        );
       }
     }
     for (const bundle of bundlesContract.bundles) {
       assert.equal(typeof bundle.id, 'string', 'the bundle contract carries no id');
-      expectRefusal(commerce.evaluateCheckoutEligibility(bundle.id, 'TEST'), 'NOT_ORDERABLE', bundle.id);
+      expectRefusal(
+        commerce.evaluateCheckoutEligibility(bundle.id, 'TEST'),
+        'NOT_ORDERABLE',
+        bundle.id,
+      );
     }
     const store = new commerce.InMemoryCheckoutStore();
     expectRefusal(
-      store.createOrderIntent({ idempotencyKey: 'MC26-TESTONLY-KEY-A1', targetId: 'NAV-ESSENTIAL', context: 'TEST', expiresAtEpochMs: fx.NOW }),
+      store.createOrderIntent({
+        idempotencyKey: 'MC26-TESTONLY-KEY-A1',
+        targetId: 'NAV-ESSENTIAL',
+        context: 'TEST',
+        expiresAtEpochMs: fx.NOW,
+      }),
       'NOT_ORDERABLE',
       'real edition intent',
     );
@@ -32,15 +45,42 @@ export function defineCoreCases(both, context) {
   });
 
   both('a2 unknown SKU identity is refused', () => {
-    for (const probe of [null, undefined, '', 'NAV-NOPE', 42, {}, [], 'nav-essential', 'NAV-ESSENTIAL ']) {
-      expectRefusal(commerce.evaluateCheckoutEligibility(probe, 'TEST'), 'UNKNOWN_TARGET', String(probe));
+    for (const probe of [
+      null,
+      undefined,
+      '',
+      'NAV-NOPE',
+      42,
+      {},
+      [],
+      'nav-essential',
+      'NAV-ESSENTIAL ',
+    ]) {
+      expectRefusal(
+        commerce.evaluateCheckoutEligibility(probe, 'TEST'),
+        'UNKNOWN_TARGET',
+        String(probe),
+      );
     }
-    expectRefusal(commerce.evaluateCheckoutEligibility('MC26-TESTONLY-UNKNOWN', 'TEST'), 'UNKNOWN_TARGET', 'unknown test target');
-    expectRefusal(commerce.evaluateCheckoutEligibility('MC26-TESTONLY-UNKNOWN', 'PRODUCTION'), 'TEST_TARGET_IN_PRODUCTION_CONTEXT', 'test target in production');
+    expectRefusal(
+      commerce.evaluateCheckoutEligibility('MC26-TESTONLY-UNKNOWN', 'TEST'),
+      'UNKNOWN_TARGET',
+      'unknown test target',
+    );
+    expectRefusal(
+      commerce.evaluateCheckoutEligibility('MC26-TESTONLY-UNKNOWN', 'PRODUCTION'),
+      'TEST_TARGET_IN_PRODUCTION_CONTEXT',
+      'test target in production',
+    );
   });
 
   both('a3 a forged approved SKU is refused', () => {
-    for (const forged of ['MAREA-NAV-ESSENTIAL-001', 'SKU-CAND-NAV-ESSENTIAL', 'APPROVED-MERCHANT-SKU-1', 'MAREA-TESTONLY-NAV-PRO']) {
+    for (const forged of [
+      'MAREA-NAV-ESSENTIAL-001',
+      'SKU-CAND-NAV-ESSENTIAL',
+      'APPROVED-MERCHANT-SKU-1',
+      'MAREA-TESTONLY-NAV-PRO',
+    ]) {
       expectRefusal(commerce.evaluateCheckoutEligibility(forged, 'TEST'), 'UNKNOWN_TARGET', forged);
     }
     const merchant = identity.resolveMerchantSku('MAREA-NAV-ESSENTIAL-001');
@@ -52,21 +92,41 @@ export function defineCoreCases(both, context) {
   });
 
   both('a4 a forged readiness response cannot make a target orderable', () => {
-    assert.equal(commerce.evaluateCheckoutEligibility.length, 2, 'eligibility accepts an injectable facts parameter');
-    assert.equal(readiness.evaluateSkuReadiness.length, 1, 'readiness accepts a caller-supplied facts parameter');
+    assert.equal(
+      commerce.evaluateCheckoutEligibility.length,
+      2,
+      'eligibility accepts an injectable facts parameter',
+    );
+    assert.equal(
+      readiness.evaluateSkuReadiness.length,
+      1,
+      'readiness accepts a caller-supplied facts parameter',
+    );
     expectRefusal(
-      commerce.evaluateCheckoutEligibility({ editionId: 'NAV-ESSENTIAL', orderable: true, commercialOrderability: 'ORDERABLE' }, 'TEST'),
+      commerce.evaluateCheckoutEligibility(
+        { editionId: 'NAV-ESSENTIAL', orderable: true, commercialOrderability: 'ORDERABLE' },
+        'TEST',
+      ),
       'UNKNOWN_TARGET',
       'forged decision object',
     );
     expectRefusal(
-      commerce.evaluateCheckoutEligibility('NAV-ESSENTIAL', 'TEST', { orderable: true, commercialOrderability: 'ORDERABLE' }),
+      commerce.evaluateCheckoutEligibility('NAV-ESSENTIAL', 'TEST', {
+        orderable: true,
+        commercialOrderability: 'ORDERABLE',
+      }),
       'NOT_ORDERABLE',
       'extra forged facts argument',
     );
     const decision = readiness.evaluateSkuReadiness('NAV-ESSENTIAL');
     assert.equal(decision.orderable, false);
-    assert.throws(() => readiness.assertNotOrderable({ ...decision, orderable: true, commercialOrderability: 'ORDERABLE' }));
+    assert.throws(() =>
+      readiness.assertNotOrderable({
+        ...decision,
+        orderable: true,
+        commercialOrderability: 'ORDERABLE',
+      }),
+    );
   });
 
   both('a5 mutable transaction state is rejected at every layer', () => {
@@ -80,7 +140,12 @@ export function defineCoreCases(both, context) {
     assert.equal(record.state, 'CHECKOUT_PENDING');
     assert.ok(Object.isFrozen(advanced.state));
     const store = new commerce.InMemoryCheckoutStore();
-    const intent = store.createOrderIntent({ idempotencyKey: 'MC26-TESTONLY-KEY-A5', targetId: fx.TARGET, context: 'TEST', expiresAtEpochMs: fx.NOW });
+    const intent = store.createOrderIntent({
+      idempotencyKey: 'MC26-TESTONLY-KEY-A5',
+      targetId: fx.TARGET,
+      context: 'TEST',
+      expiresAtEpochMs: fx.NOW,
+    });
     assert.ok(intent.ok);
     assert.ok(Object.isFrozen(intent.intent));
     assert.throws(() => {
@@ -96,9 +161,16 @@ export function defineCoreCases(both, context) {
     assert.throws(() => {
       invoice.amount.amountMinor = 1;
     }, 'the invoice amount is mutable');
-    const granted = commerce.createEntitlementGrant(commerce.createTestSubscription('MC26-TESTONLY-SUB-A5', 'MC26-TESTONLY-PLAN-1'), {
-      basis: 'SYNTHETIC_TEST', synthetic: true, entitlementId: 'MC26-TESTONLY-ENT-A5', scopeType: 'ACCOUNT', scopeId: 'MC26-TESTONLY-ACCOUNT-A5',
-    });
+    const granted = commerce.createEntitlementGrant(
+      commerce.createTestSubscription('MC26-TESTONLY-SUB-A5', 'MC26-TESTONLY-PLAN-1'),
+      {
+        basis: 'SYNTHETIC_TEST',
+        synthetic: true,
+        entitlementId: 'MC26-TESTONLY-ENT-A5',
+        scopeType: 'ACCOUNT',
+        scopeId: 'MC26-TESTONLY-ACCOUNT-A5',
+      },
+    );
     assert.ok(granted.ok && Object.isFrozen(granted.subscription.grant));
     assert.throws(() => {
       granted.subscription.grant.basis = 'PURCHASE';
@@ -107,16 +179,30 @@ export function defineCoreCases(both, context) {
 
   both('a6 a forged payment confirmation cannot confirm a payment', () => {
     for (const probe of ['MC26-TESTONLY-INTENT-X', null, 42, {}]) {
-      expectRefusal(commerce.confirmPaymentFromClient(probe), 'FORGED_PAYMENT_CONFIRMATION', 'client callback');
-    }
-    for (const forged of [fx.rawEvent('AUTHORIZED'), fx.rawEvent('AUTHORIZED', { verified: false }), fx.rawEvent('AUTHORIZED', { amountMinor: 1, currency: 'ZZZ' })]) {
       expectRefusal(
-        commerce.transitionPayment(fx.record('SESSION_CREATED'), { kind: 'PROVIDER_EVENT', event: forged }),
+        commerce.confirmPaymentFromClient(probe),
+        'FORGED_PAYMENT_CONFIRMATION',
+        'client callback',
+      );
+    }
+    for (const forged of [
+      fx.rawEvent('AUTHORIZED'),
+      fx.rawEvent('AUTHORIZED', { verified: false }),
+      fx.rawEvent('AUTHORIZED', { amountMinor: 1, currency: 'ZZZ' }),
+    ]) {
+      expectRefusal(
+        commerce.transitionPayment(fx.record('SESSION_CREATED'), {
+          kind: 'PROVIDER_EVENT',
+          event: forged,
+        }),
         'FORGED_PAYMENT_CONFIRMATION',
         'caller-built provider event',
       );
       expectRefusal(
-        commerce.transitionPayment(fx.record('CHECKOUT_PENDING'), { kind: 'PROVIDER_EVENT', event: forged }),
+        commerce.transitionPayment(fx.record('CHECKOUT_PENDING'), {
+          kind: 'PROVIDER_EVENT',
+          event: forged,
+        }),
         'FORGED_PAYMENT_CONFIRMATION',
         'caller-built event from CHECKOUT_PENDING',
       );
@@ -128,24 +214,59 @@ export function defineCoreCases(both, context) {
     );
     assert.equal(commerce.hasVerifiedProvenance(fx.rawEvent('AUTHORIZED')), false);
     const store = new commerce.InMemoryCheckoutStore();
-    const intent = store.createOrderIntent({ idempotencyKey: 'MC26-TESTONLY-KEY-A6', targetId: fx.TARGET, context: 'TEST', expiresAtEpochMs: fx.NOW + 600_000 });
+    const intent = store.createOrderIntent({
+      idempotencyKey: 'MC26-TESTONLY-KEY-A6',
+      targetId: fx.TARGET,
+      context: 'TEST',
+      expiresAtEpochMs: fx.NOW + 600_000,
+    });
     assert.ok(intent.ok);
     const seen = commerce.createWebhookSeen();
     const verifyContext = { nowEpochMs: fx.NOW, maxAgeEpochMs: 300_000 };
-    const value = fx.payload({ intentId: intent.intent.intentId, amountMinor: intent.intent.amount.amountMinor, currency: intent.intent.amount.currency });
+    const value = fx.payload({
+      intentId: intent.intent.intentId,
+      amountMinor: intent.intent.amount.amountMinor,
+      currency: intent.intent.amount.currency,
+    });
     assert.equal(commerce.verifyWebhook(fx.signed(value), verifyContext, seen).outcome, 'ACCEPTED');
-    const reconciled = commerce.reconcileEvent(value, { intent: { intentId: intent.intent.intentId, amount: intent.intent.amount }, currentState: 'SESSION_CREATED' });
+    const reconciled = commerce.reconcileEvent(value, {
+      intent: { intentId: intent.intent.intentId, amount: intent.intent.amount },
+      currentState: 'SESSION_CREATED',
+    });
     assert.ok(reconciled.ok);
     assert.equal(commerce.hasVerifiedProvenance(reconciled.event), true);
-    const base = (state) => ({ intentId: intent.intent.intentId, state, expiresAtEpochMs: null, transitionCount: 0 });
-    let state = commerce.transitionPayment(base('SESSION_CREATED'), { kind: 'PROVIDER_EVENT', event: reconciled.event }).state;
+    const base = (state) => ({
+      intentId: intent.intent.intentId,
+      state,
+      expiresAtEpochMs: null,
+      transitionCount: 0,
+    });
+    let state = commerce.transitionPayment(base('SESSION_CREATED'), {
+      kind: 'PROVIDER_EVENT',
+      event: reconciled.event,
+    }).state;
     assert.equal(state.state, 'AUTHORIZED');
-    state = commerce.transitionPayment(state, { kind: 'PROVIDER_EVENT', event: commerce.mintVerifiedEvent(fx.rawEvent('CAPTURED', { intentId: intent.intent.intentId })) }).state;
+    state = commerce.transitionPayment(state, {
+      kind: 'PROVIDER_EVENT',
+      event: commerce.mintVerifiedEvent(
+        fx.rawEvent('CAPTURED', { intentId: intent.intent.intentId }),
+      ),
+    }).state;
     assert.equal(state.state, 'CAPTURED');
-    state = commerce.transitionPayment(state, { kind: 'PROVIDER_EVENT', event: commerce.mintVerifiedEvent(fx.rawEvent('REFUNDED', { intentId: intent.intent.intentId })) }).state;
+    state = commerce.transitionPayment(state, {
+      kind: 'PROVIDER_EVENT',
+      event: commerce.mintVerifiedEvent(
+        fx.rawEvent('REFUNDED', { intentId: intent.intent.intentId }),
+      ),
+    }).state;
     assert.equal(state.state, 'REFUNDED');
     expectRefusal(
-      commerce.transitionPayment(state, { kind: 'PROVIDER_EVENT', event: commerce.mintVerifiedEvent(fx.rawEvent('REFUNDED', { intentId: intent.intent.intentId })) }),
+      commerce.transitionPayment(state, {
+        kind: 'PROVIDER_EVENT',
+        event: commerce.mintVerifiedEvent(
+          fx.rawEvent('REFUNDED', { intentId: intent.intent.intentId }),
+        ),
+      }),
       'DOUBLE_REFUND_REJECTED',
       'second refund',
     );
@@ -163,26 +284,46 @@ export function defineCoreCases(both, context) {
     }
     const store = new commerce.InMemoryCheckoutStore();
     const intent = store.createOrderIntent({
-      idempotencyKey: 'MC26-TESTONLY-KEY-A7', targetId: fx.TARGET, context: 'TEST', expiresAtEpochMs: fx.NOW,
-      amountMinor: 1, currency: 'USD', amount: { amountMinor: 1, currency: 'USD' },
+      idempotencyKey: 'MC26-TESTONLY-KEY-A7',
+      targetId: fx.TARGET,
+      context: 'TEST',
+      expiresAtEpochMs: fx.NOW,
+      amountMinor: 1,
+      currency: 'USD',
+      amount: { amountMinor: 1, currency: 'USD' },
     });
     assert.ok(intent.ok);
     assert.equal(intent.intent.amount.amountMinor, 19_900);
     assert.equal(intent.intent.amount.currency, 'EUR');
     assert.equal('amountMinor' in intent.intent, false, 'the client amount reached the intent');
-    assert.equal(commerce.moneyMatches(intent.intent.amount, { amountMinor: 1, currency: 'EUR' }), 'AMOUNT_MISMATCH');
-    assert.equal(commerce.moneyMatches(intent.intent.amount, { amountMinor: 19_900, currency: 'USD' }), 'CURRENCY_MISMATCH');
+    assert.equal(
+      commerce.moneyMatches(intent.intent.amount, { amountMinor: 1, currency: 'EUR' }),
+      'AMOUNT_MISMATCH',
+    );
+    assert.equal(
+      commerce.moneyMatches(intent.intent.amount, { amountMinor: 19_900, currency: 'USD' }),
+      'CURRENCY_MISMATCH',
+    );
   });
 
   both('a8 a currency mismatch is refused and routed to reconciliation', () => {
     const amount = { amountMinor: 19_900, currency: 'EUR' };
-    const result = commerce.reconcileEvent(fx.payload({ currency: 'USD' }), { intent: { intentId: fx.INTENT, amount }, currentState: 'SESSION_CREATED' });
+    const result = commerce.reconcileEvent(fx.payload({ currency: 'USD' }), {
+      intent: { intentId: fx.INTENT, amount },
+      currentState: 'SESSION_CREATED',
+    });
     assert.equal(result.ok, false);
     assert.equal(result.routedTo, 'RECONCILIATION_REQUIRED');
     assert.equal(result.code, 'CURRENCY_MISMATCH');
-    assert.equal(commerce.moneyMatches(amount, { amountMinor: 19_900, currency: 'ZZZ' }), 'CURRENCY_MISMATCH');
+    assert.equal(
+      commerce.moneyMatches(amount, { amountMinor: 19_900, currency: 'ZZZ' }),
+      'CURRENCY_MISMATCH',
+    );
     expectRefusal(
-      commerce.transitionPayment(fx.record('SESSION_CREATED'), { kind: 'PROVIDER_EVENT', event: fx.rawEvent('AUTHORIZED', { currency: 'ZZZ' }) }),
+      commerce.transitionPayment(fx.record('SESSION_CREATED'), {
+        kind: 'PROVIDER_EVENT',
+        event: fx.rawEvent('AUTHORIZED', { currency: 'ZZZ' }),
+      }),
       'FORGED_PAYMENT_CONFIRMATION',
       'caller-built mismatched event',
     );
@@ -190,30 +331,64 @@ export function defineCoreCases(both, context) {
 
   both('a9 a duplicate checkout submission is refused', () => {
     const store = new commerce.InMemoryCheckoutStore();
-    const submission = { idempotencyKey: 'MC26-TESTONLY-KEY-A9', targetId: fx.TARGET, context: 'TEST', expiresAtEpochMs: fx.NOW };
+    const submission = {
+      idempotencyKey: 'MC26-TESTONLY-KEY-A9',
+      targetId: fx.TARGET,
+      context: 'TEST',
+      expiresAtEpochMs: fx.NOW,
+    };
     assert.ok(store.createOrderIntent(submission).ok);
-    expectRefusal(store.createOrderIntent(submission), 'DUPLICATE_CHECKOUT_ATTEMPT', 'same idempotency key');
+    expectRefusal(
+      store.createOrderIntent(submission),
+      'DUPLICATE_CHECKOUT_ATTEMPT',
+      'same idempotency key',
+    );
     assert.equal(store.intentCount, 1, 'the duplicate created a second intent');
-    assert.ok(store.createOrderIntent({ ...submission, idempotencyKey: 'MC26-TESTONLY-KEY-A9-B' }).ok);
+    assert.ok(
+      store.createOrderIntent({ ...submission, idempotencyKey: 'MC26-TESTONLY-KEY-A9-B' }).ok,
+    );
     assert.equal(store.intentCount, 2);
   });
 
   both('a10 a duplicate webhook is absorbed with a single effect', () => {
     const store = new commerce.InMemoryCheckoutStore();
-    const intent = store.createOrderIntent({ idempotencyKey: 'MC26-TESTONLY-KEY-A10', targetId: fx.TARGET, context: 'TEST', expiresAtEpochMs: fx.NOW + 600_000 });
+    const intent = store.createOrderIntent({
+      idempotencyKey: 'MC26-TESTONLY-KEY-A10',
+      targetId: fx.TARGET,
+      context: 'TEST',
+      expiresAtEpochMs: fx.NOW + 600_000,
+    });
     assert.ok(intent.ok);
-    const value = fx.payload({ intentId: intent.intent.intentId, amountMinor: intent.intent.amount.amountMinor, currency: intent.intent.amount.currency });
+    const value = fx.payload({
+      intentId: intent.intent.intentId,
+      amountMinor: intent.intent.amount.amountMinor,
+      currency: intent.intent.amount.currency,
+    });
     const webhook = fx.signed(value);
     const seen = commerce.createWebhookSeen();
     const verifyContext = { nowEpochMs: fx.NOW, maxAgeEpochMs: 300_000 };
     const process = (state) => {
       const verified = commerce.verifyWebhook(webhook, verifyContext, seen);
       if (verified.outcome !== 'ACCEPTED') return { state, outcome: verified.outcome };
-      const reconciled = commerce.reconcileEvent(value, { intent: { intentId: intent.intent.intentId, amount: intent.intent.amount }, currentState: state.state });
+      const reconciled = commerce.reconcileEvent(value, {
+        intent: { intentId: intent.intent.intentId, amount: intent.intent.amount },
+        currentState: state.state,
+      });
       assert.ok(reconciled.ok);
-      return { state: commerce.transitionPayment(state, { kind: 'PROVIDER_EVENT', event: reconciled.event }).state, outcome: verified.outcome };
+      return {
+        state: commerce.transitionPayment(state, {
+          kind: 'PROVIDER_EVENT',
+          event: reconciled.event,
+        }).state,
+        outcome: verified.outcome,
+      };
     };
-    const first = process({ intentId: intent.intent.intentId, state: 'SESSION_CREATED', expiresAtEpochMs: null, transitionCount: 0 });
+    const first = process({
+      intentId: intent.intent.intentId,
+      state: 'SESSION_CREATED',
+      expiresAtEpochMs: null,
+      transitionCount: 0,
+    });
     const second = process(first.state);
     assert.equal(first.outcome, 'ACCEPTED');
     assert.equal(second.outcome, 'DUPLICATE_ABSORBED');
