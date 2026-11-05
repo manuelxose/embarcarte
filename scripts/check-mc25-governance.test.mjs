@@ -290,10 +290,19 @@ both('r3 no candidate SKU and no bundle is orderable (exhaustive)', () => {
     assert.equal(decision.orderable, false, candidate.skuCandidateId);
   }
   for (const bundle of bundlesContract.bundles) {
-    const decision = readiness.evaluateBundleReadiness(bundle.bundleId);
-    assert.equal(decision.orderable, false, bundle.bundleId);
-    assert.ok(decision.refusalReasons.length > 0);
+    // The contract keys each bundle by `id`; reading `bundleId` yielded
+    // undefined, so every iteration evaluated the same unknown bundle and the
+    // assertion passed vacuously (found in MC-26). Assert real coverage below.
+    assert.equal(typeof bundle.id, 'string', 'every bundle record must carry an id');
+    const decision = readiness.evaluateBundleReadiness(bundle.id);
+    assert.equal(decision.orderable, false, bundle.id);
+    assert.ok(decision.refusalReasons.length > 0, `${bundle.id} must state a refusal reason`);
+    assert.ok(
+      !decision.refusalReasons.some((reason) => reason.code === 'UNKNOWN_BUNDLE'),
+      `${bundle.id} must resolve as a known bundle, not UNKNOWN_BUNDLE`,
+    );
   }
+  assert.equal(bundlesContract.bundles.length, 6, 'the six MC-08 bundles must all be covered');
   assert.equal(readiness.evaluateBundleReadiness('NOT_A_BUNDLE').orderable, false);
 });
 
