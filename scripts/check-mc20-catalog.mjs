@@ -732,6 +732,7 @@ add('MC20-32', 'historical and integrated changes remain inside their authorized
     'docs/marea/assets/MC30-HUMAN-ATTESTATION.md',
     'docs/marea/assets/MC30-ISOLATION-EVIDENCE.md',
     'docs/marea/assets/MC30-PREVIEW-PERFORMANCE.md',
+    'docs/marea/assets/MC30-REVIEW-RECORD.md',
     'docs/marea/assets/MC30-R2-INFORME-PARCIAL.md',
     'docs/marea/assets/manifest/MC-29-ASSETS.json',
     'docs/marea/assets/manifest/MC-30-RELATIONSHIPS.json',

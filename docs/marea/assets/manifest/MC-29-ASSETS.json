@@ -1,8 +1,10 @@
 {
   "schema_version": 1,
-  "publication_status": "NOT_AUTHORIZED",
-  "trademark_legal_clearance": "NOT_GRANTED",
-  "rights_note": "Internal review only; no public rights or third-party clearance asserted.",
+  "publication_status": "USER_AUTHORIZED_RELEASE_PENDING",
+  "trademark_legal_clearance": "USER_ATTESTED",
+  "review_status_scope": "PENDING means broader asset-release and human marine-engineering review; internal review is recorded separately.",
+  "review_evidence": "docs/marea/assets/MC30-REVIEW-RECORD.md",
+  "rights_note": "The user attested publication rights and trademark authorization; supporting documents have not been independently examined.",
   "assets": [
     {
       "id": "MR29-BRD-001", "slug": "marea-lockup-primary", "author": "MC-04 identity team", "optimization": "Authored SVG, no raster variants", "decision_evidence": "None; independent review pending", "category": "brand", "classification": "BRAND", "status": "REVIEW_PENDING",
@@ -26,7 +28,7 @@
       "provenance": "MC-29 locally authored vector; no external image or provider", "license": "Internal review only; clearance pending", "target": "Ecosystem overview", "reviewer": null
     },
     {
-      "id": "MR30-AIS-001", "slug": "ais-receive-concept", "author": "MC-30 local vector", "optimization": "Authored SVG, no raster variants", "decision_evidence": "None; independent technical and visual review pending", "category": "AIS", "classification": "DIAGRAM", "status": "REVIEW_PENDING",
+      "id": "MR30-AIS-001", "slug": "ais-receive-concept", "author": "MC-30 local vector", "optimization": "Authored SVG, no raster variants", "decision_evidence": "docs/marea/assets/MC30-REVIEW-RECORD.md; broader asset release pending", "category": "AIS", "classification": "DIAGRAM", "status": "REVIEW_PENDING",
       "path": "preview/landing/assets/ais-receive-concept.svg", "format": "svg", "width": 960, "height": 540, "bytes": 2023,
       "sha256": "3a883eb9a245b963775de358a34e6025e9ceb16dfb6f0f963b666e524d4a0452",
       "alt_es": "Concepto AIS de solo recepción: emisiones externas, receptor y lista prevista; conexiones sin verificar", "alt_en": "Receive-only AIS concept: external broadcasts, receiver and intended list; connections unverified",
@@ -34,7 +36,7 @@
       "technical_source": "docs/marea/catalog/data/catalog-projection.json", "concept_disclosure": "Concept; connectivity and implementation unverified", "technical_review": "PENDING", "visual_review": "PENDING"
     },
     {
-      "id": "MR30-NAV-001", "slug": "nav-navigation-concept", "author": "MC-30 local vector", "optimization": "Authored SVG, no raster variants", "decision_evidence": "Independent technical and visual review pending", "category": "NAV", "classification": "DIAGRAM", "status": "REVIEW_PENDING",
+      "id": "MR30-NAV-001", "slug": "nav-navigation-concept", "author": "MC-30 local vector", "optimization": "Authored SVG, no raster variants", "decision_evidence": "docs/marea/assets/MC30-REVIEW-RECORD.md; broader asset release pending", "category": "NAV", "classification": "DIAGRAM", "status": "REVIEW_PENDING",
       "path": "preview/landing/assets/nav-navigation-concept.svg", "format": "svg", "width": 960, "height": 540, "bytes": 1605,
       "sha256": "327285064868859cb83e9134edbb94c988fe37cd5beef9ba69b6b15b07d75db8",
       "alt_es": "Entorno conceptual de navegación; no representa cartas autorizadas ni software certificado", "alt_en": "Conceptual navigation environment; not licensed charts or certified software",
@@ -42,7 +44,7 @@
       "technical_source": "docs/marea/catalog/data/catalog-projection.json", "concept_disclosure": "Concept; connectivity and implementation unverified", "technical_review": "PENDING", "visual_review": "PENDING"
     },
     {
-      "id": "MR30-HUB-001", "slug": "hub-gateway-concept", "author": "MC-30 local vector", "optimization": "Authored SVG, no raster variants", "decision_evidence": "Independent technical and visual review pending", "category": "HUB", "classification": "DIAGRAM", "status": "REVIEW_PENDING",
+      "id": "MR30-HUB-001", "slug": "hub-gateway-concept", "author": "MC-30 local vector", "optimization": "Authored SVG, no raster variants", "decision_evidence": "docs/marea/assets/MC30-REVIEW-RECORD.md; broader asset release pending", "category": "HUB", "classification": "DIAGRAM", "status": "REVIEW_PENDING",
       "path": "preview/landing/assets/hub-gateway-concept.svg", "format": "svg", "width": 960, "height": 540, "bytes": 1694,
       "sha256": "ee05d15fe07f0b7cdab381b56e1f0a10f8c6df57c43b35e9542c7605980febaa",
       "alt_es": "Pasarela conceptual entre fuentes y aplicaciones; conexiones sin verificar", "alt_en": "Conceptual gateway between sources and applications; connections unverified",
@@ -50,7 +52,7 @@
       "technical_source": "docs/marea/catalog/data/catalog-projection.json", "concept_disclosure": "Concept; connectivity and implementation unverified", "technical_review": "PENDING", "visual_review": "PENDING"
     },
     {
-      "id": "MR30-SENSE-001", "slug": "sense-measurement-concept", "author": "MC-30 local vector", "optimization": "Authored SVG, no raster variants", "decision_evidence": "Independent technical and visual review pending", "category": "SENSE", "classification": "DIAGRAM", "status": "REVIEW_PENDING",
+      "id": "MR30-SENSE-001", "slug": "sense-measurement-concept", "author": "MC-30 local vector", "optimization": "Authored SVG, no raster variants", "decision_evidence": "docs/marea/assets/MC30-REVIEW-RECORD.md; broader asset release pending", "category": "SENSE", "classification": "DIAGRAM", "status": "REVIEW_PENDING",
       "path": "preview/landing/assets/sense-measurement-concept.svg", "format": "svg", "width": 960, "height": 540, "bytes": 1704,
       "sha256": "898254d87eb210a5116cb8d6d079e300397ec619de6691709ca39d0504819dac",
       "alt_es": "Ecosistema conceptual de sensores; medidas y calibración sin verificar", "alt_en": "Conceptual sensor ecosystem; measurements and calibration unverified",
@@ -58,7 +60,7 @@
       "technical_source": "docs/marea/catalog/data/catalog-projection.json", "concept_disclosure": "Concept; connectivity and implementation unverified", "technical_review": "PENDING", "visual_review": "PENDING"
     },
     {
-      "id": "MR30-WATCH-001", "slug": "watch-monitoring-concept", "author": "MC-30 local vector", "optimization": "Authored SVG, no raster variants", "decision_evidence": "Independent technical and visual review pending", "category": "WATCH", "classification": "DIAGRAM", "status": "REVIEW_PENDING",
+      "id": "MR30-WATCH-001", "slug": "watch-monitoring-concept", "author": "MC-30 local vector", "optimization": "Authored SVG, no raster variants", "decision_evidence": "docs/marea/assets/MC30-REVIEW-RECORD.md; broader asset release pending", "category": "WATCH", "classification": "DIAGRAM", "status": "REVIEW_PENDING",
       "path": "preview/landing/assets/watch-monitoring-concept.svg", "format": "svg", "width": 960, "height": 540, "bytes": 1616,
       "sha256": "499947b6ac6dda5bb186c6db651604ca21fbc8cc73ea34737a06b729bfd23870",
       "alt_es": "Flujo conceptual de vigilancia; conectividad y notificaciones sin verificar", "alt_en": "Conceptual monitoring workflow; connectivity and notifications unverified",
@@ -66,7 +68,7 @@
       "technical_source": "docs/marea/catalog/data/catalog-projection.json", "concept_disclosure": "Concept; connectivity and implementation unverified", "technical_review": "PENDING", "visual_review": "PENDING"
     },
     {
-      "id": "MR30-WEATHER-001", "slug": "weather-concept", "author": "MC-30 local vector", "optimization": "Authored SVG, no raster variants", "decision_evidence": "Independent technical and visual review pending", "category": "WEATHER", "classification": "DIAGRAM", "status": "REVIEW_PENDING",
+      "id": "MR30-WEATHER-001", "slug": "weather-concept", "author": "MC-30 local vector", "optimization": "Authored SVG, no raster variants", "decision_evidence": "docs/marea/assets/MC30-REVIEW-RECORD.md; broader asset release pending", "category": "WEATHER", "classification": "DIAGRAM", "status": "REVIEW_PENDING",
       "path": "preview/landing/assets/weather-concept.svg", "format": "svg", "width": 960, "height": 540, "bytes": 1568,
       "sha256": "4604241dad3b399ff6861f17676a6967aae4fce0ef860077c44cfd4ad037d96c",
       "alt_es": "Información meteorológica conceptual con datos ilustrativos, sin proveedor contratado", "alt_en": "Conceptual weather information using illustrative data, without a contracted provider",
@@ -74,7 +76,7 @@
       "technical_source": "docs/marea/catalog/data/catalog-projection.json", "concept_disclosure": "Concept; connectivity and implementation unverified", "technical_review": "PENDING", "visual_review": "PENDING"
     },
     {
-      "id": "MR30-DISPLAY-001", "slug": "display-concept", "author": "MC-30 local vector", "optimization": "Authored SVG, no raster variants", "decision_evidence": "Independent technical and visual review pending", "category": "DISPLAY", "classification": "DIAGRAM", "status": "REVIEW_PENDING",
+      "id": "MR30-DISPLAY-001", "slug": "display-concept", "author": "MC-30 local vector", "optimization": "Authored SVG, no raster variants", "decision_evidence": "docs/marea/assets/MC30-REVIEW-RECORD.md; broader asset release pending", "category": "DISPLAY", "classification": "DIAGRAM", "status": "REVIEW_PENDING",
       "path": "preview/landing/assets/display-concept.svg", "format": "svg", "width": 960, "height": 540, "bytes": 1585,
       "sha256": "1aa5169ec2cbe9900c71f780338462a814d169d0c4b2153c9f625d6bcadf9150",
       "alt_es": "Función conceptual de pantalla; hardware y prestaciones no definidos", "alt_en": "Conceptual display role; hardware and performance not defined",
@@ -82,7 +84,7 @@
       "technical_source": "docs/marea/catalog/data/catalog-projection.json", "concept_disclosure": "Concept; connectivity and implementation unverified", "technical_review": "PENDING", "visual_review": "PENDING"
     },
     {
-      "id": "MR30-PILOT-001", "slug": "pilot-supervision-concept", "author": "MC-30 local vector", "optimization": "Authored SVG, no raster variants", "decision_evidence": "Independent technical and visual review pending", "category": "PILOT", "classification": "DIAGRAM", "status": "REVIEW_PENDING",
+      "id": "MR30-PILOT-001", "slug": "pilot-supervision-concept", "author": "MC-30 local vector", "optimization": "Authored SVG, no raster variants", "decision_evidence": "docs/marea/assets/MC30-REVIEW-RECORD.md; broader asset release pending", "category": "PILOT", "classification": "DIAGRAM", "status": "REVIEW_PENDING",
       "path": "preview/landing/assets/pilot-supervision-concept.svg", "format": "svg", "width": 960, "height": 540, "bytes": 1766,
       "sha256": "b0b32950155f7ae958aeb9e2c707def400bba1b5ee939d56b77c3438ba663a4b",
       "alt_es": "Concepto de gobierno supervisado por una persona; seguridad bloqueada y sin control remoto", "alt_en": "Concept of human-supervised steering; safety blocked and no remote control",
@@ -90,7 +92,7 @@
       "technical_source": "docs/marea/catalog/data/catalog-projection.json", "concept_disclosure": "Concept; connectivity and implementation unverified", "technical_review": "PENDING", "visual_review": "PENDING"
     },
     {
-      "id": "MR30-FLEET-001", "slug": "fleet-boundaries-concept", "author": "MC-30 local vector", "optimization": "Authored SVG, no raster variants", "decision_evidence": "Independent technical and visual review pending", "category": "FLEET", "classification": "DIAGRAM", "status": "REVIEW_PENDING",
+      "id": "MR30-FLEET-001", "slug": "fleet-boundaries-concept", "author": "MC-30 local vector", "optimization": "Authored SVG, no raster variants", "decision_evidence": "docs/marea/assets/MC30-REVIEW-RECORD.md; broader asset release pending", "category": "FLEET", "classification": "DIAGRAM", "status": "REVIEW_PENDING",
       "path": "preview/landing/assets/fleet-boundaries-concept.svg", "format": "svg", "width": 960, "height": 540, "bytes": 1620,
       "sha256": "ce05960ff1fd355816f481b6a3acb0f577e747e9ffddec8f4ef2200fcc7bb37f",
       "alt_es": "Información conceptual de flota en solo lectura con separación prevista de organizaciones; no implementada", "alt_en": "Conceptual read-only fleet information with intended organization separation; not implemented",

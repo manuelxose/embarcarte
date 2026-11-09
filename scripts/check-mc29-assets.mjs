@@ -5,8 +5,11 @@ import { validateRelationships } from './mc30-relationships.mjs';
 
 export async function validate(manifest) {
 await validateRelationships(JSON.parse(await readFile('docs/marea/assets/manifest/MC-30-RELATIONSHIPS.json', 'utf8')));
-assert.equal(manifest.publication_status, 'NOT_AUTHORIZED');
-assert.equal(manifest.trademark_legal_clearance, 'NOT_GRANTED');
+assert.equal(manifest.publication_status, 'USER_AUTHORIZED_RELEASE_PENDING');
+assert.equal(manifest.trademark_legal_clearance, 'USER_ATTESTED');
+assert.equal(manifest.review_status_scope, 'PENDING means broader asset-release and human marine-engineering review; internal review is recorded separately.');
+assert.equal(manifest.review_evidence, 'docs/marea/assets/MC30-REVIEW-RECORD.md');
+await readFile(manifest.review_evidence);
 const preview = await readFile('preview/landing/asset-preview.ts', 'utf8');
 const catalog = JSON.parse(await readFile('docs/marea/catalog/data/catalog-projection.json', 'utf8'));
 const ids = new Set();
@@ -23,6 +26,7 @@ for (const asset of manifest.assets) {
     assert(catalog.families.some(family => family.familyId === asset.category), `${asset.id}: product identity`);
     assert.equal(asset.classification, 'DIAGRAM', `${asset.id}: classification`);
     assert.equal(asset.technical_source, 'docs/marea/catalog/data/catalog-projection.json', `${asset.id}: technical source`);
+    assert.equal(asset.decision_evidence, 'docs/marea/assets/MC30-REVIEW-RECORD.md; broader asset release pending', `${asset.id}: decision evidence`);
     assert(asset.concept_disclosure, `${asset.id}: concept disclosure`);
     assert.equal(asset.technical_review, 'PENDING', `${asset.id}: technical review`);
     assert.equal(asset.visual_review, 'PENDING', `${asset.id}: visual review`);
