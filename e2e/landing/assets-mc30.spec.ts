@@ -8,9 +8,23 @@ for (const width of [320, 390, 768, 1440]) {
     expect(response?.status()).toBe(200);
     expect(response?.headers()['x-robots-tag']).toContain('noindex');
     await expect(page.locator('article')).toHaveCount(12);
+    const described = page.locator('article img[aria-describedby]');
+    await expect(described).toHaveCount(9);
+    for (const img of await described.all()) {
+      const id = await img.getAttribute('aria-describedby');
+      const description = page.locator(`[id="${id}"]`);
+      await expect(description.locator('[lang="es"]')).not.toBeEmpty();
+      await expect(description.locator('[lang="en"]')).not.toBeEmpty();
+    }
     expect(await page.locator('img').evaluateAll((images: HTMLImageElement[]) =>
       images.filter((image) => !image.complete || image.naturalWidth === 0).length)).toBe(0);
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBeTruthy();
+    if (width < 640) {
+      const widths = await page.locator('article dd').evaluateAll((items) =>
+        items.map((item) => item.getBoundingClientRect().width),
+      );
+      expect(Math.min(...widths)).toBeGreaterThan(200);
+    }
     await page.screenshot({ path: testInfo.outputPath(`assets-${width}.png`), fullPage: true });
     const violations = (await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa']).analyze()).violations;
     expect(violations.filter((v) => v.impact === 'serious' || v.impact === 'critical')).toEqual([]);

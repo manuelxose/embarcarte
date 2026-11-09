@@ -14,7 +14,11 @@ import { ChangeDetectionStrategy, Component } from '@angular/core';
       @for (asset of assets; track asset.id) {
         <article>
           <h2>{{ asset.id }} · {{ asset.name }}</h2>
-          <img [src]="'/mc29-assets/' + asset.file" [alt]="asset.es + ' / ' + asset.en" />
+          <img [src]="'/mc29-assets/' + asset.file" [alt]="asset.es" lang="es"
+            [attr.aria-describedby]="descriptions[asset.id] ? asset.id + '-description' : null" />
+          @if (descriptions[asset.id]; as description) {
+            <p [id]="asset.id + '-description'"><span lang="es">{{ description.es }}</span> / <span lang="en">{{ description.en }}</span></p>
+          }
           <p>CONCEPTO / CONCEPT · {{ asset.es }} / {{ asset.en }}</p>
           @if (asset.id === 'MR30-PILOT-001') {
             <ul>
@@ -104,8 +108,12 @@ import { ChangeDetectionStrategy, Component } from '@angular/core';
     }
     dl {
       display: grid;
-      grid-template-columns: minmax(8rem, 13rem) 1fr;
       gap: 0.5rem 1rem;
+    }
+    @media (min-width: 40rem) {
+      dl {
+        grid-template-columns: minmax(8rem, 13rem) 1fr;
+      }
     }
     dt {
       font-weight: 700;
@@ -117,6 +125,17 @@ import { ChangeDetectionStrategy, Component } from '@angular/core';
   `,
 })
 export class AssetPreview {
+  readonly descriptions: Record<string, { es: string; en: string }> = {
+    'MR30-NAV-001': { es: 'Un símbolo de embarcación y paneles de información sobre una superficie abstracta. No es una carta ni una captura de software real.', en: 'A vessel symbol and information panels on an abstract surface. This is not a chart or a production screenshot.' },
+    'MR30-HUB-001': { es: 'Dos fuentes alimentan una pasarela conceptual que ofrece datos a dos aplicaciones. Las conexiones están propuestas y no se han probado.', en: 'Two sources feed a conceptual gateway that provides data to two applications. Connections are proposed and untested.' },
+    'MR30-SENSE-001': { es: 'Cinco ámbitos de sensores rodean un registro de medición conceptual. Las medidas y la calibración no se han verificado.', en: 'Five sensing domains surround a conceptual measurement record. Measurements and calibration are unverified.' },
+    'MR30-WATCH-001': { es: 'Una condición de la embarcación pasa por una conexión condicional hasta una vista remota. La conectividad y las notificaciones no están garantizadas.', en: 'A vessel condition passes through a conditional connection to a remote view. Connectivity and notifications are not assured.' },
+    'MR30-WEATHER-001': { es: 'Una nube, símbolos de viento y olas y una línea temporal representan información meteorológica ilustrativa, sin datos en directo.', en: 'A cloud, wind and wave symbols, and a timeline represent illustrative weather information without live data.' },
+    'MR30-DISPLAY-001': { es: 'Una pantalla abstracta muestra una vista de navegación y zonas de instrumentos. No es una fotografía ni una especificación de producto.', en: 'An abstract screen shows a navigation view and instrument areas. It is not a photograph or product specification.' },
+    'MR30-PILOT-001': { es: 'Una persona al timón y un sistema de gobierno conceptual aparecen dentro de un límite de supervisión local; una conexión remota está tachada. La seguridad sigue bloqueada.', en: 'A person at the helm and a conceptual steering system are inside a local supervision boundary; a remote connection is crossed out. Safety remains blocked.' },
+    'MR30-FLEET-001': { es: 'Dos áreas de organizaciones con registros de embarcaciones aparecen separadas. La información de solo lectura y el aislamiento son previstos, no implementados ni verificados.', en: 'Two organization areas with vessel records are separated. Read-only information and isolation are intended, not implemented or verified.' },
+    'MR30-AIS-001': { es: 'Emisiones AIS externas llegan a un receptor conceptual y a una lista de blancos prevista. Las conexiones no están verificadas y la transmisión AIS no está soportada.', en: 'External AIS broadcasts reach a conceptual receiver and an intended target list. Connections are unverified and AIS transmission is not supported.' },
+  };
   readonly assets = [
     {
       id: 'MR30-NAV-001', name: 'NAV', file: 'nav-navigation-concept.svg', classification: 'DIAGRAM — CONCEPT',
