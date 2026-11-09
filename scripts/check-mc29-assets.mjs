@@ -1,8 +1,10 @@
 import { createHash } from 'node:crypto';
 import { readFile } from 'node:fs/promises';
 import assert from 'node:assert/strict';
+import { validateRelationships } from './mc30-relationships.mjs';
 
 export async function validate(manifest) {
+await validateRelationships(JSON.parse(await readFile('docs/marea/assets/manifest/MC-30-RELATIONSHIPS.json', 'utf8')));
 assert.equal(manifest.publication_status, 'NOT_AUTHORIZED');
 assert.equal(manifest.trademark_legal_clearance, 'NOT_GRANTED');
 const preview = await readFile('preview/landing/asset-preview.ts', 'utf8');
@@ -46,4 +48,4 @@ assert.equal(ids.size, 12);
 }
 const manifest = JSON.parse(await readFile('docs/marea/assets/manifest/MC-29-ASSETS.json', 'utf8'));
 await validate(manifest);
-console.log(`MC-29: ${manifest.assets.length} SVG files verified; publication remains unauthorized.`);
+console.log(`MC-29: ${manifest.assets.length} SVG files verified; manifest release status: ${manifest.publication_status}.`);

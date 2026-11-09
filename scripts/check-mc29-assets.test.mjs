@@ -19,6 +19,11 @@ test('rejects a different valid family and non-diagram classification', async ()
   asset.classification = 'BRAND';
   await assert.rejects(validate(copy), /classification/);
 });
+test('rejects a conceptual diagram classified as a real product', async () => {
+  const copy = structuredClone(manifest);
+  copy.assets.find(asset => asset.id === 'MR30-AIS-001').classification = 'REAL_PRODUCT';
+  await assert.rejects(validate(copy), /classification/);
+});
 for (const [name, change] of [
   ['unknown classification', a => { a.classification = 'CERTIFIED'; }],
   ['unreviewed asset marked accepted', a => { a.status = 'ACCEPTED'; }],
