@@ -704,8 +704,11 @@ add('MC20-32', 'historical and integrated changes remain inside their authorized
     .map((line) => line.trim())
     .filter(Boolean)
     .map((line) => line.replace(/^[A-Z?!]{1,2}\s+/, ''));
-  const pathsBetween = (from, to) => git(['diff', '--no-renames', '--name-only', from, to])
-    .split('\n').map((line) => line.trim()).filter(Boolean);
+  const pathsBetween = (from, to) =>
+    git(['diff', '--no-renames', '--name-only', from, to])
+      .split('\n')
+      .map((line) => line.trim())
+      .filter(Boolean);
   const historical = pathsBetween(BASE_COMMIT, mc22Delivery);
   const integrated = [...new Set([...workingTree, ...pathsBetween(mc22Delivery, 'HEAD')])];
   const allowedPrefixes = [
@@ -741,9 +744,22 @@ add('MC20-32', 'historical and integrated changes remain inside their authorized
     'preview/landing/app.routes.server.ts',
     'preview/landing/app.routes.ts',
     'preview/landing/asset-preview.ts',
-    ...['ais-receive', 'corporate-horizon', 'display', 'ecosystem', 'fleet-boundaries',
-      'hub-gateway', 'nav-navigation', 'pilot-supervision', 'sense-measurement',
-      'watch-monitoring', 'weather'].map((name) => `preview/landing/assets/${name}${name === 'corporate-horizon' ? '' : '-concept'}.svg`),
+    ...[
+      'ais-receive',
+      'corporate-horizon',
+      'display',
+      'ecosystem',
+      'fleet-boundaries',
+      'hub-gateway',
+      'nav-navigation',
+      'pilot-supervision',
+      'sense-measurement',
+      'watch-monitoring',
+      'weather',
+    ].map(
+      (name) =>
+        `preview/landing/assets/${name}${name === 'corporate-horizon' ? '' : '-concept'}.svg`,
+    ),
     'scripts/check-mc20-catalog.mjs',
     'scripts/check-mc20-catalog.test.mjs',
     'scripts/mc20-catalog-guards.mjs',
@@ -757,7 +773,9 @@ add('MC20-32', 'historical and integrated changes remain inside their authorized
     ...scopeProblems(integrated, [], integrationExact),
   ];
   if (outOfScope.length > 0) return fail(`out of scope: ${outOfScope.slice(0, 8).join(', ')}`);
-  return pass(`${historical.length} historical and ${integrated.length} integrated paths inside scope`);
+  return pass(
+    `${historical.length} historical and ${integrated.length} integrated paths inside scope`,
+  );
 });
 
 add('MC20-34', 'catalogue pages expose no link to a proposed public route', () => {
