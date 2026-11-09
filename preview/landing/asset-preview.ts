@@ -6,79 +6,82 @@ import { ChangeDetectionStrategy, Component } from '@angular/core';
   template: `
     <main class="asset-review">
       <header>
-        <p>MC-29 · INTERNAL REVIEW / REVISIÓN INTERNA</p>
-        <h1>MAREA · Proposed / Propuesta</h1>
-        <p>Conceptual artwork only. Trademark clearance and publication are not granted.</p>
-        <p>Ilustraciones conceptuales. La marca y su publicación no están autorizadas.</p>
+        <p>MC-29 · <span lang="en">INTERNAL REVIEW</span> / <span lang="es">REVISIÓN INTERNA</span></p>
+        <h1>MAREA · <span lang="en">Proposed</span> / <span lang="es">Propuesta</span></h1>
+        <p lang="en">Conceptual artwork. The user has attested rights and trademark authorization; technical release is pending.</p>
+        <p lang="es">Ilustraciones conceptuales. La persona usuaria ha confirmado derechos y autorización de marca; queda pendiente la entrega técnica.</p>
       </header>
       @for (asset of assets; track asset.id) {
         <article>
-          <h2>{{ asset.id }} · {{ asset.name }}</h2>
+          <h2>{{ asset.id }} · <span lang="en">{{ asset.name.split(' / ')[0] }}</span>@if (asset.name.includes(' / ')) { / <span lang="es">{{ asset.name.split(' / ')[1] }}</span> }</h2>
           <img [src]="'/mc29-assets/' + asset.file" [alt]="asset.es" lang="es"
             [attr.aria-describedby]="descriptions[asset.id] ? asset.id + '-description' : null" />
           @if (descriptions[asset.id]; as description) {
             <p [id]="asset.id + '-description'"><span lang="es">{{ description.es }}</span> / <span lang="en">{{ description.en }}</span></p>
           }
-          <p>CONCEPTO / CONCEPT · {{ asset.es }} / {{ asset.en }}</p>
+          <p><span lang="es">CONCEPTO · {{ asset.es }}</span> / <span lang="en">CONCEPT · {{ asset.en }}</span></p>
           @if (asset.id === 'MR30-PILOT-001') {
             <ul>
-              <li>Supervisión humana prevista / Human supervision intended.</li>
-              <li>Seguridad y controles: BLOQUEADOS / Safety and controls: BLOCKED.</li>
-              <li>Sin gobierno remoto / No remote helm.</li>
+              <li><span lang="es">Supervisión humana prevista</span> / <span lang="en">Human supervision intended.</span></li>
+              <li><span lang="es">Seguridad y controles: BLOQUEADOS</span> / <span lang="en">Safety and controls: BLOCKED.</span></li>
+              <li><span lang="es">Sin gobierno remoto</span> / <span lang="en">No remote helm.</span></li>
             </ul>
           }
           @if (asset.id === 'MR30-FLEET-001') {
             <ul>
-              <li>Dos organizaciones separadas en el concepto / Two organizations separated in the concept.</li>
-              <li>Separación no verificada / Isolation unverified.</li>
-              <li>Información de solo lectura prevista; no implementada / Intended read-only information; not implemented.</li>
+              <li><span lang="es">Dos organizaciones separadas en el concepto</span> / <span lang="en">Two organizations separated in the concept.</span></li>
+              <li><span lang="es">Separación no verificada</span> / <span lang="en">Isolation unverified.</span></li>
+              <li><span lang="es">Información de solo lectura prevista; no implementada</span> / <span lang="en">Intended read-only information; not implemented.</span></li>
             </ul>
           }
           @if (asset.id === 'MR30-AIS-001') {
-            <p>Concepto / Concept · AIS · SOLO RECEPCIÓN / RECEIVE ONLY</p>
+            <p><span lang="es">Concepto · AIS · SOLO RECEPCIÓN</span> / <span lang="en">Concept · AIS · RECEIVE ONLY</span></p>
             <ol>
-              <li>Emisiones AIS externas / External AIS broadcasts.</li>
-              <li>Recepción y procesamiento previstos / Intended reception and processing: DEFINED_NOT_TESTED.</li>
-              <li>Lista de blancos prevista / Intended target list: DEFINED_NOT_TESTED.</li>
+              <li><span lang="es">Emisiones AIS externas</span> / <span lang="en">External AIS broadcasts.</span></li>
+              <li><span lang="es">Recepción y procesamiento previstos</span> / <span lang="en">Intended reception and processing: DEFINED_NOT_TESTED.</span></li>
+              <li><span lang="es">Lista de blancos prevista</span> / <span lang="en">Intended target list: DEFINED_NOT_TESTED.</span></li>
             </ol>
-            <p>Emisiones → receptor / Broadcasts → receiver: DEFINED_NOT_TESTED.</p>
-            <p>Receptor → lista / Receiver → target list: DEFINED_NOT_TESTED; compatibilidad / compatibility: unverified.</p>
-            <p>Transmisión AIS: NOT_SUPPORTED. Licencia del decodificador / Decoder licence: BLOCKED (DEC-04).</p>
-            <p>Fuente / Source: docs/marea/catalog/data/catalog-projection.json#AIS; docs/marea/compliance/MC-02-BLOCKERS-AND-DECISIONS.md.</p>
+            <p><span lang="es">Emisiones → receptor</span> / <span lang="en">Broadcasts → receiver</span>: DEFINED_NOT_TESTED.</p>
+            <p><span lang="es">Receptor → lista</span> / <span lang="en">Receiver → target list</span>: DEFINED_NOT_TESTED; <span lang="es">compatibilidad sin verificar</span> / <span lang="en">compatibility unverified</span>.</p>
+            <p><span lang="es">Transmisión AIS</span>: NOT_SUPPORTED. <span lang="es">Licencia del decodificador</span> / <span lang="en">Decoder licence</span>: BLOCKED (DEC-04).</p>
+            <p><span lang="es">Fuente</span> / <span lang="en">Source</span>: docs/marea/catalog/data/catalog-projection.json#AIS; docs/marea/compliance/MC-02-BLOCKERS-AND-DECISIONS.md.</p>
           }
           @if (asset.id === 'MR29-ECO-001') {
             <p>
-              Familias propuestas / Proposed families: NAV, HUB, AIS, PILOT, SENSE, WATCH, DISPLAY,
+              <span lang="es">Familias propuestas</span> / <span lang="en">Proposed families</span>: NAV, HUB, AIS, PILOT, SENSE, WATCH, DISPLAY,
               WEATHER, FLEET.
             </p>
             <p>
-              Concepto: las conexiones y compatibilidades no están verificadas. / Concept:
-              connections and compatibility are not verified.
+              <span lang="es">Concepto: las conexiones y compatibilidades no están verificadas.</span> / <span lang="en">Concept: connections and compatibility are not verified.</span>
             </p>
           }
           <dl>
-            <dt>Class / Clase</dt>
-            <dd>{{ asset.classification }}</dd>
-            <dt>Dimensions / Dimensiones</dt>
+            <dt><span lang="en">Class</span> / <span lang="es">Clase</span></dt>
+            <dd lang="en">{{ asset.classification }}</dd>
+            <dt><span lang="en">Dimensions</span> / <span lang="es">Dimensiones</span></dt>
             <dd>{{ asset.dimensions }}</dd>
-            <dt>Format / Formato</dt>
+            <dt><span lang="en">Format</span> / <span lang="es">Formato</span></dt>
             <dd>SVG · {{ asset.bytes }} bytes</dd>
             <dt>Alt ES</dt>
-            <dd>{{ asset.es }}</dd>
+            <dd lang="es">{{ asset.es }}</dd>
             <dt>Alt EN</dt>
-            <dd>{{ asset.en }}</dd>
-            <dt>Provenance / Procedencia</dt>
-            <dd>{{ asset.provenance }}</dd>
-            <dt>Rights / Derechos</dt>
-            <dd>Internal only; clearance pending / Solo interno; derechos pendientes</dd>
-            <dt>Review / Revisión</dt>
-            <dd>Pending independent review / Pendiente de revisión independiente</dd>
-            <dt>Decision evidence / Evidencia de decisión</dt>
+            <dd lang="en">{{ asset.en }}</dd>
+            <dt><span lang="en">Provenance</span> / <span lang="es">Procedencia</span></dt>
+            <dd><span lang="en">{{ asset.provenance.split(' / ')[0] }}</span> / <span lang="es">{{ asset.provenance.split(' / ')[1] }}</span></dd>
+            <dt><span lang="en">Rights</span> / <span lang="es">Derechos</span></dt>
+            <dd><span lang="en">User attestation recorded; technical release pending</span> / <span lang="es">Declaración de la persona usuaria registrada; entrega técnica pendiente</span></dd>
+            <dt><span lang="en">Review</span> / <span lang="es">Revisión</span></dt>
+            <dd><span lang="en">Technical review pending</span> / <span lang="es">Revisión técnica pendiente</span></dd>
+            <dt><span lang="en">Decision evidence</span> / <span lang="es">Evidencia de decisión</span></dt>
             <dd>
-              None recorded; neither accepted nor rejected / Sin registrar; ni aceptado ni rechazado
+              @if (asset.id.startsWith('MR30-')) {
+                <span lang="en">User visual acceptance recorded; technical acceptance pending</span> / <span lang="es">Aceptación visual de la persona usuaria registrada; aceptación técnica pendiente</span>
+              } @else {
+                <span lang="en">Visual and technical acceptance pending</span> / <span lang="es">Aceptación visual y técnica pendiente</span>
+              }
             </dd>
-            <dt>Target / Destino</dt>
-            <dd>{{ asset.target }}</dd>
+            <dt><span lang="en">Target</span> / <span lang="es">Destino</span></dt>
+            <dd><span lang="en">{{ asset.target.split(' / ')[0] }}</span>@if (asset.target.includes(' / ')) { / <span lang="es">{{ asset.target.split(' / ')[1] }}</span> }</dd>
           </dl>
         </article>
       }

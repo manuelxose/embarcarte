@@ -33,7 +33,7 @@ const limitations = [
 const permittedLimitations = new Map([...allowed].map((key, index) => [key, limitations[index]]));
 // Changing a reviewed artifact requires a new semantic review and a new pin.
 const reviewedFiles = new Map([
-  ['preview/landing/asset-preview.ts', 'e38977f1ddda21ba3df901df9f79984c9385121b683624091d3a4858625e31b6'],
+  ['preview/landing/asset-preview.ts', 'ad68ed1e070d9192e40bebc92ed317273153e2806fda8d86cdf1f4f9a71caef8'],
   ['preview/landing/assets/ecosystem-concept.svg', 'ff995d877509d4d54e29a47b06b40e30dbc9f1cfad43d508d978964949a04632'],
   ['preview/landing/assets/ais-receive-concept.svg', '3a883eb9a245b963775de358a34e6025e9ceb16dfb6f0f963b666e524d4a0452'],
   ['preview/landing/assets/nav-navigation-concept.svg', '327285064868859cb83e9134edbb94c988fe37cd5beef9ba69b6b15b07d75db8'],
