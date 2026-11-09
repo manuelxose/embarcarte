@@ -752,14 +752,14 @@ export function walk(root, relativeDirectory) {
 
 /**
  * Working-tree scope guard: every changed path must match an allowed prefix or
- * exact path. Renames are checked by their destination.
+ * exact path. Both sides of a rename must be in scope.
  */
 export function scopeProblems(lines, allowedPrefixes, allowedExact) {
   const exact = new Set(allowedExact);
   return lines
     .map((line) => line.replace(/^\s*\S+\s+/, '').trim())
     .filter(Boolean)
-    .map((path) => path.split(' -> ').pop())
+    .flatMap((path) => path.split(' -> '))
     .filter(
       (path) => !exact.has(path) && !allowedPrefixes.some((prefix) => path.startsWith(prefix)),
     );

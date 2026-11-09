@@ -314,6 +314,17 @@ test('the scope guard rejects an out-of-scope path and accepts an allowed one', 
   assert.deepEqual(problems, ['src/app/features/shop/cart.ts']);
 });
 
+test('the scope guard rejects either end of an unauthorized rename', () => {
+  assert.deepEqual(
+    scopeProblems([' M private/secret.ts -> src/app/marea-catalog/safe.ts'], ['src/app/marea-catalog/'], []),
+    ['private/secret.ts'],
+  );
+  assert.deepEqual(
+    scopeProblems([' M src/app/marea-catalog/safe.ts -> private/secret.ts'], ['src/app/marea-catalog/'], []),
+    ['private/secret.ts'],
+  );
+});
+
 test('no production module reaches the catalogue', () => {
   const reach = findForbiddenReach({
     root,

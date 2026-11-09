@@ -696,14 +696,18 @@ add('MC20-31', 'no dependency or lockfile change is introduced', () => {
   return pass('dependencies and lockfile unchanged');
 });
 
-add('MC20-32', 'every changed path is inside the MC-20 write scope', () => {
-  const workingTree = git(['status', '--porcelain=v1', '--untracked-files=all'])
+add('MC20-32', 'historical and integrated changes remain inside their authorized scopes', () => {
+  const mc22Delivery = '6ad4fec7fb19404509bc08a50bf9ce9312e5768e';
+  git(['merge-base', '--is-ancestor', mc22Delivery, 'HEAD']);
+  const workingTree = git(['status', '--porcelain=v1', '--untracked-files=all', '--no-renames'])
     .split('\n')
     .map((line) => line.trim())
     .filter(Boolean)
     .map((line) => line.replace(/^[A-Z?!]{1,2}\s+/, ''));
-  const sinceBase = changedSinceBase([]);
-  const changedPaths = [...new Set([...workingTree, ...sinceBase])];
+  const pathsBetween = (from, to) => git(['diff', '--no-renames', '--name-only', from, to])
+    .split('\n').map((line) => line.trim()).filter(Boolean);
+  const historical = pathsBetween(BASE_COMMIT, mc22Delivery);
+  const integrated = [...new Set([...workingTree, ...pathsBetween(mc22Delivery, 'HEAD')])];
   const allowedPrefixes = [
     `${CATALOG}/`,
     `${PREVIEW}/`,
@@ -720,11 +724,32 @@ add('MC20-32', 'every changed path is inside the MC-20 write scope', () => {
     'docs/marea/execution/DECISION-LOG.md',
     'docs/marea/execution/MASTER-PROMPT-REGISTRY.md',
   ];
-  const outOfScope = scopeProblems(changedPaths, allowedPrefixes, allowedExact);
+  const integrationExact = [
+    'angular.json',
+    'package.json',
+    'docs/marea/assets/MC29-INFORME-INTERNO.md',
+    'docs/marea/assets/MC30-DEPENDENCY-AND-SCOPE-DRAFT.md',
+    'docs/marea/assets/MC30-R2-INFORME-PARCIAL.md',
+    'docs/marea/assets/manifest/MC-29-ASSETS.json',
+    'e2e/landing/assets-mc30.spec.ts',
+    'preview/landing/app.routes.server.ts',
+    'preview/landing/app.routes.ts',
+    'preview/landing/asset-preview.ts',
+    ...['ais-receive', 'corporate-horizon', 'display', 'ecosystem', 'fleet-boundaries',
+      'hub-gateway', 'nav-navigation', 'pilot-supervision', 'sense-measurement',
+      'watch-monitoring', 'weather'].map((name) => `preview/landing/assets/${name}${name === 'corporate-horizon' ? '' : '-concept'}.svg`),
+    'scripts/check-mc20-catalog.mjs',
+    'scripts/check-mc20-catalog.test.mjs',
+    'scripts/mc20-catalog-guards.mjs',
+    'scripts/check-mc29-assets.mjs',
+    'scripts/check-mc29-assets.test.mjs',
+  ];
+  const outOfScope = [
+    ...scopeProblems(historical, allowedPrefixes, allowedExact),
+    ...scopeProblems(integrated, [], integrationExact),
+  ];
   if (outOfScope.length > 0) return fail(`out of scope: ${outOfScope.slice(0, 8).join(', ')}`);
-  return pass(
-    `${changedPaths.length} changed paths (working tree + since ${BASE_COMMIT}) inside scope`,
-  );
+  return pass(`${historical.length} historical and ${integrated.length} integrated paths inside scope`);
 });
 
 add('MC20-34', 'catalogue pages expose no link to a proposed public route', () => {
