@@ -731,6 +731,7 @@ add('MC20-32', 'historical and integrated changes remain inside their authorized
     'docs/marea/assets/MC30-DEPENDENCY-AND-SCOPE-DRAFT.md',
     'docs/marea/assets/MC30-R2-INFORME-PARCIAL.md',
     'docs/marea/assets/manifest/MC-29-ASSETS.json',
+    'docs/marea/catalog/evidence/validator-run.json',
     'e2e/landing/assets-mc30.spec.ts',
     'preview/landing/app.routes.server.ts',
     'preview/landing/app.routes.ts',
