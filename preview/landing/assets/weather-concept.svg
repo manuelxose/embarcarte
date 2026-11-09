@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="960" height="540" viewBox="0 0 960 540" role="img" aria-labelledby="title desc">
+  <title id="title">Weather information concept</title>
+  <desc id="desc">An illustrative weather information view with a cloud, wind and wave symbols, a timeline and an explicit non-live-data label. No forecast data is represented.</desc>
+  <rect width="960" height="540" fill="#091f35"/>
+  <path d="M0 345 Q120 313 240 345 T480 345 T720 345 T960 345 V540 H0Z" fill="#103c55"/>
+  <path d="M0 390 Q120 358 240 390 T480 390 T720 390 T960 390" fill="none" stroke="#2b7893" stroke-width="3"/>
+  <circle cx="259" cy="207" r="135" fill="#153a52" stroke="#2b7893" stroke-width="3"/>
+  <path d="M169 235 H339 C368 235 373 192 338 184 C329 128 246 123 224 173 C184 161 157 192 169 235Z" fill="#cce7e9"/>
+  <path d="M147 273 H270 Q290 273 290 255 M174 296 H315 Q339 296 339 278" fill="none" stroke="#76d6dc" stroke-width="8" stroke-linecap="round"/>
+  <rect x="474" y="94" width="390" height="265" rx="12" fill="#153a52" stroke="#2b7893" stroke-width="3"/>
+  <path d="M520 168 H818 M520 237 H818 M520 306 H818" stroke="#2b7893" stroke-width="3"/>
+  <path d="M520 280 C575 264 586 201 645 210 S730 160 818 145" fill="none" stroke="#76d6dc" stroke-width="6" stroke-dasharray="13 10"/>
+  <circle cx="645" cy="210" r="9" fill="#cce7e9"/>
+  <text x="480" y="430" fill="#fff" font-family="sans-serif" font-size="43" font-weight="700">CONCEPT</text>
+  <text x="480" y="485" fill="#cce7e9" font-family="sans-serif" font-size="40">NO LIVE DATA</text>
+</svg>

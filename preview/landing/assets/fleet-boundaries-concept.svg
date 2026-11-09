@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="960" height="540" viewBox="0 0 960 540" role="img" aria-labelledby="title desc">
+  <title id="title">Fleet organization boundaries concept</title>
+  <desc id="desc">Two separate organization areas contain abstract vessel records. A boundary separates the areas and a read-only label describes the intended information role. Isolation is a design requirement, not a verified implementation.</desc>
+  <rect width="960" height="540" fill="#091f35"/>
+  <rect x="55" y="65" width="365" height="275" rx="16" fill="#153a52" stroke="#76d6dc" stroke-width="3"/>
+  <rect x="540" y="65" width="365" height="275" rx="16" fill="#153a52" stroke="#76d6dc" stroke-width="3"/>
+  <path d="M480 55 V350" stroke="#cce7e9" stroke-width="4" stroke-dasharray="10 12"/>
+  <circle cx="105" cy="116" r="21" fill="#76d6dc"/>
+  <circle cx="590" cy="116" r="21" fill="#76d6dc"/>
+  <path d="M145 115 H350 M630 115 H835" stroke="#76d6dc" stroke-width="7" stroke-linecap="round"/>
+  <path d="M110 202 L137 202 L150 174 L163 202 L190 202 L180 220 H120Z M255 202 L282 202 L295 174 L308 202 L335 202 L325 220 H265Z M595 202 L622 202 L635 174 L648 202 L675 202 L665 220 H605Z M740 202 L767 202 L780 174 L793 202 L820 202 L810 220 H750Z" fill="#cce7e9"/>
+  <path d="M105 264 H195 M250 264 H340 M590 264 H680 M735 264 H825" stroke="#2b7893" stroke-width="7" stroke-linecap="round"/>
+  <text x="55" y="415" fill="#fff" font-family="sans-serif" font-size="43" font-weight="700">FLEET CONCEPT</text>
+  <text x="55" y="478" fill="#cce7e9" font-family="sans-serif" font-size="42">READ-ONLY INFORMATION</text>
+</svg>

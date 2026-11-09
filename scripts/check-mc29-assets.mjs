@@ -6,6 +6,7 @@ export async function validate(manifest) {
 assert.equal(manifest.publication_status, 'NOT_AUTHORIZED');
 assert.equal(manifest.trademark_legal_clearance, 'NOT_GRANTED');
 const preview = await readFile('preview/landing/asset-preview.ts', 'utf8');
+const catalog = JSON.parse(await readFile('docs/marea/catalog/data/catalog-projection.json', 'utf8'));
 const ids = new Set();
 const slugs = new Set();
 for (const asset of manifest.assets) {
@@ -15,6 +16,13 @@ for (const asset of manifest.assets) {
   slugs.add(asset.slug);
   assert(['BRAND', 'CONCEPT', 'DIAGRAM'].includes(asset.classification), `${asset.id}: classification`);
   assert.equal(asset.status, 'REVIEW_PENDING');
+  if (asset.id.startsWith('MR30-')) {
+    assert(catalog.families.some(family => family.familyId === asset.category), `${asset.id}: product identity`);
+    assert.equal(asset.technical_source, 'docs/marea/catalog/data/catalog-projection.json', `${asset.id}: technical source`);
+    assert(asset.concept_disclosure, `${asset.id}: concept disclosure`);
+    assert.equal(asset.technical_review, 'PENDING', `${asset.id}: technical review`);
+    assert.equal(asset.visual_review, 'PENDING', `${asset.id}: visual review`);
+  }
   assert(asset.alt_es && asset.alt_en && asset.provenance && asset.license && asset.target && asset.author && asset.optimization && asset.decision_evidence);
   assert.equal(asset.reviewer, null);
   assert.equal(asset.format, 'svg');
@@ -32,7 +40,7 @@ for (const asset of manifest.assets) {
   assert(!/<script\b|<foreignObject\b|\bon\w+\s*=|(?:href|src)\s*=\s*["'](?:https?:|\/\/|data:)/i.test(svg), `${asset.id}: unsafe SVG`);
   assert(!/(?:href|src)\s*=\s*["'](?!#)[^"']+/i.test(svg), `${asset.id}: external reference`);
 }
-assert.equal(ids.size, 3);
+assert.equal(ids.size, 12);
 }
 const manifest = JSON.parse(await readFile('docs/marea/assets/manifest/MC-29-ASSETS.json', 'utf8'));
 await validate(manifest);

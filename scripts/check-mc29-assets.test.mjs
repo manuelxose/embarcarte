@@ -5,6 +5,11 @@ import { validate } from './check-mc29-assets.mjs';
 
 const manifest = JSON.parse(await readFile('docs/marea/assets/manifest/MC-29-ASSETS.json', 'utf8'));
 test('validates the actual asset inventory', async () => validate(manifest));
+test('rejects an unknown MC-30 product identity for the intended reason', async () => {
+  const copy = structuredClone(manifest);
+  copy.assets.find(asset => asset.id === 'MR30-AIS-001').category = 'INVALID';
+  await assert.rejects(validate(copy), /product identity/);
+});
 for (const [name, change] of [
   ['unknown classification', a => { a.classification = 'CERTIFIED'; }],
   ['unreviewed asset marked accepted', a => { a.status = 'ACCEPTED'; }],
