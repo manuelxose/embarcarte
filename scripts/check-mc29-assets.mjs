@@ -17,7 +17,9 @@ for (const asset of manifest.assets) {
   assert(['BRAND', 'CONCEPT', 'DIAGRAM'].includes(asset.classification), `${asset.id}: classification`);
   assert.equal(asset.status, 'REVIEW_PENDING');
   if (asset.id.startsWith('MR30-')) {
+    assert.equal(asset.id, `MR30-${asset.category}-001`, `${asset.id}: product identity`);
     assert(catalog.families.some(family => family.familyId === asset.category), `${asset.id}: product identity`);
+    assert.equal(asset.classification, 'DIAGRAM', `${asset.id}: classification`);
     assert.equal(asset.technical_source, 'docs/marea/catalog/data/catalog-projection.json', `${asset.id}: technical source`);
     assert(asset.concept_disclosure, `${asset.id}: concept disclosure`);
     assert.equal(asset.technical_review, 'PENDING', `${asset.id}: technical review`);

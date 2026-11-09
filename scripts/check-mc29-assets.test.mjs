@@ -10,6 +10,15 @@ test('rejects an unknown MC-30 product identity for the intended reason', async 
   copy.assets.find(asset => asset.id === 'MR30-AIS-001').category = 'INVALID';
   await assert.rejects(validate(copy), /product identity/);
 });
+test('rejects a different valid family and non-diagram classification', async () => {
+  const copy = structuredClone(manifest);
+  const asset = copy.assets.find(asset => asset.id === 'MR30-AIS-001');
+  asset.category = 'NAV';
+  await assert.rejects(validate(copy), /product identity/);
+  asset.category = 'AIS';
+  asset.classification = 'BRAND';
+  await assert.rejects(validate(copy), /classification/);
+});
 for (const [name, change] of [
   ['unknown classification', a => { a.classification = 'CERTIFIED'; }],
   ['unreviewed asset marked accepted', a => { a.status = 'ACCEPTED'; }],
