@@ -12,6 +12,7 @@ const catalogServerRoutes: ServerRoute[] = CATALOG_PREVIEW_ROUTES.map((route) =>
 }));
 
 export const serverRoutes: ServerRoute[] = [
+  { path: 'internal/assets', renderMode: RenderMode.Server },
   { path: '', renderMode: RenderMode.Server },
   { path: 'marea', renderMode: RenderMode.Server },
   { path: 'en/marea', renderMode: RenderMode.Server },

@@ -1,0 +1,26 @@
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { readFile } from 'node:fs/promises';
+import { validate } from './check-mc29-assets.mjs';
+
+const manifest = JSON.parse(await readFile('docs/marea/assets/manifest/MC-29-ASSETS.json', 'utf8'));
+test('validates the actual asset inventory', async () => validate(manifest));
+for (const [name, change] of [
+  ['unknown classification', a => { a.classification = 'CERTIFIED'; }],
+  ['unreviewed asset marked accepted', a => { a.status = 'ACCEPTED'; }],
+  ['missing alt', a => { a.alt_en = ''; }],
+  ['wrong dimensions', a => { a.width = 1; }],
+  ['wrong checksum', a => { a.sha256 = '0'; }],
+  ['path escape', a => { a.path = '../secret.svg'; }],
+  ['missing rights', a => { a.license = ''; }],
+  ['missing file', a => { a.path = 'preview/landing/assets/missing.svg'; }],
+  ['duplicate id', (a, assets) => { a.id = assets[1].id; }],
+  ['duplicate slug', (a, assets) => { a.slug = assets[1].slug; }],
+  ['missing authorship', a => { a.author = ''; }],
+]) {
+  test(`rejects ${name}`, async () => {
+    const copy = structuredClone(manifest);
+    change(copy.assets[0], copy.assets);
+    await assert.rejects(validate(copy));
+  });
+}

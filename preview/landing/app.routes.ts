@@ -3,6 +3,7 @@ import { LandingPreview } from './landing-preview';
 import { LandingPreviewNotFound } from './preview-not-found';
 import { CatalogPreview } from './catalog-preview';
 import { CATALOG_PREVIEW_ROUTES } from '../../src/app/marea-catalog/models/catalog-identity';
+import { AssetPreview } from './asset-preview';
 
 /**
  * Isolated preview routes.
@@ -23,6 +24,7 @@ const catalogRoutes: Routes = CATALOG_PREVIEW_ROUTES.map((route) => ({
 }));
 
 export const landingPreviewRoutes: Routes = [
+  { path: 'internal/assets', component: AssetPreview },
   { path: '', pathMatch: 'full', component: LandingPreview, data: { locale: 'es' } },
   { path: 'marea', component: LandingPreview, data: { locale: 'es' } },
   { path: 'en/marea', component: LandingPreview, data: { locale: 'en' } },

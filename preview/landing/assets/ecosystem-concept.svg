@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 720" width="1200" height="720" role="img" aria-labelledby="title desc">
+  <title id="title">Ecosistema conceptual a bordo</title>
+  <desc id="desc">Nueve familias propuestas rodean una silueta de embarcación; la disposición no representa conexiones ni compatibilidades verificadas.</desc>
+  <rect width="1200" height="720" fill="#f2f9fd"/>
+  <circle cx="600" cy="360" r="237" fill="none" stroke="#a3c9d5" stroke-width="2" stroke-dasharray="5 10"/>
+  <path d="M600 216 Q650 262 657 414 L600 503 543 414 Q550 262 600 216Z" fill="#17365d"/>
+  <path d="M600 244 V465 M563 374 Q600 389 637 374" fill="none" stroke="#a6d6dd" stroke-width="3"/>
+  <g fill="#fff" stroke="#1776ad" stroke-width="3">
+    <circle cx="600" cy="96" r="43"/><circle cx="810" cy="174" r="43"/><circle cx="866" cy="335" r="43"/><circle cx="810" cy="497" r="43"/><circle cx="690" cy="601" r="43"/><circle cx="510" cy="601" r="43"/><circle cx="390" cy="497" r="43"/><circle cx="334" cy="335" r="43"/><circle cx="390" cy="174" r="43"/>
+  </g>
+  <g fill="#17365d" font-family="sans-serif" font-size="20" font-weight="700" text-anchor="middle">
+    <text x="600" y="103">NAV</text><text x="810" y="181">HUB</text><text x="866" y="342">AIS</text><text x="810" y="504">PILOT</text><text x="690" y="608">SENSE</text><text x="510" y="608">WATCH</text><text x="390" y="504" font-size="14">DISPLAY</text><text x="334" y="342" font-size="14">WEATHER</text><text x="390" y="181">FLEET</text>
+  </g>
+  <text x="600" y="690" fill="#17365d" font-family="sans-serif" font-size="18" text-anchor="middle">CONCEPTO · SIN CONEXIONES VERIFICADAS / CONCEPT · NO VERIFIED CONNECTIONS</text>
+</svg>

@@ -187,7 +187,10 @@
             "ssr": {
               "entry": "preview/landing/server.ts"
             },
-            "assets": [],
+            "assets": [
+              { "glob": "**/*.svg", "input": "preview/landing/assets", "output": "mc29-assets" },
+              { "glob": "marea-lockup-primary.svg", "input": "docs/marea/brand/assets/logo", "output": "mc29-assets" }
+            ],
             "security": {
               "allowedHosts": [
                 "127.0.0.1",
