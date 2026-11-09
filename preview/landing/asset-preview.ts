@@ -31,6 +31,7 @@ import { ChangeDetectionStrategy, Component } from '@angular/core';
             [src]="'/mc29-assets/' + asset.file"
             [alt]="asset.es"
             lang="es"
+            [style.aspect-ratio]="asset.dimensions.replace(' × ', ' / ')"
             [attr.aria-describedby]="descriptions[asset.id] ? asset.id + '-description' : null"
           />
           @if (descriptions[asset.id]; as description) {

@@ -31,6 +31,14 @@ for (const width of [320, 390, 768, 1440]) {
         ),
     ).toBe(0);
     expect(
+      await page.locator('article img').evaluateAll((images: HTMLImageElement[]) =>
+        images.every((image) => {
+          const [width, height] = getComputedStyle(image).aspectRatio.split(' / ').map(Number);
+          return Math.abs(width / height - image.naturalWidth / image.naturalHeight) < 0.005;
+        }),
+      ),
+    ).toBeTruthy();
+    expect(
       await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth),
     ).toBeTruthy();
     if (width < 640) {
