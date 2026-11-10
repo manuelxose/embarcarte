@@ -102,6 +102,33 @@ test('admission uses the same validated instant for credential and freshness', (
   }
 });
 
+test('heading projection reads enforce session, credential and grant scope', () => {
+  const dir = mkdtempSync(join(tmpdir(), 'mc32-read-scope-'));
+  const mutableGrants = grants.map((grant) => ({ ...grant }));
+  let time = now;
+  const service = createTestIngestion(join(dir, 'events.sqlite'), mutableGrants, () => time);
+  try {
+    const token = service.issue('p1', now + 1000);
+    const other = service.issue('p1', now + 1000);
+    const application = { version: '1.0', capabilities: ['heading'] };
+    const device = { deviceId: 'd1', sourceId: 's1', versions: ['1.0'], capabilities: ['heading'] };
+    const { session } = service.negotiate(token, application, device);
+    assert.equal(service.admit(token, sample, session), 'ADMITTED');
+    assert.equal(service.readHeading(token, session).heading.degrees, 180 / Math.PI);
+    assert.deepEqual(service.readHeading(other, session), { error: 'INVALID_SESSION' });
+    mutableGrants[0].sourceId = 'other';
+    assert.deepEqual(service.readHeading(token, session), { error: 'UNAUTHORIZED' });
+    mutableGrants[0].sourceId = 's1';
+    service.revoke(token);
+    assert.deepEqual(service.readHeading(token, session), { error: 'REVOKED' });
+    time += 1000;
+    assert.deepEqual(service.readHeading(other, session), { error: 'EXPIRED_CREDENTIAL' });
+  } finally {
+    service.close();
+    rmSync(dir, { recursive: true, force: true });
+  }
+});
+
 test('test-only authenticated admission and durable replay', () => {
   const dir = mkdtempSync(join(tmpdir(), 'mc32-'));
   const path = join(dir, 'events.sqlite');
