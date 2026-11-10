@@ -14,7 +14,31 @@ export function createReplayStore(path) {
       observation TEXT NOT NULL, PRIMARY KEY (device, source, kind, id));`);
   return {
     close: () => db.close(),
+    cleanup(now, retentionMs) {
+      if (
+        !Number.isSafeInteger(now) ||
+        !Number.isSafeInteger(retentionMs) ||
+        retentionMs < 60000 ||
+        !Number.isSafeInteger(now - retentionMs)
+      )
+        return 'INVALID_RETENTION';
+      try {
+        return db
+          .prepare(
+            `DELETE FROM observations WHERE observed < ? AND EXISTS (
+          SELECT 1 FROM processed_observations p WHERE p.device=observations.device
+          AND p.source=observations.source AND p.kind=observations.kind AND p.id=observations.id
+        )`,
+          )
+          .run(now - retentionMs).changes;
+      } catch {
+        return 'STORAGE_FAILURE';
+      }
+    },
     admit(sample) {
+      const observed = Date.parse(sample?.observedAt);
+      if (!Number.isFinite(observed) || new Date(observed).toISOString() !== sample?.observedAt)
+        return 'INVALID_TIMESTAMP';
       const payload = createHash('sha256')
         .update(JSON.stringify(Object.fromEntries(Object.entries(sample).sort())))
         .digest('hex');
@@ -29,12 +53,27 @@ export function createReplayStore(path) {
           db.exec('ROLLBACK');
           return existing.payload === payload ? 'DUPLICATE' : 'CONFLICT';
         }
+        const processed = db
+          .prepare(
+            'SELECT observation FROM processed_observations WHERE device=? AND source=? AND kind=? AND id=?',
+          )
+          .get(sample.deviceId, sample.sourceId, sample.kind, sample.id);
+        if (processed) {
+          const previous = JSON.parse(processed.observation);
+          const previousPayload = createHash('sha256')
+            .update(JSON.stringify(Object.fromEntries(Object.entries(previous).sort())))
+            .digest('hex');
+          db.exec('ROLLBACK');
+          return previousPayload === payload ? 'DUPLICATE' : 'CONFLICT';
+        }
         const latest = db
           .prepare(
-            'SELECT MAX(observed) AS observed FROM observations WHERE device=? AND source=? AND kind=?',
+            "SELECT MAX(json_extract(observation, '$.observedAt')) AS observed FROM processed_observations WHERE device=? AND source=? AND kind=?",
           )
           .get(sample.deviceId, sample.sourceId, sample.kind);
-        if (latest.observed !== null && Date.parse(sample.observedAt) <= latest.observed) {
+        if (latest.observed !== null && !Number.isFinite(Date.parse(latest.observed)))
+          throw new Error('Invalid persisted timestamp');
+        if (latest.observed !== null && observed <= Date.parse(latest.observed)) {
           db.exec('ROLLBACK');
           return 'OUT_OF_ORDER';
         }
@@ -43,7 +82,7 @@ export function createReplayStore(path) {
           sample.sourceId,
           sample.kind,
           sample.id,
-          Date.parse(sample.observedAt),
+          observed,
           payload,
         );
         db.prepare('INSERT INTO processed_observations VALUES (?, ?, ?, ?, ?)').run(

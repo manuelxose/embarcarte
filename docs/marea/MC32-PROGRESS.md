@@ -1,5 +1,36 @@
 # MC-32: initial evidence and remaining work
 
+## Engineering follow-up: acceptance remains open
+
+The isolated cross-repository test now negotiates the producer's declared version
+and capabilities, rejects incompatible versions, and checks a persisted observation.
+The independent preliminary auditor found that this is still a test ingestion path:
+the persisted copy is not an application downstream consumer. The ten required
+contract families and the full application-facing operation interface remain open.
+Production ingestion remains disabled and identity provisioning remains BLOCKED.
+
+The reusable test replay store retains durable processed-event evidence after
+cleanup. Its retention, restart and failure tests are documented in
+`MC32-REPLAY-RETENTION.md`. A clock finding was corrected by using one validated
+instant for each admission; `node --test scripts/mc32-test-ingestion.test.mjs`
+passed 9 tests. Production storage and identity remain unverified.
+
+Open Marine's complete workspace `npm test` and `npm run lint` exited 0. The
+workspace test run included two skipped HIL tests and two skipped UI tests; the
+HIL tests are PHYSICAL_TEST_NOT_RUN. Lint reported 347 UI warnings. The tile
+server has an HTTP/MBTiles test and its ESM startup path was corrected. MapLibre
+and fast-xml-parser were upgraded; `npm audit --omit=dev` reported zero production
+vulnerabilities after the update. The desktop chart Playwright cases passed 2/2
+after correcting the test's stale marine-mask route. Other browser and legal
+evidence remain open; the SBOM is not a redistribution clearance.
+
+The independent audit was interrupted by the agent service usage limit, so no
+final independent acceptance is claimed. The source request references original
+D1-D14 dimensions but does not define their mapping in the supplied text; do not
+invent that mapping. MC32_INTERNAL_IMPLEMENTATION remains PARTIAL,
+MC32_VERDICT remains PARTIAL, independent acceptance remains FAIL, and MC-33
+must not begin.
+
 ## Integration follow-up: acceptance remains open
 
 The Open Marine simulation can produce a version 1.0 heading consumed by the

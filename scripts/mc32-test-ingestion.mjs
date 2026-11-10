@@ -7,11 +7,14 @@ import { negotiateObservation } from './mc32-negotiated-observation.mjs';
 export function createTestIngestion(path, grants, now = Date.now) {
   const credentials = new Map();
   const sessions = new Map();
-  function credentialError(token) {
+  let lastNow = 0;
+  function credentialError(token, time) {
+    if (!Number.isSafeInteger(time) || time < lastNow) return 'INVALID_CLOCK';
+    lastNow = time;
     const credential = typeof token === 'string' ? credentials.get(token) : undefined;
     if (!credential) return 'INVALID_CREDENTIAL';
     if (credential.revoked) return 'REVOKED';
-    if (!Number.isFinite(credential.expiresAt) || credential.expiresAt <= now())
+    if (!Number.isSafeInteger(credential.expiresAt) || credential.expiresAt <= time)
       return 'EXPIRED_CREDENTIAL';
     return null;
   }
@@ -30,7 +33,7 @@ export function createTestIngestion(path, grants, now = Date.now) {
       store.close();
     },
     negotiate(token, application, device) {
-      const authError = credentialError(token);
+      const authError = credentialError(token, now());
       if (authError) return { error: authError };
       const error = negotiateObservation(application, device);
       if (error) return { error };
@@ -53,17 +56,20 @@ export function createTestIngestion(path, grants, now = Date.now) {
         token,
         deviceId: device.deviceId,
         sourceId: device.sourceId,
+        version: application.version,
         allowed,
       });
       return { session };
     },
     admit(token, sample, sessionId) {
-      const authError = credentialError(token);
+      const time = now();
+      const authError = credentialError(token, time);
       if (authError) return authError;
       const session = typeof sessionId === 'string' ? sessions.get(sessionId) : undefined;
       if (!session || session.token !== token) return 'INVALID_SESSION';
       if (!sample || sample.deviceId !== session.deviceId || sample.sourceId !== session.sourceId)
         return 'IDENTITY_MISMATCH';
+      if (sample.version !== session.version) return 'UNSUPPORTED_VERSION';
       if (!session.allowed.includes(sample.kind)) return 'UNSUPPORTED_CAPABILITY';
       const credential = credentials.get(token);
       const grant = grants.find(
@@ -76,7 +82,7 @@ export function createTestIngestion(path, grants, now = Date.now) {
       );
       if (!grant) return 'UNAUTHORIZED';
       const error = validateObservationShapeForTest(sample, {
-        now: now(),
+        now: time,
         maxAgeMs: 60000,
         sources: new Set([grant.sourceId]),
         devices: new Set([grant.deviceId]),

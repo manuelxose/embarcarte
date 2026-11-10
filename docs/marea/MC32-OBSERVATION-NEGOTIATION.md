@@ -1,8 +1,9 @@
 # MC-32 observation negotiation — test integration only
 
 Status: **TEST_ONLY**. This contract is exercised by the isolated SQLite test
-consumer; no production transport, issuer, provisioning, or cross-repository
-adapter implements it. Declarations are untrusted and are not authentication.
+consumer. The Open Marine simulation producer supplies the version and capability
+declaration used by the cross-repository test. No production transport, issuer,
+or provisioning implements it. Declarations are untrusted and are not authentication.
 The test service requires an opaque, server-issued negotiation session for every
 admission. Each session is bound to the credential that requested it; revocation
 and expiration are checked again for every admission. Sessions are process-local
@@ -37,3 +38,6 @@ explicit codes and have no observation effect. No safety-state, configuration,
 command, provenance or telemetry protocol is represented by this contract. The
 existing Open Marine `marine-data-contract/src/types.ts` remains authoritative
 for its separate application types and is not asserted to implement this protocol.
+The cross-repository test verifies that an admitted simulated heading is recorded
+in `processed_observations`, while rejected versions and duplicate deliveries do
+not add an effect. This is a persisted test-runtime effect, not vessel integration.

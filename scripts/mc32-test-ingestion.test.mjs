@@ -7,6 +7,7 @@ import { spawn } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import { DatabaseSync } from 'node:sqlite';
 import { createTestIngestion } from './mc32-test-ingestion.mjs';
+import { createReplayStore } from './mc32-replay-store.mjs';
 import { validateObservation, validateObservationShapeForTest } from './mc32-observation.mjs';
 
 const now = Date.parse('2026-01-01T00:00:01.000Z');
@@ -34,6 +35,71 @@ const admit = (service, token, observation) => {
   const result = service.negotiate(token, application, device);
   return result.error ?? service.admit(token, observation, result.session);
 };
+
+test('cleanup retains durable replay and ordering evidence across restart', () => {
+  const dir = mkdtempSync(join(tmpdir(), 'mc32-retention-'));
+  const path = join(dir, 'events.sqlite');
+  let store = createReplayStore(path);
+  try {
+    assert.equal(store.admit(sample), 'ADMITTED');
+    assert.equal(store.admit({ ...sample, observedAt: 'invalid' }), 'INVALID_TIMESTAMP');
+    assert.equal(store.cleanup(NaN, 60000), 'INVALID_RETENTION');
+    assert.equal(store.cleanup(now + 60000, 59999), 'INVALID_RETENTION');
+    assert.equal(store.cleanup(Date.parse(sample.observedAt) + 60000, 60000), 0);
+    assert.equal(store.cleanup(Date.parse(sample.observedAt) + 60001, 60000), 1);
+    store.close();
+    store = createReplayStore(path);
+    assert.equal(store.admit(sample), 'DUPLICATE');
+    assert.equal(store.admit({ ...sample, value: 2 }), 'CONFLICT');
+    assert.equal(store.admit({ ...sample, id: 'other' }), 'OUT_OF_ORDER');
+    assert.equal(
+      store.admit({ ...sample, id: 'new', observedAt: '2026-01-01T00:00:01.000Z' }),
+      'ADMITTED',
+    );
+  } finally {
+    store.close();
+    rmSync(dir, { recursive: true, force: true });
+  }
+});
+
+test('invalid and rolled-back clocks cannot revive credentials', () => {
+  const dir = mkdtempSync(join(tmpdir(), 'mc32-clock-'));
+  let time = now;
+  const service = createTestIngestion(join(dir, 'events.sqlite'), grants, () => time);
+  try {
+    const token = service.issue('p1', now + 1000);
+    time = NaN;
+    assert.equal(admit(service, token, sample), 'INVALID_CLOCK');
+    time = now + 1000;
+    assert.equal(admit(service, token, sample), 'EXPIRED_CREDENTIAL');
+    time = now;
+    assert.equal(admit(service, token, sample), 'INVALID_CLOCK');
+  } finally {
+    service.close();
+    rmSync(dir, { recursive: true, force: true });
+  }
+});
+
+test('admission uses the same validated instant for credential and freshness', () => {
+  const dir = mkdtempSync(join(tmpdir(), 'mc32-sequential-clock-'));
+  let calls = 0;
+  const service = createTestIngestion(join(dir, 'events.sqlite'), grants, () => {
+    calls++;
+    return calls < 3 ? now : now - 60000;
+  });
+  try {
+    const token = service.issue('p1', now + 1000);
+    const application = { version: '1.0', capabilities: ['heading'] };
+    const device = { deviceId: 'd1', sourceId: 's1', versions: ['1.0'], capabilities: ['heading'] };
+    const { session } = service.negotiate(token, application, device);
+    assert.equal(service.admit(token, sample, session), 'ADMITTED');
+    assert.equal(calls, 2);
+    assert.equal(service.admit(token, sample, session), 'INVALID_CLOCK');
+  } finally {
+    service.close();
+    rmSync(dir, { recursive: true, force: true });
+  }
+});
 
 test('test-only authenticated admission and durable replay', () => {
   const dir = mkdtempSync(join(tmpdir(), 'mc32-'));
