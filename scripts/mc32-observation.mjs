@@ -7,7 +7,7 @@ export function validateObservation() {
   return 'INGESTION_DISABLED';
 }
 
-function validateObservationShape(sample, context) {
+export function validateObservationShapeForTest(sample, context) {
   if (
     !context ||
     !Number.isFinite(context.now) ||

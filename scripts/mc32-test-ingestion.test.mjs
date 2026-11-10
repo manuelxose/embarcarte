@@ -1,0 +1,196 @@
+import { strict as assert } from 'node:assert';
+import { test } from 'node:test';
+import { mkdtempSync, rmSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { spawn } from 'node:child_process';
+import { fileURLToPath } from 'node:url';
+import { DatabaseSync } from 'node:sqlite';
+import { createTestIngestion } from './mc32-test-ingestion.mjs';
+import { validateObservation, validateObservationShapeForTest } from './mc32-observation.mjs';
+
+const now = Date.parse('2026-01-01T00:00:01.000Z');
+const sample = {
+  version: '1.0',
+  id: 'e1',
+  deviceId: 'd1',
+  sourceId: 's1',
+  kind: 'heading',
+  value: 1,
+  unit: 'rad',
+  observedAt: '2026-01-01T00:00:00.000Z',
+};
+const grants = [
+  { principal: 'p1', deviceId: 'd1', sourceId: 's1', kind: 'heading', capability: 'observe' },
+];
+
+test('test-only authenticated admission and durable replay', () => {
+  const dir = mkdtempSync(join(tmpdir(), 'mc32-'));
+  const path = join(dir, 'events.sqlite');
+  let service = createTestIngestion(path, grants, () => now);
+  try {
+    let token = service.issue('p1', now + 10000);
+    assert.equal(validateObservation(sample, { authenticated: true }), 'INGESTION_DISABLED');
+    assert.equal(service.admit({ authenticated: true }, sample), 'INVALID_CREDENTIAL');
+    assert.equal(service.admit('invalid', sample), 'INVALID_CREDENTIAL');
+    assert.equal(service.admit(service.issue('p1', now), sample), 'EXPIRED_CREDENTIAL');
+    const revoked = service.issue('p1', now + 10000);
+    service.revoke(revoked);
+    assert.equal(service.admit(revoked, sample), 'REVOKED');
+    assert.equal(service.admit(token, { ...sample, deviceId: 'd2' }), 'UNAUTHORIZED');
+    assert.equal(service.admit(token, { ...sample, sourceId: 's2' }), 'UNAUTHORIZED');
+    assert.equal(service.admit(token, { ...sample, unit: 'degrees' }), 'UNSUPPORTED_UNIT');
+    assert.equal(service.admit(token, sample), 'ADMITTED');
+    assert.equal(service.admit(token, sample), 'DUPLICATE');
+    assert.equal(service.admit(token, { ...sample, value: 2 }), 'CONFLICT');
+    assert.equal(service.admit(token, { ...sample, id: 'e2' }), 'OUT_OF_ORDER');
+    service.close();
+    service = createTestIngestion(path, grants, () => now);
+    token = service.issue('p1', now + 10000);
+    assert.equal(service.admit(token, sample), 'DUPLICATE');
+  } finally {
+    service.close();
+    rmSync(dir, { recursive: true, force: true });
+  }
+});
+
+test('format validation retains malformed and freshness coverage', () => {
+  const context = {
+    now,
+    maxAgeMs: 2000,
+    sources: new Set(['s1']),
+    devices: new Set(['d1']),
+    seenIds: new Set(),
+    lastBySource: new Map(),
+  };
+  assert.equal(validateObservationShapeForTest(sample, context), null);
+  for (const [change, code] of [
+    [{ version: '2.0' }, 'UNSUPPORTED_VERSION'],
+    [{ value: NaN }, 'INVALID_VALUE'],
+    [{ observedAt: '2026-02-30T00:00:00.000Z' }, 'INVALID_TIMESTAMP'],
+    [{ observedAt: '2025-12-31T23:59:00.000Z' }, 'STALE'],
+    [{ extra: true }, 'UNKNOWN_FIELD'],
+  ]) {
+    assert.equal(validateObservationShapeForTest({ ...sample, ...change }, context), code);
+  }
+  assert.equal(
+    validateObservationShapeForTest(sample, { ...context, now: NaN }),
+    'INVALID_CONTEXT',
+  );
+});
+
+test('separate processes serialize competing deliveries', async () => {
+  const dir = mkdtempSync(join(tmpdir(), 'mc32-race-'));
+  const path = join(dir, 'events.sqlite');
+  const setup = createTestIngestion(path, grants, () => now);
+  setup.close();
+  const run = () =>
+    new Promise((resolve, reject) => {
+      const child = spawn(process.execPath, [
+        fileURLToPath(new URL('./mc32-ingestion-worker.mjs', import.meta.url)),
+        path,
+      ]);
+      let output = '';
+      let errors = '';
+      child.stdout.on('data', (data) => {
+        output += data;
+      });
+      child.stderr.on('data', (data) => {
+        errors += data;
+      });
+      child.on('error', reject);
+      child.on('close', (code) =>
+        code === 0 ? resolve(output.trim()) : reject(new Error(errors)),
+      );
+    });
+  try {
+    assert.deepEqual((await Promise.all([run(), run()])).sort(), ['ADMITTED', 'DUPLICATE']);
+    const db = new DatabaseSync(path);
+    try {
+      assert.equal(
+        db.prepare('SELECT COUNT(*) AS count FROM processed_observations').get().count,
+        1,
+      );
+    } finally {
+      db.close();
+    }
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
+});
+
+test('transaction rolls back when the simulated consumer fails', () => {
+  const dir = mkdtempSync(join(tmpdir(), 'mc32-rollback-'));
+  const path = join(dir, 'events.sqlite');
+  const service = createTestIngestion(path, grants, () => now);
+  const db = new DatabaseSync(path);
+  try {
+    db.exec(
+      "CREATE TRIGGER fail_effect BEFORE INSERT ON processed_observations BEGIN SELECT RAISE(ABORT, 'injected failure'); END",
+    );
+    const token = service.issue('p1', now + 10000);
+    assert.equal(service.admit(token, sample), 'STORAGE_FAILURE');
+    assert.equal(db.prepare('SELECT COUNT(*) AS count FROM observations').get().count, 0);
+    db.exec('DROP TRIGGER fail_effect');
+    assert.equal(service.admit(token, sample), 'ADMITTED');
+  } finally {
+    db.close();
+    service.close();
+    rmSync(dir, { recursive: true, force: true });
+  }
+});
+
+test('event identity is scoped by device and stream and stale data fails', () => {
+  const dir = mkdtempSync(join(tmpdir(), 'mc32-scope-'));
+  const path = join(dir, 'events.sqlite');
+  const service = createTestIngestion(
+    path,
+    [...grants, { ...grants[0], deviceId: 'd2' }, { ...grants[0], sourceId: 's2' }],
+    () => now,
+  );
+  try {
+    const token = service.issue('p1', now + 10000);
+    assert.equal(service.admit(token, sample), 'ADMITTED');
+    assert.equal(service.admit(token, { ...sample, deviceId: 'd2' }), 'ADMITTED');
+    assert.equal(service.admit(token, { ...sample, sourceId: 's2' }), 'ADMITTED');
+    assert.equal(
+      service.admit(token, { ...sample, id: 'stale', observedAt: '2025-12-31T23:58:00.000Z' }),
+      'STALE',
+    );
+  } finally {
+    service.close();
+    rmSync(dir, { recursive: true, force: true });
+  }
+});
+
+test('process interruption rolls back an unfinished admission', async () => {
+  const dir = mkdtempSync(join(tmpdir(), 'mc32-interrupted-'));
+  const path = join(dir, 'events.sqlite');
+  const setup = createTestIngestion(path, grants, () => now);
+  setup.close();
+  const child = spawn(process.execPath, [
+    fileURLToPath(new URL('./mc32-interrupted-worker.mjs', import.meta.url)),
+    path,
+  ]);
+  try {
+    await new Promise((resolve, reject) => {
+      child.once('error', reject);
+      child.stdout.once('data', (data) =>
+        data.toString().includes('READY') ? resolve() : reject(new Error('worker did not start')),
+      );
+      child.once('exit', (code) => reject(new Error(`worker exited early: ${code}`)));
+    });
+    const exited = new Promise((resolve) => child.once('exit', resolve));
+    child.kill();
+    await exited;
+    const service = createTestIngestion(path, grants, () => now);
+    try {
+      assert.equal(service.admit(service.issue('p1', now + 10000), sample), 'ADMITTED');
+    } finally {
+      service.close();
+    }
+  } finally {
+    child.kill();
+    rmSync(dir, { recursive: true, force: true });
+  }
+});

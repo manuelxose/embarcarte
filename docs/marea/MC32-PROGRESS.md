@@ -1,5 +1,28 @@
 # MC-32: initial evidence and remaining work
 
+## Follow-up: isolated controls, still partial
+
+`scripts/mc32-test-ingestion.mjs` is a test-only issuer and SQLite integration;
+it is not a production credential provider or a supported transport. Its opaque
+credentials authorize principal, device, source, kind and observation capability.
+The transaction records both replay identity and a simulated consumer effect.
+Two processes racing the same observation produced one admission and one duplicate;
+an injected consumer failure rolled the transaction back. Reopening the database
+preserved replay history. A killed process with an open transaction was rolled back
+on reopening. Records are retained indefinitely in this test adapter; production
+retention remains unverified.
+Production `validateObservation` still returns `INGESTION_DISABLED`.
+
+The non-actuating safety model and physical requirements are documented in
+`MC32-SAFETY-SIMULATION.md`; they are not hardware evidence. The lockfile SBOM
+and gate cover Embarcarte dependencies only. Notices and rights are not verified;
+Open Marine's SBOM and other binary/firmware inventories remain outstanding.
+
+Independent review closed the simulated transactional-consumer finding after
+retesting, but identified major gaps in production retention, production
+integration, versioned cross-domain contracts, and complete supply-chain evidence.
+Neither MC-32 internal acceptance nor MC-33 readiness is claimed.
+
 Status: `MC32_INTERNAL_IMPLEMENTATION = PARTIAL`; `MC32_VERDICT = PARTIAL`.
 This is not milestone acceptance.
 
