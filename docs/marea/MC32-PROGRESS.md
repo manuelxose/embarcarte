@@ -3,6 +3,32 @@
 Status: `MC32_INTERNAL_IMPLEMENTATION = PARTIAL`; `MC32_VERDICT = PARTIAL`.
 This is not milestone acceptance.
 
+## Fail-closed interim changes
+
+The public prototype validator now returns `INGESTION_DISABLED`, including for a forged
+authentication context. The previous shape validator is retained internally but is not
+an admission path and its former direct tests no longer exercise it. Authenticated source
+binding, durable atomic replay protection and an integrated ingestion boundary remain open.
+
+The separate Open Marine worktree `open-marine-mc32`, branch
+`codex/mc32-command-security`, contains an interim read-only command API: non-GET
+requests are rejected before body processing, and binding is restricted to loopback.
+Its local commit is `54f6c941f52582cbc8b41ee030a2cee4209049a2`.
+This deliberately disables simulation reset and all HTTP commands, including HTTP E-stop;
+independent physical emergency stop is still required. The original Open Marine checkout
+and deployed systems are not modified by that worktree. No authentication or physical
+safety approval is claimed. An independent review found no HTTP mutation bypass in the
+examined implementation, but did not accept MC-32; other motor paths remain outside it.
+The API starts before the engine so a rejected host or failed bind cannot start the
+motor; the reviewer verified this ordering statically, not through a full startup test.
+
+Focused checks: `node --test scripts/mc32-observation.test.mjs` passed one test;
+`node --experimental-transform-types --test marine-autopilot-engine/src/__tests__/command-api-deny.test.mjs`
+passed two tests in the Open Marine worktree. The normal Open Marine test command cannot
+run there without its dependencies (`tsx` absent). No full regression or milestone gate
+has been completed. Graphify had no existing graph; an attempted update was interrupted
+when it began initializing one, so no graph update is claimed.
+
 The master registry row 32 identifies MC-02 and MC-11 as dependencies. Their review commits `c37b0af4d309947cbd3aa9230db1a0ad2fe870cf` and `5b47a3d51fa875a08ed6f4ad8448a3e51a0f0499` are ancestors of baseline `eb062c15392d2632b8835a116791cf16762b7e27`. The isolated branch is `codex/marea-mc32-interface-safety`. Open Marine was inspected at `403941b8860439115418b1786d8431284d2dae08`; its working tree was clean.
 
 The standalone observation prototype in `scripts/mc32-observation.mjs` is not integrated into either application or device runtime. Its inputs and trusted context are caller-provided; it does not authenticate sources, associate devices to sources, persist event history, resolve conflicting observations, or enforce authorization. It must not be used as a navigation or safety control. Its test exercises strict units, timestamp, field, device, source, duplicate and ordering checks against a synthetic baseline.

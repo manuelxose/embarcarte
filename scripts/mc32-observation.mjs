@@ -2,7 +2,12 @@
 const fields = ['version', 'id', 'deviceId', 'sourceId', 'kind', 'value', 'unit', 'observedAt'];
 const units = { heading: 'rad', speed: 'm/s' };
 
-export function validateObservation(sample, context) {
+export function validateObservation() {
+  // No verified identity backend or durable replay store is connected.
+  return 'INGESTION_DISABLED';
+}
+
+function validateObservationShape(sample, context) {
   if (
     !context ||
     !Number.isFinite(context.now) ||
