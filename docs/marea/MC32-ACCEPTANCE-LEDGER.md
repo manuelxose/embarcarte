@@ -7,6 +7,19 @@ The supplied continuation refers to D1-D14 without defining their identities;
 the areas below are not asserted to be that original mapping. Earlier references
 to independent audit in the historical table are superseded by this decision.
 
+## Current isolated-software checks
+
+- PASS: the cross-repository heading test negotiates, authenticates and projects
+  an admitted observation; rejection and replay do not update the projection.
+- PASS: the simulator interface validates signed versioned requests and separate
+  observation, configuration, simulation-control and safety-stop grants. It
+  rejects physical actuation. See Open Marine `MC32-SIMULATOR-CONTRACT.md` and
+  `authenticated-simulation.test.ts`.
+- PASS: Open Marine workspace tests and lint exited 0; HIL is outside the agreed
+  test scope, and 347 existing UI lint warnings remain.
+- PARTIAL: the full set of requested contract families and adversarial cases has
+  not been demonstrated. These remain software work, not external blockers.
+
 | Historical requirement / repository / owner             | Evidence and next change at the original acceptance assessment                                                                                                                                                           | Historical status                                                                         |
 | ------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ----------------------------------------------------------------------------------------- |
 | Versioned contracts; both; integration agent            | Observation producer negotiation tested in `scripts/mc32-cross-repo.test.ts`; ten required contract families and consuming runtimes remain incomplete.                                                                   | FAIL; independent audit required                                                          |
