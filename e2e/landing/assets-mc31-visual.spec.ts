@@ -50,3 +50,30 @@ test('missing concept asset retains an accessible description', async ({ page })
   await expect(image).toHaveAttribute('alt', /conexiones sin verificar/);
   await expect(page.locator('#mc31-refit ul')).toBeVisible();
 });
+
+test('visual snapshot detects a changed concept label', async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 900 });
+  await page.goto('/internal/assets', { waitUntil: 'networkidle' });
+  const section = page.locator('#mc31-refit');
+  await expect(section).toHaveScreenshot('mc31-refit-320.png', {
+    animations: 'disabled',
+    maxDiffPixels: 0,
+  });
+  await section.locator('strong').evaluate((element) => {
+    element.textContent = 'CERTIFIED';
+  });
+  await expect(
+    expect(section).toHaveScreenshot('mc31-refit-320.png', {
+      animations: 'disabled',
+      maxDiffPixels: 0,
+      timeout: 1000,
+    }),
+  ).rejects.toThrow();
+  await section.locator('strong').evaluate((element) => {
+    element.textContent = 'CONCEPTO / CONCEPT';
+  });
+  await expect(section).toHaveScreenshot('mc31-refit-320.png', {
+    animations: 'disabled',
+    maxDiffPixels: 0,
+  });
+});

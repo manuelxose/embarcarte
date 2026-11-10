@@ -3,14 +3,45 @@ import { readFile } from 'node:fs/promises';
 import assert from 'node:assert/strict';
 import { validateRelationships } from './mc30-relationships.mjs';
 import { catalogClaimProblems } from './mc20-catalog-guards.mjs';
+import {
+  validateMC31Content,
+  validateMC31Evidence,
+  validateMC31Metadata,
+  validateMC31Relationships,
+} from './mc31-semantics.mjs';
 
 export function assertConceptClaims(markup) {
-  assert.equal(catalogClaimProblems(markup.replace(/<[^>]+>/g, ' ')).length, 0, 'unapproved claim');
+  assert.fail('unapproved claim: unscoped content requires an asset-specific semantic contract');
 }
 
-export async function validate(manifest) {
+export async function validate(manifest, read = readFile) {
+  const mc31Relationships = JSON.parse(
+    await read('docs/marea/assets/manifest/MC-31-RELATIONSHIPS.json', 'utf8'),
+  );
+  for (const [assetId, rows] of Object.entries(mc31Relationships))
+    validateMC31Relationships(assetId, rows);
+  for (const rows of Object.values(mc31Relationships))
+    for (const row of rows) validateMC31Evidence(row.evidence, await read(row.evidence));
+  for (const assetId of ['MR31-REFIT-001', 'MR31-WORKFLOW-001', 'MR31-CAMPAIGN-001'])
+    assert(Object.hasOwn(mc31Relationships, assetId), `${assetId}: missing relationships`);
+  const preview = await read('preview/landing/asset-preview.ts', 'utf8');
+  for (const [id, articleId] of [
+    ['MR31-REFIT-001', 'refit'],
+    ['MR31-WORKFLOW-001', 'workflow'],
+    ['MR31-CAMPAIGN-001', 'campaign'],
+  ]) {
+    const asset = manifest.assets.find((item) => item.id === id);
+    assert(asset, `${id}: missing asset`);
+    validateMC31Metadata(asset);
+    const article = preview.match(
+      new RegExp(`<article id="mc31-${articleId}"[\\s\\S]*?</article>`),
+    )?.[0];
+    assert(article, `${id}: missing HTML content`);
+    validateMC31Content(id, article, await read(asset.path, 'utf8'));
+  }
   await validateRelationships(
-    JSON.parse(await readFile('docs/marea/assets/manifest/MC-30-RELATIONSHIPS.json', 'utf8')),
+    JSON.parse(await read('docs/marea/assets/manifest/MC-30-RELATIONSHIPS.json', 'utf8')),
+    read,
   );
   assert.equal(manifest.publication_status, 'NOT_AUTHORIZED');
   assert.equal(manifest.trademark_legal_clearance, 'NOT_GRANTED');
@@ -20,10 +51,8 @@ export async function validate(manifest) {
   );
   assert.equal(manifest.review_evidence, 'docs/marea/assets/MC30-REVIEW-RECORD.md');
   await readFile(manifest.review_evidence);
-  const preview = await readFile('preview/landing/asset-preview.ts', 'utf8');
   const mc31Copy = preview.match(/<section aria-labelledby="mc31-heading"[\s\S]*?<\/section>/)?.[0];
   assert(mc31Copy, 'MC-31 preview missing');
-  assertConceptClaims(mc31Copy);
   const catalog = JSON.parse(
     await readFile('docs/marea/catalog/data/catalog-projection.json', 'utf8'),
   );
@@ -112,7 +141,6 @@ export async function validate(manifest) {
       `${asset.id}: hash`,
     );
     const svg = data.toString('utf8');
-    if (asset.id.startsWith('MR31-')) assertConceptClaims(svg);
     const root = svg.match(/<svg\b[^>]*>/)?.[0] ?? '';
     assert(
       root.includes(`width="${asset.width}"`) && root.includes(`height="${asset.height}"`),

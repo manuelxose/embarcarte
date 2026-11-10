@@ -11,12 +11,12 @@ test('rejects an incorrect MC-31 classification and missing concept evidence', a
   await assert.rejects(validate(copy), /classification/);
   asset.classification = 'DIAGRAM';
   asset.concept_disclosure = '';
-  await assert.rejects(validate(copy), /concept evidence/);
+  await assert.rejects(validate(copy), /metadata concept_disclosure/);
 });
 test('rejects an unapproved commercial claim in MC-31 metadata', async () => {
   const copy = structuredClone(manifest);
   copy.assets.find((item) => item.id === 'MR31-REFIT-001').alt_en = 'Available for sale';
-  await assert.rejects(validate(copy), /unapproved commercial claim/);
+  await assert.rejects(validate(copy), /metadata alt_en/);
 });
 test('rejects unsupported claims in HTML and SVG text', () => {
   for (const markup of [
@@ -29,7 +29,7 @@ test('rejects unsupported claims in HTML and SVG text', () => {
 test('rejects an unapproved euro price in MC-31 metadata', async () => {
   const copy = structuredClone(manifest);
   copy.assets.find((item) => item.id === 'MR31-REFIT-001').alt_en = '199 €';
-  await assert.rejects(validate(copy), /unapproved commercial claim/);
+  await assert.rejects(validate(copy), /metadata alt_en/);
 });
 test('validates the actual asset inventory', async () => validate(manifest));
 test('does not promote user attestation to an independently cleared release', async () => {

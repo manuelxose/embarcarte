@@ -1,0 +1,119 @@
+{
+  "MR31-REFIT-001": [
+    {
+      "source": "NAV concept",
+      "destination": "navigation information",
+      "type": "illustrate",
+      "status": "PROPOSED",
+      "evidence": "src/app/marea-catalog/content/nav.ts",
+      "limitation": "No licensed charts or production software are depicted.",
+      "svg": "NAV / DISPLAY",
+      "html_es": "NAV: información de navegación prevista; DISPLAY: presentación propuesta.",
+      "html_en": "NAV: intended navigation information; DISPLAY: proposed presentation."
+    },
+    {
+      "source": "illustrative navigation view",
+      "destination": "DISPLAY concept",
+      "type": "present",
+      "status": "PROPOSED",
+      "evidence": "docs/marea/catalog/MC22-TECHNICAL-FACTS-AND-LIMITATIONS.md",
+      "limitation": "No hardware specifications or PILOT control authority are established.",
+      "svg": "NAV / DISPLAY",
+      "html_es": "NAV: información de navegación prevista; DISPLAY: presentación propuesta.",
+      "html_en": "NAV: intended navigation information; DISPLAY: proposed presentation."
+    },
+    {
+      "source": "external AIS broadcasts",
+      "destination": "AIS receiver",
+      "type": "receive",
+      "status": "DEFINED_NOT_TESTED",
+      "evidence": "src/app/marea-catalog/content/ais.ts",
+      "limitation": "Receive only; AIS transmission is not supported and decoder licence remains blocked.",
+      "svg": "NOT_DEPICTED",
+      "html_es": "AIS solo recepción.",
+      "html_en": "AIS receive-only."
+    },
+    {
+      "source": "supervised operator",
+      "destination": "conceptual steering system",
+      "type": "supervise",
+      "status": "PROPOSED",
+      "evidence": "docs/marea/catalog/MC22-TECHNICAL-FACTS-AND-LIMITATIONS.md",
+      "limitation": "Safety is blocked; no autonomous or remote helm control is available.",
+      "svg": "NOT_DEPICTED",
+      "html_es": "PILOT requiere supervisión; seguridad y controles bloqueados.",
+      "html_en": "PILOT requires supervision; safety and controls are blocked."
+    },
+    {
+      "source": "sensors",
+      "destination": "HUB",
+      "type": "conceptual data flow",
+      "status": "PROPOSED",
+      "evidence": "src/app/marea-catalog/content/hub.ts",
+      "limitation": "Connections, protocols and compatibility are not tested.",
+      "svg": "SENSE / HUB",
+      "html_es": "sensores → HUB → pantalla; ninguna conexión está verificada.",
+      "html_en": "sensors → HUB → display; no connection is verified."
+    },
+    {
+      "source": "HUB",
+      "destination": "display",
+      "type": "conceptual data flow",
+      "status": "PROPOSED",
+      "evidence": "src/app/marea-catalog/content/hub.ts",
+      "limitation": "Connections, protocols and compatibility are not tested.",
+      "svg": "NAV / DISPLAY",
+      "html_es": "sensores → HUB → pantalla; ninguna conexión está verificada.",
+      "html_en": "sensors → HUB → display; no connection is verified."
+    }
+  ],
+  "MR31-WORKFLOW-001": [
+    {
+      "source": "assessment",
+      "destination": "compatibility triage",
+      "type": "proposed workflow",
+      "status": "PROPOSED",
+      "evidence": "docs/marea/assets/MC31-SCOPE.md",
+      "limitation": "No approved installation or certified service.",
+      "svg": ["Evaluar / Assess", "Compatibilidad / Triage"],
+      "html_es": [
+        "Recoger requisitos y contexto de la embarcación.",
+        "Identificar compatibilidades pendientes y solicitar verificación especialista."
+      ],
+      "html_en": [
+        "Gather vessel context and requirements.",
+        "Triage unverified compatibility and seek specialist verification."
+      ]
+    },
+    {
+      "source": "compatibility triage",
+      "destination": "evidence review",
+      "type": "proposed workflow",
+      "status": "PROPOSED",
+      "evidence": "docs/marea/assets/MC31-SCOPE.md",
+      "limitation": "No approved installation or certified service.",
+      "svg": ["Compatibilidad / Triage", "Evidencia / Evidence"],
+      "html_es": [
+        "Identificar compatibilidades pendientes y solicitar verificación especialista.",
+        "Revisar alcance y evidencia; preparar técnicamente solo si existen las aprobaciones necesarias."
+      ],
+      "html_en": [
+        "Triage unverified compatibility and seek specialist verification.",
+        "Review scope and evidence; prepare technically only if necessary approvals exist."
+      ]
+    }
+  ],
+  "MR31-CAMPAIGN-001": [
+    {
+      "source": "editorial illustration",
+      "destination": "discussion",
+      "type": "conceptual purpose",
+      "status": "PROPOSED",
+      "evidence": "docs/marea/assets/MC31-SCOPE.md",
+      "limitation": "Internal concept; publication and availability are not authorized.",
+      "svg": "CONCEPT",
+      "html_es": "un punto de partida para conversar sobre información a bordo y límites aún por verificar.",
+      "html_en": "a starting point for discussing onboard information and limits still to be verified."
+    }
+  ]
+}

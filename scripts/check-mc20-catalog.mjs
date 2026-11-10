@@ -740,8 +740,10 @@ add('MC20-32', 'historical and integrated changes remain inside their authorized
     'docs/marea/assets/MC30-R2-INFORME-PARCIAL.md',
     'docs/marea/assets/MC31-SCOPE.md',
     'docs/marea/assets/MC31-EVIDENCE.md',
+    'docs/marea/assets/MC31-MARINE-REVIEW.md',
     'docs/marea/assets/manifest/MC-29-ASSETS.json',
     'docs/marea/assets/manifest/MC-30-RELATIONSHIPS.json',
+    'docs/marea/assets/manifest/MC-31-RELATIONSHIPS.json',
     'docs/marea/catalog/evidence/validator-run.json',
     'e2e/landing/assets-mc30.spec.ts',
     'e2e/landing/assets-mc31-visual.spec.ts',
@@ -775,6 +777,8 @@ add('MC20-32', 'historical and integrated changes remain inside their authorized
     'scripts/check-mc29-assets.test.mjs',
     'scripts/mc30-relationships.mjs',
     'scripts/mc30-relationships.test.mjs',
+    'scripts/mc31-semantics.mjs',
+    'scripts/mc31-semantics.test.mjs',
   ];
   const outOfScope = [
     ...scopeProblems(historical, allowedPrefixes, allowedExact),

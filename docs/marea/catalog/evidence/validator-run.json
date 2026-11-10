@@ -9,8 +9,8 @@
   "total": 56,
   "passed": 56,
   "failed": 0,
-  "runAt": "2026-11-10T08:22:20.421Z",
-  "head": "96834ec897cccf60b750324614d07975a66d7397",
+  "runAt": "2026-11-10T13:12:53.795Z",
+  "head": "192e4b4ce1c72830b4b5110ffd73e2f3b697710b",
   "checks": [
     {
       "id": "MC20-01",
@@ -202,7 +202,7 @@
       "id": "MC20-32",
       "title": "historical and integrated changes remain inside their authorized scopes",
       "status": "PASS",
-      "detail": "38 historical and 98 integrated paths inside scope"
+      "detail": "38 historical and 102 integrated paths inside scope"
     },
     {
       "id": "MC20-34",
