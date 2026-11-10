@@ -1,9 +1,5 @@
 import { Routes } from '@angular/router';
-import { LandingPreview } from './landing-preview';
-import { LandingPreviewNotFound } from './preview-not-found';
-import { CatalogPreview } from './catalog-preview';
 import { CATALOG_PREVIEW_ROUTES } from '../../src/app/marea-catalog/models/catalog-identity';
-import { AssetPreview } from './asset-preview';
 
 /**
  * Isolated preview routes.
@@ -19,15 +15,34 @@ import { AssetPreview } from './asset-preview';
  */
 const catalogRoutes: Routes = CATALOG_PREVIEW_ROUTES.map((route) => ({
   path: route.path,
-  component: CatalogPreview,
+  loadComponent: () => import('./catalog-preview').then((m) => m.CatalogPreview),
   data: { family: route.familyId, locale: route.locale },
 }));
 
 export const landingPreviewRoutes: Routes = [
-  { path: 'internal/assets', component: AssetPreview },
-  { path: '', pathMatch: 'full', component: LandingPreview, data: { locale: 'es' } },
-  { path: 'marea', component: LandingPreview, data: { locale: 'es' } },
-  { path: 'en/marea', component: LandingPreview, data: { locale: 'en' } },
+  {
+    path: 'internal/assets',
+    loadComponent: () => import('./asset-preview').then((m) => m.AssetPreview),
+  },
+  {
+    path: '',
+    pathMatch: 'full',
+    loadComponent: () => import('./landing-preview').then((m) => m.LandingPreview),
+    data: { locale: 'es' },
+  },
+  {
+    path: 'marea',
+    loadComponent: () => import('./landing-preview').then((m) => m.LandingPreview),
+    data: { locale: 'es' },
+  },
+  {
+    path: 'en/marea',
+    loadComponent: () => import('./landing-preview').then((m) => m.LandingPreview),
+    data: { locale: 'en' },
+  },
   ...catalogRoutes,
-  { path: '**', component: LandingPreviewNotFound },
+  {
+    path: '**',
+    loadComponent: () => import('./preview-not-found').then((m) => m.LandingPreviewNotFound),
+  },
 ];

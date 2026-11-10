@@ -1,5 +1,17 @@
 # MC-31 — evidencia de trabajo interno
 
+## Verificación adicional del 10 de noviembre de 2026
+
+Estado: **PARTIAL**. Se cambió la vista previa para cargar sus componentes por ruta; no se modificaron los presupuestos. El build optimizado del preview pasó de los 826,42 kB iniciales registrados anteriormente a 278,22 kB (aviso: 600 kB). El catálogo (314,09 kB), la landing (153,71 kB) y los activos (20,55 kB) se cargan como chunks diferidos. El total inicial incluye CSS; no equivale al tráfico total de cada ruta.
+
+En el árbol con ese cambio: build público y preview, TypeScript, MC-20, MC-30 (37/37), i18n, commerce, SEO, backup y formato pasaron. Las pruebas visuales, de accesibilidad automatizada y rendimiento MC-30/31 pasaron 11/11; las 56 referencias coincidieron. La medición local de desarrollo obtuvo LCP de 136 ms a 390 px y 108 ms a 1440 px, con CLS 0; no son datos de campo.
+
+Playwright: 15/15 pruebas públicas y 84/84 de catálogo pasaron sobre el build actualizado.
+
+Un auditor independiente examinó los tres SVG y sus capturas a 320, 390, 768 y 1440 px, revisó el diff de rutas y repitió MC-30 y las 11 pruebas visuales. No detectó un defecto en el cambio de rutas. Las tres correcciones visuales históricas siguen cerradas; el texto dentro de los SVG es pequeño en móvil y la información principal figura en HTML. El auditor mantiene abierto **MC31-AUD-01 (MAJOR)**: faltan contratos de relaciones y mutaciones específicas ligadas a los tres activos MC-31; los controles existentes no prueban suficientemente identidad, evidencia, estado y etiquetas por activo. No existe aceptación independiente global.
+
+Siguen pendientes la validación adversarial específica, la revisión humana marina, la revisión manual con lector de pantalla y la comprobación dinámica HTTP; no se han concedido las autorizaciones externas. No se afirma aceptación interna ni preparación de MC-32.
+
 Estado: **PARTIAL**. Base: `96834ec897cccf60b750324614d07975a66d7397`. Este registro describe pruebas sobre el árbol de trabajo, no una aprobación de publicación.
 
 ## Activos y revisión
