@@ -11,14 +11,154 @@ import { ChangeDetectionStrategy, Component } from '@angular/core';
         </p>
         <h1>MAREA · <span lang="en">Proposed</span> / <span lang="es">Propuesta</span></h1>
         <p lang="en">
-          Conceptual artwork. The user has attested rights and trademark authorization; technical
-          release is pending.
+          Conceptual artwork for internal review. Rights and trademark clearance are not granted;
+          publication is not authorized.
         </p>
         <p lang="es">
-          Ilustraciones conceptuales. La persona usuaria ha confirmado derechos y autorización de
-          marca; queda pendiente la entrega técnica.
+          Ilustraciones conceptuales para revisión interna. Los derechos y la marca están pendientes
+          de autorización; la publicación no está autorizada.
         </p>
       </header>
+      <section aria-labelledby="mc31-heading" class="mc31">
+        <h2 id="mc31-heading">MC-31 · Conceptos / Concepts</h2>
+        <article id="mc31-refit">
+          <h3>Refit de velero / Sailing refit</h3>
+          <img
+            src="/mc29-assets/mc31-sailing-refit-concept.svg"
+            width="960"
+            height="540"
+            lang="es"
+            alt="Velero ilustrativo con zonas propuestas de navegación y sensores; conexiones sin verificar"
+          />
+          <p lang="en">
+            Illustrative sailing vessel with proposed navigation and sensor areas; connections
+            unverified.
+          </p>
+          <p>
+            <strong>CONCEPTO / CONCEPT</strong> ·
+            <span lang="es">No es un plano de instalación.</span> /
+            <span lang="en">Not an installation plan.</span>
+          </p>
+          <ul>
+            <li>
+              <span lang="es"
+                >NAV: información de navegación prevista; DISPLAY: presentación propuesta.</span
+              >
+              /
+              <span lang="en"
+                >NAV: intended navigation information; DISPLAY: proposed presentation.</span
+              >
+            </li>
+            <li>
+              <span lang="es"
+                >SENSE: mediciones propuestas; HUB: posible distribución de datos hacia
+                aplicaciones. Sentido conceptual: sensores → HUB → pantalla; ninguna conexión está
+                verificada.</span
+              >
+              /
+              <span lang="en"
+                >SENSE: proposed measurements; HUB: possible distribution to applications.
+                Conceptual direction: sensors → HUB → display; no connection is verified.</span
+              >
+            </li>
+            <li>
+              <span lang="es"
+                >AIS solo recepción. PILOT requiere supervisión; seguridad y controles bloqueados.
+                Hardware, cableado, compatibilidad y emplazamientos sin verificar.</span
+              >
+              /
+              <span lang="en"
+                >AIS receive-only. PILOT requires supervision; safety and controls are blocked.
+                Hardware, wiring, compatibility and positions are unverified.</span
+              >
+            </li>
+          </ul>
+        </article>
+        <article id="mc31-workflow">
+          <h3>Evaluación profesional / Professional assessment</h3>
+          <img
+            src="/mc29-assets/mc31-installer-workflow-concept.svg"
+            width="960"
+            height="540"
+            lang="es"
+            alt="Esquema conceptual de evaluación, diseño y revisión de un posible refit"
+          />
+          <p lang="en">Conceptual assessment, design and review of a possible refit.</p>
+          <p>
+            <strong>CONCEPTO / CONCEPT</strong> ·
+            <span lang="es"
+              >No existe una red de instaladores aprobada ni un servicio certificado.</span
+            >
+            / <span lang="en">No approved installer network or certified service exists.</span>
+          </p>
+          <ol>
+            <li>
+              <span lang="es">Recoger requisitos y contexto de la embarcación.</span> /
+              <span lang="en">Gather vessel context and requirements.</span>
+            </li>
+            <li>
+              <span lang="es"
+                >Identificar compatibilidades pendientes y solicitar verificación
+                especialista.</span
+              >
+              /
+              <span lang="en"
+                >Triage unverified compatibility and seek specialist verification.</span
+              >
+            </li>
+            <li>
+              <span lang="es"
+                >Revisar alcance y evidencia; preparar técnicamente solo si existen las aprobaciones
+                necesarias.</span
+              >
+              /
+              <span lang="en"
+                >Review scope and evidence; prepare technically only if necessary approvals
+                exist.</span
+              >
+            </li>
+            <li>
+              <span lang="es"
+                >Sin aprobaciones, quedan bloqueados la instalación y los resultados
+                comerciales.</span
+              >
+              /
+              <span lang="en"
+                >Without approvals, installation and commercial outcomes remain blocked.</span
+              >
+            </li>
+          </ol>
+        </article>
+        <article id="mc31-campaign" class="campaign">
+          <div class="campaign-copy">
+            <p>CONCEPTO EDITORIAL / EDITORIAL CONCEPT · INTERNO / INTERNAL</p>
+            <h3>
+              <span lang="es">Entender antes de integrar.</span><br /><span lang="en"
+                >Understand before integrating.</span
+              >
+            </h3>
+            <p>
+              <span lang="es"
+                >Para propietarios y profesionales: un punto de partida para conversar sobre
+                información a bordo y límites aún por verificar.</span
+              >
+              /
+              <span lang="en"
+                >For owners and professionals: a starting point for discussing onboard information
+                and limits still to be verified.</span
+              >
+            </p>
+          </div>
+          <img
+            src="/mc29-assets/mc31-editorial-campaign-concept.svg"
+            width="960"
+            height="540"
+            lang="es"
+            alt="Ilustración conceptual de un velero en el horizonte"
+          />
+          <p lang="en">Concept illustration of a sailing vessel on the horizon.</p>
+        </article>
+      </section>
       @for (asset of assets; track asset.id) {
         <article>
           <h2>
@@ -145,10 +285,8 @@ import { ChangeDetectionStrategy, Component } from '@angular/core';
             </dd>
             <dt><span lang="en">Rights</span> / <span lang="es">Derechos</span></dt>
             <dd>
-              <span lang="en">User attestation recorded; technical release pending</span> /
-              <span lang="es"
-                >Declaración de la persona usuaria registrada; entrega técnica pendiente</span
-              >
+              <span lang="en">Rights clearance pending; publication not authorized</span> /
+              <span lang="es">Derechos pendientes; publicación no autorizada</span>
             </dd>
             <dt><span lang="en">Review</span> / <span lang="es">Revisión</span></dt>
             <dd>
@@ -205,6 +343,26 @@ import { ChangeDetectionStrategy, Component } from '@angular/core';
       max-height: 35rem;
       object-fit: contain;
       background: #f2f9fd;
+    }
+    .campaign {
+      background: #17365d;
+      color: white;
+      padding: 1rem;
+    }
+    .campaign-copy {
+      max-width: 42rem;
+    }
+    .campaign h3 {
+      font-size: clamp(1.5rem, 4vw, 3rem);
+      line-height: 1.1;
+    }
+    .campaign img {
+      max-height: none;
+    }
+    .mc31 img {
+      aspect-ratio: 16 / 9;
+      height: auto;
+      max-height: none;
     }
     dl {
       display: grid;

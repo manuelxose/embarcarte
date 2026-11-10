@@ -9,8 +9,8 @@
   "total": 56,
   "passed": 56,
   "failed": 0,
-  "runAt": "2026-11-05T03:04:48.275Z",
-  "head": "ae1e431a03460b22eed968e1f20b690d894d7883",
+  "runAt": "2026-11-10T08:22:20.421Z",
+  "head": "96834ec897cccf60b750324614d07975a66d7397",
   "checks": [
     {
       "id": "MC20-01",
@@ -200,9 +200,9 @@
     },
     {
       "id": "MC20-32",
-      "title": "every changed path is inside the MC-20 write scope",
+      "title": "historical and integrated changes remain inside their authorized scopes",
       "status": "PASS",
-      "detail": "38 changed paths (working tree + since 1dc9aa0) inside scope"
+      "detail": "38 historical and 98 integrated paths inside scope"
     },
     {
       "id": "MC20-34",

@@ -7,7 +7,7 @@ for (const width of [320, 390, 768, 1440]) {
     const response = await page.goto('/internal/assets', { waitUntil: 'networkidle' });
     expect(response?.status()).toBe(200);
     expect(response?.headers()['x-robots-tag']).toContain('noindex');
-    await expect(page.locator('article')).toHaveCount(12);
+    await expect(page.locator('article')).toHaveCount(15);
     await expect(
       page.locator('article').filter({ hasText: 'User visual acceptance recorded' }),
     ).toHaveCount(9);

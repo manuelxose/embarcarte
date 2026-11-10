@@ -730,6 +730,7 @@ add('MC20-32', 'historical and integrated changes remain inside their authorized
   const integrationExact = [
     'angular.json',
     'package.json',
+    'playwright.config.ts',
     'docs/marea/assets/MC29-INFORME-INTERNO.md',
     'docs/marea/assets/MC30-DEPENDENCY-AND-SCOPE-DRAFT.md',
     'docs/marea/assets/MC30-HUMAN-ATTESTATION.md',
@@ -737,13 +738,20 @@ add('MC20-32', 'historical and integrated changes remain inside their authorized
     'docs/marea/assets/MC30-PREVIEW-PERFORMANCE.md',
     'docs/marea/assets/MC30-REVIEW-RECORD.md',
     'docs/marea/assets/MC30-R2-INFORME-PARCIAL.md',
+    'docs/marea/assets/MC31-SCOPE.md',
+    'docs/marea/assets/MC31-EVIDENCE.md',
     'docs/marea/assets/manifest/MC-29-ASSETS.json',
     'docs/marea/assets/manifest/MC-30-RELATIONSHIPS.json',
     'docs/marea/catalog/evidence/validator-run.json',
     'e2e/landing/assets-mc30.spec.ts',
+    'e2e/landing/assets-mc31-visual.spec.ts',
+    'e2e/landing/assets-mc31-performance.spec.ts',
     'preview/landing/app.routes.server.ts',
     'preview/landing/app.routes.ts',
     'preview/landing/asset-preview.ts',
+    'preview/landing/assets/mc31-sailing-refit-concept.svg',
+    'preview/landing/assets/mc31-installer-workflow-concept.svg',
+    'preview/landing/assets/mc31-editorial-campaign-concept.svg',
     ...[
       'ais-receive',
       'corporate-horizon',
@@ -770,7 +778,11 @@ add('MC20-32', 'historical and integrated changes remain inside their authorized
   ];
   const outOfScope = [
     ...scopeProblems(historical, allowedPrefixes, allowedExact),
-    ...scopeProblems(integrated, [], integrationExact),
+    ...scopeProblems(
+      integrated,
+      ['e2e/landing/assets-mc31-visual.spec.ts-snapshots/'],
+      integrationExact,
+    ),
   ];
   if (outOfScope.length > 0) return fail(`out of scope: ${outOfScope.slice(0, 8).join(', ')}`);
   return pass(

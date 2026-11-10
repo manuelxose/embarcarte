@@ -1,10 +1,10 @@
 {
   "schema_version": 1,
-  "publication_status": "USER_AUTHORIZED_RELEASE_PENDING",
-  "trademark_legal_clearance": "USER_ATTESTED",
+  "publication_status": "NOT_AUTHORIZED",
+  "trademark_legal_clearance": "NOT_GRANTED",
   "review_status_scope": "PENDING means broader asset-release and human marine-engineering review; internal review is recorded separately.",
   "review_evidence": "docs/marea/assets/MC30-REVIEW-RECORD.md",
-  "rights_note": "The user attested publication rights and trademark authorization; supporting documents have not been independently examined.",
+  "rights_note": "Internal review only; source IP, licensing and trademark clearance remain unresolved. Publication is not authorized.",
   "assets": [
     {
       "id": "MR29-BRD-001", "slug": "marea-lockup-primary", "author": "MC-04 identity team", "optimization": "Authored SVG, no raster variants", "decision_evidence": "None; independent review pending", "category": "brand", "classification": "BRAND", "status": "REVIEW_PENDING",
@@ -98,6 +98,24 @@
       "alt_es": "Información conceptual de flota en solo lectura con separación prevista de organizaciones; no implementada", "alt_en": "Conceptual read-only fleet information with intended organization separation; not implemented",
       "provenance": "MC-30 locally authored vector; no external image or provider", "license": "Internal review only; clearance pending", "target": "FLEET concept", "reviewer": null,
       "technical_source": "docs/marea/catalog/data/catalog-projection.json", "concept_disclosure": "Concept; connectivity and implementation unverified", "technical_review": "PENDING", "visual_review": "PENDING"
+    },
+    {
+      "id": "MR31-REFIT-001", "slug": "mc31-sailing-refit-concept", "author": "MC-31 local vector", "optimization": "Authored SVG", "decision_evidence": "Independent review pending", "category": "installation", "classification": "DIAGRAM", "status": "REVIEW_PENDING",
+      "path": "preview/landing/assets/mc31-sailing-refit-concept.svg", "format": "svg", "width": 960, "height": 540, "bytes": 1814,
+      "sha256": "f4ff65356f061ab7d85c414381ddaf057fc3d4bfd05b83ac7f2149857666dc81", "alt_es": "Velero ilustrativo con zonas propuestas de navegación y sensores; conexiones sin verificar", "alt_en": "Illustrative sailing vessel with proposed navigation and sensor areas; connections unverified.",
+      "provenance": "Locally authored vector; no external provider", "license": "Internal review only; rights not cleared", "target": "Installation scenario", "reviewer": null, "technical_source": "docs/marea/catalog/data/catalog-projection.json", "concept_disclosure": "Concept; installation and connections unverified"
+    },
+    {
+      "id": "MR31-WORKFLOW-001", "slug": "mc31-installer-workflow-concept", "author": "MC-31 local vector", "optimization": "Authored SVG", "decision_evidence": "Independent review pending", "category": "professional", "classification": "DIAGRAM", "status": "REVIEW_PENDING",
+      "path": "preview/landing/assets/mc31-installer-workflow-concept.svg", "format": "svg", "width": 960, "height": 540, "bytes": 1714,
+      "sha256": "5b780edff13b982477865c597501d737b8247caf4561f97f4960efc60fcf8346", "alt_es": "Esquema conceptual de evaluación, diseño y revisión de un posible refit", "alt_en": "Conceptual assessment, design and review of a possible refit.",
+      "provenance": "Locally authored vector; no external provider", "license": "Internal review only; rights not cleared", "target": "Professional workflow", "reviewer": null, "technical_source": "docs/marea/assets/MC31-SCOPE.md", "concept_disclosure": "Proposed workflow; not an approved service"
+    },
+    {
+      "id": "MR31-CAMPAIGN-001", "slug": "mc31-editorial-campaign-concept", "author": "MC-31 local vector", "optimization": "Authored SVG", "decision_evidence": "Independent review pending", "category": "campaign", "classification": "CONCEPT", "status": "REVIEW_PENDING",
+      "path": "preview/landing/assets/mc31-editorial-campaign-concept.svg", "format": "svg", "width": 960, "height": 540, "bytes": 1350,
+      "sha256": "a913bc112fba6a15d57a324ef9b9d4edfa4c1e23ae5e31b9b31286e230ae8980", "alt_es": "Ilustración conceptual de un velero en el horizonte", "alt_en": "Concept illustration of a sailing vessel on the horizon.",
+      "provenance": "Locally authored vector; no external provider", "license": "Internal review only; rights not cleared", "target": "Internal editorial composition", "reviewer": null, "technical_source": "docs/marea/assets/MC31-SCOPE.md", "composition_source": "preview/landing/asset-preview.ts#mc31-campaign", "concept_disclosure": "Internal editorial concept; publication not authorized"
     }
   ]
 }
