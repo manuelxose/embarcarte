@@ -1,12 +1,13 @@
 # MC-32 acceptance ledger (open)
 
-The supplied continuation refers to original D1–D14 without defining their
-identities. The areas below track the explicit continuation requirements; they
-are not asserted to be the original D1–D14 mapping. Independent final review of
-the exact revisions is required for every area. Implementation owners are the
-lead and the indicated contributing agent; no agent may audit its own changes.
+The owner waived independent review and accepted an isolated test-software scope.
+Production identity, physical tests and redistribution approvals are outside that
+scope and do not prevent testing. They are not thereby verified or granted.
+The supplied continuation refers to D1-D14 without defining their identities;
+the areas below are not asserted to be that original mapping. Earlier references
+to independent audit in the historical table are superseded by this decision.
 
-| Requirement / repository / owner                        | Current evidence and required next change                                                                                                                                                                                | Status / external dependency                                                              |
+| Historical requirement / repository / owner             | Evidence and next change at the original acceptance assessment                                                                                                                                                           | Historical status                                                                         |
 | ------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ----------------------------------------------------------------------------------------- |
 | Versioned contracts; both; integration agent            | Observation producer negotiation tested in `scripts/mc32-cross-repo.test.ts`; ten required contract families and consuming runtimes remain incomplete.                                                                   | FAIL; independent audit required                                                          |
 | Application integration; both; integration agent        | Authorized test-runtime heading projection and read now provide an observable effect; production application integration remains unimplemented. Independent re-review is required.                                       | FAIL; independent audit required                                                          |
@@ -24,4 +25,5 @@ lead and the indicated contributing agent; no agent may audit its own changes.
 | Final acceptance; both; independent auditor             | Preliminary review identified missing integration and clock issue; latter corrected and tested. Final review was interrupted by agent usage limit.                                                                       | FAIL; independent re-audit, exact final revisions and original dimension mapping required |
 
 MC32_INTERNAL_IMPLEMENTATION = PARTIAL; MC32_VERDICT = PARTIAL;
-INDEPENDENT_ACCEPTANCE = FAIL; MC33_READY = false.
+INDEPENDENT_REVIEW = WAIVED_BY_OWNER; MC33_READY = false until the remaining
+test-software implementation and verification are completed.
