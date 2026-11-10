@@ -23,6 +23,17 @@ const sample = {
 const grants = [
   { principal: 'p1', deviceId: 'd1', sourceId: 's1', kind: 'heading', capability: 'observe' },
 ];
+const admit = (service, token, observation) => {
+  const application = { version: '1.0', capabilities: ['heading'] };
+  const device = {
+    deviceId: observation.deviceId,
+    sourceId: observation.sourceId,
+    versions: ['1.0'],
+    capabilities: ['heading'],
+  };
+  const result = service.negotiate(token, application, device);
+  return result.error ?? service.admit(token, observation, result.session);
+};
 
 test('test-only authenticated admission and durable replay', () => {
   const dir = mkdtempSync(join(tmpdir(), 'mc32-'));
@@ -31,23 +42,23 @@ test('test-only authenticated admission and durable replay', () => {
   try {
     let token = service.issue('p1', now + 10000);
     assert.equal(validateObservation(sample, { authenticated: true }), 'INGESTION_DISABLED');
-    assert.equal(service.admit({ authenticated: true }, sample), 'INVALID_CREDENTIAL');
-    assert.equal(service.admit('invalid', sample), 'INVALID_CREDENTIAL');
-    assert.equal(service.admit(service.issue('p1', now), sample), 'EXPIRED_CREDENTIAL');
+    assert.equal(admit(service, { authenticated: true }, sample), 'INVALID_CREDENTIAL');
+    assert.equal(admit(service, 'invalid', sample), 'INVALID_CREDENTIAL');
+    assert.equal(admit(service, service.issue('p1', now), sample), 'EXPIRED_CREDENTIAL');
     const revoked = service.issue('p1', now + 10000);
     service.revoke(revoked);
-    assert.equal(service.admit(revoked, sample), 'REVOKED');
-    assert.equal(service.admit(token, { ...sample, deviceId: 'd2' }), 'UNAUTHORIZED');
-    assert.equal(service.admit(token, { ...sample, sourceId: 's2' }), 'UNAUTHORIZED');
-    assert.equal(service.admit(token, { ...sample, unit: 'degrees' }), 'UNSUPPORTED_UNIT');
-    assert.equal(service.admit(token, sample), 'ADMITTED');
-    assert.equal(service.admit(token, sample), 'DUPLICATE');
-    assert.equal(service.admit(token, { ...sample, value: 2 }), 'CONFLICT');
-    assert.equal(service.admit(token, { ...sample, id: 'e2' }), 'OUT_OF_ORDER');
+    assert.equal(admit(service, revoked, sample), 'REVOKED');
+    assert.equal(admit(service, token, { ...sample, deviceId: 'd2' }), 'UNAUTHORIZED');
+    assert.equal(admit(service, token, { ...sample, sourceId: 's2' }), 'UNAUTHORIZED');
+    assert.equal(admit(service, token, { ...sample, unit: 'degrees' }), 'UNSUPPORTED_UNIT');
+    assert.equal(admit(service, token, sample), 'ADMITTED');
+    assert.equal(admit(service, token, sample), 'DUPLICATE');
+    assert.equal(admit(service, token, { ...sample, value: 2 }), 'CONFLICT');
+    assert.equal(admit(service, token, { ...sample, id: 'e2' }), 'OUT_OF_ORDER');
     service.close();
     service = createTestIngestion(path, grants, () => now);
     token = service.issue('p1', now + 10000);
-    assert.equal(service.admit(token, sample), 'DUPLICATE');
+    assert.equal(admit(service, token, sample), 'DUPLICATE');
   } finally {
     service.close();
     rmSync(dir, { recursive: true, force: true });
@@ -66,8 +77,12 @@ test('format validation retains malformed and freshness coverage', () => {
   assert.equal(validateObservationShapeForTest(sample, context), null);
   for (const [change, code] of [
     [{ version: '2.0' }, 'UNSUPPORTED_VERSION'],
+    [{ sourceId: 'unknown' }, 'UNKNOWN_SOURCE'],
+    [{ deviceId: 'unknown' }, 'UNKNOWN_DEVICE'],
+    [{ unit: 'degrees' }, 'UNSUPPORTED_UNIT'],
     [{ value: NaN }, 'INVALID_VALUE'],
     [{ observedAt: '2026-02-30T00:00:00.000Z' }, 'INVALID_TIMESTAMP'],
+    [{ observedAt: '2026-01-01T00:00:02.000Z' }, 'FUTURE'],
     [{ observedAt: '2025-12-31T23:59:00.000Z' }, 'STALE'],
     [{ extra: true }, 'UNKNOWN_FIELD'],
   ]) {
@@ -77,6 +92,23 @@ test('format validation retains malformed and freshness coverage', () => {
     validateObservationShapeForTest(sample, { ...context, now: NaN }),
     'INVALID_CONTEXT',
   );
+  assert.equal(
+    validateObservationShapeForTest(sample, { ...context, maxAgeMs: NaN }),
+    'INVALID_CONTEXT',
+  );
+  assert.equal(
+    validateObservationShapeForTest(sample, { ...context, seenIds: new Set([sample.id]) }),
+    'DUPLICATE',
+  );
+  assert.equal(
+    validateObservationShapeForTest(sample, {
+      ...context,
+      lastBySource: new Map([['d1:s1:heading', Date.parse(sample.observedAt)]]),
+    }),
+    'OUT_OF_ORDER',
+  );
+  const { unit, ...missing } = sample;
+  assert.equal(validateObservationShapeForTest(missing, context), 'MISSING_FIELD');
 });
 
 test('separate processes serialize competing deliveries', async () => {
@@ -129,10 +161,10 @@ test('transaction rolls back when the simulated consumer fails', () => {
       "CREATE TRIGGER fail_effect BEFORE INSERT ON processed_observations BEGIN SELECT RAISE(ABORT, 'injected failure'); END",
     );
     const token = service.issue('p1', now + 10000);
-    assert.equal(service.admit(token, sample), 'STORAGE_FAILURE');
+    assert.equal(admit(service, token, sample), 'STORAGE_FAILURE');
     assert.equal(db.prepare('SELECT COUNT(*) AS count FROM observations').get().count, 0);
     db.exec('DROP TRIGGER fail_effect');
-    assert.equal(service.admit(token, sample), 'ADMITTED');
+    assert.equal(admit(service, token, sample), 'ADMITTED');
   } finally {
     db.close();
     service.close();
@@ -150,11 +182,11 @@ test('event identity is scoped by device and stream and stale data fails', () =>
   );
   try {
     const token = service.issue('p1', now + 10000);
-    assert.equal(service.admit(token, sample), 'ADMITTED');
-    assert.equal(service.admit(token, { ...sample, deviceId: 'd2' }), 'ADMITTED');
-    assert.equal(service.admit(token, { ...sample, sourceId: 's2' }), 'ADMITTED');
+    assert.equal(admit(service, token, sample), 'ADMITTED');
+    assert.equal(admit(service, token, { ...sample, deviceId: 'd2' }), 'ADMITTED');
+    assert.equal(admit(service, token, { ...sample, sourceId: 's2' }), 'ADMITTED');
     assert.equal(
-      service.admit(token, { ...sample, id: 'stale', observedAt: '2025-12-31T23:58:00.000Z' }),
+      admit(service, token, { ...sample, id: 'stale', observedAt: '2025-12-31T23:58:00.000Z' }),
       'STALE',
     );
   } finally {
@@ -185,7 +217,7 @@ test('process interruption rolls back an unfinished admission', async () => {
     await exited;
     const service = createTestIngestion(path, grants, () => now);
     try {
-      assert.equal(service.admit(service.issue('p1', now + 10000), sample), 'ADMITTED');
+      assert.equal(admit(service, service.issue('p1', now + 10000), sample), 'ADMITTED');
     } finally {
       service.close();
     }

@@ -16,5 +16,16 @@ const service = createTestIngestion(
   [{ principal: 'p1', deviceId: 'd1', sourceId: 's1', kind: 'heading', capability: 'observe' }],
   () => now,
 );
-console.log(service.admit(service.issue('p1', now + 10000), sample));
+const token = service.issue('p1', now + 10000);
+const { session } = service.negotiate(
+  token,
+  { version: '1.0', capabilities: ['heading'] },
+  {
+    deviceId: 'd1',
+    sourceId: 's1',
+    versions: ['1.0'],
+    capabilities: ['heading'],
+  },
+);
+console.log(service.admit(token, sample, session));
 service.close();

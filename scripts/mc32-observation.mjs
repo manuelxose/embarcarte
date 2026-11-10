@@ -1,6 +1,6 @@
 // Standalone contract prototype; it is not connected to the vessel runtime.
 const fields = ['version', 'id', 'deviceId', 'sourceId', 'kind', 'value', 'unit', 'observedAt'];
-const units = { heading: 'rad', speed: 'm/s' };
+export const OBSERVATION_UNITS = Object.freeze({ heading: 'rad', speed: 'm/s' });
 
 export function validateObservation() {
   // No verified identity backend or durable replay store is connected.
@@ -28,7 +28,10 @@ export function validateObservationShapeForTest(sample, context) {
     return 'UNKNOWN_SOURCE';
   if (typeof sample.deviceId !== 'string' || !context.devices.has(sample.deviceId))
     return 'UNKNOWN_DEVICE';
-  if (!Object.hasOwn(units, sample.kind) || sample.unit !== units[sample.kind])
+  if (
+    !Object.hasOwn(OBSERVATION_UNITS, sample.kind) ||
+    sample.unit !== OBSERVATION_UNITS[sample.kind]
+  )
     return 'UNSUPPORTED_UNIT';
   if (typeof sample.value !== 'number' || !Number.isFinite(sample.value)) return 'INVALID_VALUE';
   if (

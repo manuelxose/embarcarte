@@ -23,6 +23,17 @@ retesting, but identified major gaps in production retention, production
 integration, versioned cross-domain contracts, and complete supply-chain evidence.
 Neither MC-32 internal acceptance nor MC-33 readiness is claimed.
 
+## Follow-up: negotiated test admission and Open Marine inventory
+
+The test-only observation boundary now requires a negotiated opaque session bound
+to the credential, device, source and permitted capabilities. Production identity
+and transport remain unprovisioned. The Open Marine isolated simulator now has a
+reusable authenticated interface; its replay protection is limited to a fresh
+instance epoch, and clock rollback fails closed. It has no hardware connection.
+Open Marine's npm lockfile has a separate SBOM and presence gate in its worktree;
+neither notice presence nor an SBOM establishes licence rights. Non-npm sources
+and real notice obligations still require evidence and review.
+
 Status: `MC32_INTERNAL_IMPLEMENTATION = PARTIAL`; `MC32_VERDICT = PARTIAL`.
 This is not milestone acceptance.
 
