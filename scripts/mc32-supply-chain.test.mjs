@@ -60,6 +60,12 @@ test('dependency changes, binaries, and false clearance fail', () => {
     ),
   );
   assert.ok(check({ ...baseline, clearance: 'CLEARED' }).includes('INCORRECT_CLEARANCE_STATE'));
+  for (const file of ['vendor/new-firmware', 'vendor/library.c']) {
+    assert.ok(check({ ...baseline, files: [file] }).includes(`UNREVIEWED_VENDOR_FILE:${file}`));
+  }
+  for (const file of ['native/addon.node', 'firmware/update.dfu', 'package/image.tar']) {
+    assert.ok(check({ ...baseline, files: [file] }).includes(`UNREVIEWED_BINARY:${file}`));
+  }
 });
 test('persisted SBOM matches the real lockfile and a removed component fails', () => {
   const actualLockText = readFileSync('package-lock.json', 'utf8');

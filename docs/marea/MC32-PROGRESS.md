@@ -1,5 +1,23 @@
 # MC-32: initial evidence and remaining work
 
+## Integration follow-up: acceptance remains open
+
+The Open Marine simulation can produce a version 1.0 heading consumed by the
+authenticated Embarcarte test ingestion in a cross-repository test. This path
+has no production transport or identity provider and is not an operational
+application integration. The SQLite replay store is factored out of the test
+ingestion; it retains all records without cleanup, and its production retention,
+downstream delivery and storage operations remain unverified.
+
+Open Marine now rejects physical and HIL motor startup in the application and
+blocks the included physical backend activation paths. This is a software gate,
+not physical isolation or independent safety evidence. HIL PWM and timeout tests
+are retained but skipped until actuation can be safely re-enabled and reviewed.
+The cross-repository observation test and targeted security tests are not a
+substitute for a production identity chain or command interface. The supply-chain
+gates still report missing notices and incomplete licence and origin evidence.
+The independent auditor has not accepted MC-32. MC-33 is not ready to start.
+
 ## Follow-up: isolated controls, still partial
 
 `scripts/mc32-test-ingestion.mjs` is a test-only issuer and SQLite integration;

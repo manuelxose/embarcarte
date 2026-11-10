@@ -1,6 +1,6 @@
 // Isolated test integration only: no production issuer, transport or hardware consumer.
-import { createHash, randomBytes } from 'node:crypto';
-import { DatabaseSync } from 'node:sqlite';
+import { randomBytes } from 'node:crypto';
+import { createReplayStore } from './mc32-replay-store.mjs';
 import { validateObservationShapeForTest } from './mc32-observation.mjs';
 import { negotiateObservation } from './mc32-negotiated-observation.mjs';
 
@@ -15,15 +15,7 @@ export function createTestIngestion(path, grants, now = Date.now) {
       return 'EXPIRED_CREDENTIAL';
     return null;
   }
-  const db = new DatabaseSync(path);
-  db.exec(`PRAGMA busy_timeout=5000;
-    CREATE TABLE IF NOT EXISTS observations (
-      device TEXT NOT NULL, source TEXT NOT NULL, kind TEXT NOT NULL, id TEXT NOT NULL,
-      observed INTEGER NOT NULL, payload TEXT NOT NULL,
-      PRIMARY KEY (device, source, kind, id));
-    CREATE TABLE IF NOT EXISTS processed_observations (
-      device TEXT NOT NULL, source TEXT NOT NULL, kind TEXT NOT NULL, id TEXT NOT NULL,
-      observation TEXT NOT NULL, PRIMARY KEY (device, source, kind, id));`);
+  const store = createReplayStore(path);
   return {
     issue(principal, expiresAt) {
       const token = randomBytes(32).toString('hex');
@@ -35,7 +27,7 @@ export function createTestIngestion(path, grants, now = Date.now) {
       if (c) c.revoked = true;
     },
     close() {
-      db.close();
+      store.close();
     },
     negotiate(token, application, device) {
       const authError = credentialError(token);
@@ -92,54 +84,7 @@ export function createTestIngestion(path, grants, now = Date.now) {
         lastBySource: new Map(),
       });
       if (error) return error;
-      const payload = createHash('sha256')
-        .update(JSON.stringify(Object.fromEntries(Object.entries(sample).sort())))
-        .digest('hex');
-      try {
-        db.exec('BEGIN IMMEDIATE');
-        const existing = db
-          .prepare(
-            'SELECT payload FROM observations WHERE device=? AND source=? AND kind=? AND id=?',
-          )
-          .get(sample.deviceId, sample.sourceId, sample.kind, sample.id);
-        if (existing) {
-          db.exec('ROLLBACK');
-          return existing.payload === payload ? 'DUPLICATE' : 'CONFLICT';
-        }
-        const latest = db
-          .prepare(
-            'SELECT MAX(observed) AS observed FROM observations WHERE device=? AND source=? AND kind=?',
-          )
-          .get(sample.deviceId, sample.sourceId, sample.kind);
-        if (latest.observed !== null && Date.parse(sample.observedAt) <= latest.observed) {
-          db.exec('ROLLBACK');
-          return 'OUT_OF_ORDER';
-        }
-        db.prepare('INSERT INTO observations VALUES (?, ?, ?, ?, ?, ?)').run(
-          sample.deviceId,
-          sample.sourceId,
-          sample.kind,
-          sample.id,
-          Date.parse(sample.observedAt),
-          payload,
-        );
-        db.prepare('INSERT INTO processed_observations VALUES (?, ?, ?, ?, ?)').run(
-          sample.deviceId,
-          sample.sourceId,
-          sample.kind,
-          sample.id,
-          JSON.stringify(sample),
-        );
-        db.exec('COMMIT');
-        return 'ADMITTED';
-      } catch {
-        try {
-          db.exec('ROLLBACK');
-        } catch {
-          /* no active transaction */
-        }
-        return 'STORAGE_FAILURE';
-      }
+      return store.admit(sample);
     },
   };
 }
