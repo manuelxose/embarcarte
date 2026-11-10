@@ -49,6 +49,7 @@ test('cleanup retains durable replay and ordering evidence across restart', () =
     assert.equal(store.cleanup(Date.parse(sample.observedAt) + 60001, 60000), 1);
     store.close();
     store = createReplayStore(path);
+    assert.equal(store.readHeading('d1', 's1').degrees, 180 / Math.PI);
     assert.equal(store.admit(sample), 'DUPLICATE');
     assert.equal(store.admit({ ...sample, value: 2 }), 'CONFLICT');
     assert.equal(store.admit({ ...sample, id: 'other' }), 'OUT_OF_ORDER');
@@ -224,13 +225,15 @@ test('transaction rolls back when the simulated consumer fails', () => {
   const db = new DatabaseSync(path);
   try {
     db.exec(
-      "CREATE TRIGGER fail_effect BEFORE INSERT ON processed_observations BEGIN SELECT RAISE(ABORT, 'injected failure'); END",
+      "CREATE TRIGGER fail_effect BEFORE INSERT ON heading_state BEGIN SELECT RAISE(ABORT, 'injected failure'); END",
     );
     const token = service.issue('p1', now + 10000);
     assert.equal(admit(service, token, sample), 'STORAGE_FAILURE');
     assert.equal(db.prepare('SELECT COUNT(*) AS count FROM observations').get().count, 0);
+    assert.equal(db.prepare('SELECT COUNT(*) AS count FROM processed_observations').get().count, 0);
     db.exec('DROP TRIGGER fail_effect');
     assert.equal(admit(service, token, sample), 'ADMITTED');
+    assert.equal(db.prepare('SELECT degrees FROM heading_state').get().degrees, 180 / Math.PI);
   } finally {
     db.close();
     service.close();

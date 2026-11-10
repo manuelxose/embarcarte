@@ -11,9 +11,21 @@ export function createReplayStore(path) {
       PRIMARY KEY (device, source, kind, id));
     CREATE TABLE IF NOT EXISTS processed_observations (
       device TEXT NOT NULL, source TEXT NOT NULL, kind TEXT NOT NULL, id TEXT NOT NULL,
-      observation TEXT NOT NULL, PRIMARY KEY (device, source, kind, id));`);
+      observation TEXT NOT NULL, PRIMARY KEY (device, source, kind, id));
+    CREATE TABLE IF NOT EXISTS heading_state (
+      device TEXT NOT NULL, source TEXT NOT NULL, degrees REAL NOT NULL,
+      observed_at TEXT NOT NULL, PRIMARY KEY (device, source));`);
   return {
     close: () => db.close(),
+    readHeading(device, source) {
+      return (
+        db
+          .prepare(
+            'SELECT degrees, observed_at AS observedAt FROM heading_state WHERE device=? AND source=?',
+          )
+          .get(device, source) ?? null
+      );
+    },
     cleanup(now, retentionMs) {
       if (
         !Number.isSafeInteger(now) ||
@@ -92,6 +104,17 @@ export function createReplayStore(path) {
           sample.id,
           JSON.stringify(sample),
         );
+        if (sample.kind === 'heading') {
+          db.prepare(
+            `INSERT INTO heading_state VALUES (?, ?, ?, ?)
+            ON CONFLICT(device, source) DO UPDATE SET degrees=excluded.degrees, observed_at=excluded.observed_at`,
+          ).run(
+            sample.deviceId,
+            sample.sourceId,
+            (sample.value * 180) / Math.PI,
+            sample.observedAt,
+          );
+        }
         db.exec('COMMIT');
         return 'ADMITTED';
       } catch {

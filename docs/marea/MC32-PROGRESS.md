@@ -1,5 +1,16 @@
 # MC-32: initial evidence and remaining work
 
+## Isolated test scope clarification
+
+The owner accepted the test-software scope on 2026-11-10. The isolated consumer
+now atomically projects an authorized heading from radians to degrees and exposes
+it only through a credential- and session-bound test read. The cross-repository
+test checks that rejected observations leave the projection empty and an admitted
+observation updates it. Injected projection failure rolls back replay and event
+records; restart preserves the projection. This addresses a test-runtime effect,
+not an operational vessel application or production identity chain. The earlier
+auditor finding below predates this change and awaits independent re-review.
+
 ## Engineering follow-up: acceptance remains open
 
 The isolated cross-repository test now negotiates the producer's declared version

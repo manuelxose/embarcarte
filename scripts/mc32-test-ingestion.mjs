@@ -32,6 +32,26 @@ export function createTestIngestion(path, grants, now = Date.now) {
     close() {
       store.close();
     },
+    readHeading(token, sessionId) {
+      const error = credentialError(token, now());
+      if (error) return { error };
+      const session = typeof sessionId === 'string' ? sessions.get(sessionId) : undefined;
+      if (!session || session.token !== token) return { error: 'INVALID_SESSION' };
+      if (!session.allowed.includes('heading')) return { error: 'UNSUPPORTED_CAPABILITY' };
+      const principal = credentials.get(token).principal;
+      if (
+        !grants.some(
+          (g) =>
+            g.principal === principal &&
+            g.deviceId === session.deviceId &&
+            g.sourceId === session.sourceId &&
+            g.kind === 'heading' &&
+            g.capability === 'observe',
+        )
+      )
+        return { error: 'UNAUTHORIZED' };
+      return { heading: store.readHeading(session.deviceId, session.sourceId) };
+    },
     negotiate(token, application, device) {
       const authError = credentialError(token, now());
       if (authError) return { error: authError };
