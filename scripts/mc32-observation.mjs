@@ -1,0 +1,48 @@
+// Standalone contract prototype; it is not connected to the vessel runtime.
+const fields = ['version', 'id', 'deviceId', 'sourceId', 'kind', 'value', 'unit', 'observedAt'];
+const units = { heading: 'rad', speed: 'm/s' };
+
+export function validateObservation(sample, context) {
+  if (
+    !context ||
+    !Number.isFinite(context.now) ||
+    !Number.isFinite(context.maxAgeMs) ||
+    context.maxAgeMs < 0 ||
+    !(context.sources instanceof Set) ||
+    !(context.devices instanceof Set) ||
+    !(context.seenIds instanceof Set) ||
+    !(context.lastBySource instanceof Map)
+  )
+    return 'INVALID_CONTEXT';
+  if (!sample || typeof sample !== 'object' || Array.isArray(sample)) return 'MALFORMED';
+  if (Object.keys(sample).some((key) => !fields.includes(key))) return 'UNKNOWN_FIELD';
+  if (fields.some((key) => !Object.hasOwn(sample, key))) return 'MISSING_FIELD';
+  if (sample.version !== '1.0') return 'UNSUPPORTED_VERSION';
+  if (typeof sample.id !== 'string' || !sample.id.trim()) return 'INVALID_ID';
+  if (typeof sample.sourceId !== 'string' || !context.sources.has(sample.sourceId))
+    return 'UNKNOWN_SOURCE';
+  if (typeof sample.deviceId !== 'string' || !context.devices.has(sample.deviceId))
+    return 'UNKNOWN_DEVICE';
+  if (!Object.hasOwn(units, sample.kind) || sample.unit !== units[sample.kind])
+    return 'UNSUPPORTED_UNIT';
+  if (typeof sample.value !== 'number' || !Number.isFinite(sample.value)) return 'INVALID_VALUE';
+  if (
+    (sample.kind === 'heading' && (sample.value < 0 || sample.value >= 2 * Math.PI)) ||
+    (sample.kind === 'speed' && sample.value < 0)
+  )
+    return 'INVALID_VALUE';
+  if (
+    typeof sample.observedAt !== 'string' ||
+    !/^\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d\.\d{3}Z$/.test(sample.observedAt)
+  )
+    return 'INVALID_TIMESTAMP';
+  const time = Date.parse(sample.observedAt);
+  if (!Number.isFinite(time) || new Date(time).toISOString() !== sample.observedAt)
+    return 'INVALID_TIMESTAMP';
+  if (time > context.now) return 'FUTURE';
+  if (context.now - time > context.maxAgeMs) return 'STALE';
+  if (context.seenIds.has(sample.id)) return 'DUPLICATE';
+  const previous = context.lastBySource.get(`${sample.deviceId}:${sample.sourceId}:${sample.kind}`);
+  if (previous !== undefined && time <= previous) return 'OUT_OF_ORDER';
+  return null;
+}

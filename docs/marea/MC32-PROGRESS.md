@@ -1,0 +1,22 @@
+# MC-32: initial evidence and remaining work
+
+Status: `MC32_INTERNAL_IMPLEMENTATION = PARTIAL`; `MC32_VERDICT = PARTIAL`.
+This is not milestone acceptance.
+
+The master registry row 32 identifies MC-02 and MC-11 as dependencies. Their review commits `c37b0af4d309947cbd3aa9230db1a0ad2fe870cf` and `5b47a3d51fa875a08ed6f4ad8448a3e51a0f0499` are ancestors of baseline `eb062c15392d2632b8835a116791cf16762b7e27`. The isolated branch is `codex/marea-mc32-interface-safety`. Open Marine was inspected at `403941b8860439115418b1786d8431284d2dae08`; its working tree was clean.
+
+The standalone observation prototype in `scripts/mc32-observation.mjs` is not integrated into either application or device runtime. Its inputs and trusted context are caller-provided; it does not authenticate sources, associate devices to sources, persist event history, resolve conflicting observations, or enforce authorization. It must not be used as a navigation or safety control. Its test exercises strict units, timestamp, field, device, source, duplicate and ordering checks against a synthetic baseline.
+
+Open Marine's `marine-autopilot-engine/src/app/command-api.ts` defaults to `0.0.0.0`, sets `Access-Control-Allow-Origin: *`, and exposes command dispatch without authentication in that handler. This requires separate remediation and independent verification before any real hardware use. The existing software watchdog and software emergency stop do not demonstrate independent hardware protection. The PILOT safety gate remains BLOCKED; no hardware has been actuated or verified.
+
+MC-02 records no complete inbound source licence or ownership chain and unresolved third-party and marine-data rights. No rights, publication, deployment, price or trademark gate has been cleared here. MC-11 retains external hardware and conformity evidence gaps.
+
+Still required: machine-readable full application/device/data schemas; integrated validators and feature negotiation; authenticated capability and authorization boundaries; complete provenance and fault handling; non-actuating safety-state model and fault injection; watchdog and emergency-stop physical evidence requirements and safety case; source ownership and licensing decisions; reproducible complete SBOM and notice gate; adversarial validation; regression suite; independent audit and remediation; final Spanish executive report and MC-33 handoff. None of those is claimed complete by the observation prototype.
+
+## Independent preliminary review
+
+- MC32-AUD-01 (MAJOR, CLOSED for the reproduced case): non-finite clock and age values allowed stale data. Added fail-closed context validation and NaN tests; independently rechecked.
+- MC32-AUD-02 (MAJOR, OPEN): the pure validator does not atomically record accepted events, so repeated calls with unchanged state accept a replay. A real consumer must provide atomic state handling and tests.
+- MC32-AUD-03 (MAJOR, OPEN): source and device allowlists do not establish an authenticated association. Establish that association at the trusted ingestion boundary and test it.
+
+The independent reviewer assessed the prototype as FAIL for ingestion use; this is not final milestone acceptance. `node --test scripts/mc32-observation.test.mjs` passed one test containing controlled negative cases, but does not close the open findings.
