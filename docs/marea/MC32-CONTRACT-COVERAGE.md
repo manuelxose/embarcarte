@@ -7,7 +7,7 @@ test resolves the actual Open Marine package and passes its validator into the
 Embarcarte in-process client. No package is copied. This test arrangement is
 not a published, pinned production dependency or a transport trust channel.
 The implementation revision tested here is Open Marine
-`f98e62c0dea07e038cb6e4ec9bc249205850e10c`.
+`2b36f5174fcc90893a525d9124f96f0e5a5d982e`.
 
 | Family                              | Producer → consumer; validator and evidence                                                                                                                                                                                     | Status                                                                                          |
 | ----------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------- |
@@ -18,14 +18,14 @@ The implementation revision tested here is Open Marine
 | Configuration                       | Signed request → simulator grant, bounds and simulated-stop checks → simulated world; v1 structured result → client.                                                                                                            | PARTIAL: isolated only.                                                                         |
 | Session/authorization               | Synthetic principal, expiry and revocation → signed simulator request; ingestion sessions are credential/device/source bound.                                                                                                   | PARTIAL: no production identity or interoperable production session.                            |
 | Simulation commands                 | Signed request → simulator grant, instance, time and nonce checks → simulated stop/reset; structured result → client.                                                                                                           | PARTIAL: no production command transport.                                                       |
-| Safety events/recovery              | Simulator stop state → v1 observation response → client; simulator rejects configuration while stopped. Reset requires its own grant.                                                                                           | PARTIAL: no separate event stream or physical safety evidence.                                  |
+| Safety events/recovery              | Authenticated simulator stop/reset → version 1 simulated-safety-event → application validates identity, action, nonce and simulated state; configuration is rejected while stopped.                                             | PARTIAL: the in-process stream is not production transport or physical safety evidence.         |
 | Command dispatch/physical actuation | Simulator dispatch rejects unsupported actions; command HTTP API rejects writes.                                                                                                                                                | PARTIAL: no production dispatch contract.                                                       |
 | Errors                              | Simulator rejection → v1 structured error → client exact-field and error-code validation.                                                                                                                                       | PARTIAL: isolated response contract only; no authenticated transport.                           |
 | Version compatibility               | Response v1 is checked on every client request; a successful authenticated observation is required before mutating client requests. Existing telemetry negotiation checks version 1.0.                                          | PARTIAL: no release-pinned shared package or complete version negotiation for all families.     |
 
-Run the two cross-repository tests from Open Marine after building
+Run the three cross-repository tests from Open Marine after building
 `@omi/marine-data-contract`, with `MC32_EMBARCARTE_PATH` pointing at this
-worktree: `npx tsx --test scripts/mc32-cross-repo.test.ts scripts/mc32-simulation-contract.test.ts`.
+worktree: `npx tsx --test scripts/mc32-cross-repo.test.ts scripts/mc32-simulation-contract.test.ts scripts/mc32-safety-event.test.ts`.
 The simulator contract test exercises real signed requests, configuration,
 stop, recovery, capability reporting, invalid signatures, replay, incompatible
 responses, identity substitution and physical-actuation refusal. Fixtures and
@@ -41,8 +41,8 @@ credentials are synthetic. The existing observation test remains intact.
 | D4 Durable replay                     | PARTIAL        | SQLite test ingestion exercises durable replay, races and restart; deployed persistence is unverified. Simulator nonces are instance-epoch scoped. |
 | D5 Operational software integration   | PARTIAL        | Simulated consumers execute; no production transport or operational ingestion.                                                                     |
 | D6 Authenticated command interface    | PARTIAL        | HMAC, grants, expiry and replay checks in non-actuating simulator; production interface absent.                                                    |
-| D7 Software safety simulation         | PARTIAL        | Stop state and configuration inhibition exercised; separate safety-event contract and complete fault coverage remain.                              |
-| D8 Physical safety                    | BLOCKED        | No independent hardware watchdog, physical E-stop, manual override or isolation evidence. HIL not run.                                             |
+| D7 Software safety simulation         | PARTIAL        | Stop state, versioned events, recovery and configuration inhibition exercised; complete fault coverage remains.                                    |
+| D8 Physical safety                    | NOT_RUN        | Deferred to a future physical implementation and review; watchdog, physical E-stop, manual override, isolation and HIL have not been verified.     |
 | D9 Ownership/licensing                | BLOCKED        | Source, third-party, firmware and redistribution rights not cleared.                                                                               |
 | D10 SBOM/notices                      | BLOCKED        | npm inventories and fixture gates exist; notices, legal clearance and full non-npm inventory remain incomplete.                                    |
 | D11 Vulnerability triage              | PARTIAL        | Preserve previous triage; no new dependency introduced by this change. Current complete reassessment remains outstanding.                          |
@@ -51,12 +51,13 @@ credentials are synthetic. The existing observation test remains intact.
 | D14 Independent review                | WAIVED_BY_USER | Waiver is not an independent approval; physical-safety and legal authorities are not waived.                                                       |
 
 `MC32_INTERNAL_IMPLEMENTATION = PARTIAL`; `MC32_VERDICT = PARTIAL`;
-`INDEPENDENT_REVIEW = WAIVED_BY_USER`; `PILOT_SAFETY_GATE = BLOCKED`;
+`INDEPENDENT_REVIEW = WAIVED_BY_USER`; `PILOT_SAFETY_GATE = NOT_RUN` (deferred;
+physical operation is not authorized by this status);
 `MC33_READY = false`.
 
 ## Verification for this increment
 
-- Cross-repository observation and simulation response suites: 2 tests passed.
+- Cross-repository observation, simulation response and safety-event suites: 3 tests passed. The event suite exercises unauthorized reset, replay, corrupt identity/version/state/nonce, and loss of a response after simulator execution.
 - Embarcarte MC-32 observation, negotiation, ingestion, safety simulation and supply-chain fixture suites: 33 tests passed.
 - Open Marine autopilot: 64 passed, 2 HIL skipped; workspace test and lint commands exited 0, with 347 UI warnings and 2 additional UI tests skipped.
 - Both workspace builds passed; Embarcarte typecheck, i18n, commerce, SEO, backup, formatting and 15 browser tests passed. The performance measurement command exited 0; it is not a threshold gate.

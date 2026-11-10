@@ -1,5 +1,9 @@
 # MC-32 acceptance ledger (open)
 
+Current scheduling decision: physical implementation, HIL and independent physical
+safety review are deferred and recorded as `NOT_RUN`. Historical `BLOCKED`
+entries below record the earlier assessment; they do not authorize operation.
+
 The owner waived independent review and accepted an isolated test-software scope.
 Production identity, physical tests and redistribution approvals are outside that
 scope and do not prevent testing. They are not thereby verified or granted.
