@@ -32,6 +32,8 @@ for this technical assessment. Separate historical checks and their outputs
 are retained as evidence and are not counted as technical test failures.
 The family table records broader limitations as well as test evidence; its
 production limitations are not prerequisites for the isolated test assessment.
+Exact isolated producer, consumer and test names are listed in
+`MC32-ISOLATED-CONTRACT-MATRIX.md`.
 
 | Family                              | Producer → consumer; validator and evidence                                                                                                                                                                                               | Status                                                                                          |
 | ----------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------- |
