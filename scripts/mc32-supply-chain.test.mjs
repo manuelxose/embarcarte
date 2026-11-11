@@ -66,6 +66,18 @@ test('dependency changes, binaries, and false clearance fail', () => {
   for (const file of ['native/addon.node', 'firmware/update.dfu', 'package/image.tar']) {
     assert.ok(check({ ...baseline, files: [file] }).includes(`UNREVIEWED_BINARY:${file}`));
   }
+  for (const file of [
+    'firmware/main.c',
+    'marine-autopilot-engine/pico2/main.py',
+    'scripts/pico2/hil-start.ps1',
+  ]) {
+    assert.ok(check({ ...baseline, files: [file] }).includes(`UNREVIEWED_FIRMWARE_SOURCE:${file}`));
+  }
+  assert.ok(
+    !check({ ...baseline, files: ['docs/pico2/README.md'] }).some((x) =>
+      x.startsWith('UNREVIEWED_FIRMWARE_SOURCE:'),
+    ),
+  );
 });
 test('persisted SBOM matches the real lockfile and a removed component fails', () => {
   const actualLockText = readFileSync('package-lock.json', 'utf8');

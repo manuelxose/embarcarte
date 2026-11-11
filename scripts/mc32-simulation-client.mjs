@@ -3,6 +3,7 @@ export function createSimulationClient({
   deviceId,
   epoch,
   allowedCapabilities,
+  responseVersion,
   execute,
   validateResponse,
   executeSafety,
@@ -12,6 +13,8 @@ export function createSimulationClient({
     !deviceId ||
     !epoch ||
     !Array.isArray(allowedCapabilities) ||
+    !Number.isSafeInteger(responseVersion) ||
+    responseVersion <= 0 ||
     typeof execute !== 'function' ||
     typeof validateResponse !== 'function' ||
     ((executeSafety !== undefined || validateSafetyEvent !== undefined) &&
@@ -23,7 +26,7 @@ export function createSimulationClient({
   let simulatedStop = null;
   function invoke(fn, principal, payload, signature, action) {
     try {
-      return fn(principal, payload, signature, action);
+      return fn(principal, payload, signature, action, responseVersion);
     } catch (error) {
       negotiatedPrincipal = null;
       simulatedStop = null;

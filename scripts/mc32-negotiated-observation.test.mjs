@@ -4,6 +4,8 @@ import { mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { createTestIngestion } from './mc32-test-ingestion.mjs';
+import { fixtureObservationContract } from './mc32-observation-fixture.mjs';
+import { fixtureIdentityKeys, issueFixtureCredential } from './mc32-identity-fixture.mjs';
 import { negotiateObservation } from './mc32-negotiated-observation.mjs';
 
 const app = { version: '1.0', capabilities: ['heading'] };
@@ -50,9 +52,11 @@ test('negotiated consumer still enforces credential, identity, format, freshness
     join(dir, 'events.sqlite'),
     [{ principal: 'p', deviceId: 'd1', sourceId: 's1', kind: 'heading', capability: 'observe' }],
     () => now,
+    fixtureObservationContract,
+    fixtureIdentityKeys,
   );
   try {
-    const token = service.issue('p', now + 10000);
+    const token = issueFixtureCredential(service, 'p', now + 10000);
     const admit = (credential, sample, manifest = device) => {
       const result = service.negotiate(credential, app, manifest);
       return result.error ?? service.admit(credential, sample, result.session);
@@ -61,14 +65,14 @@ test('negotiated consumer still enforces credential, identity, format, freshness
     assert.equal(service.admit(token, observation), 'INVALID_SESSION');
     assert.equal(service.admit(token, observation, { session }), 'INVALID_SESSION');
     assert.equal(
-      service.admit(service.issue('p', now + 10000), observation, session),
+      service.admit(issueFixtureCredential(service, 'p', now + 10000), observation, session),
       'INVALID_SESSION',
     );
     assert.equal(
       service.negotiate(token, { ...app, version: '2.0' }, device).error,
       'INCOMPATIBLE_VERSION',
     );
-    const revoked = service.issue('p', now + 10000);
+    const revoked = issueFixtureCredential(service, 'p', now + 10000);
     const revokedSession = service.negotiate(revoked, app, device).session;
     service.revoke(revoked);
     assert.equal(service.admit(revoked, observation, revokedSession), 'REVOKED');

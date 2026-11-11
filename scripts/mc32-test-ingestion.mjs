@@ -1,16 +1,66 @@
 // Isolated test integration only: no production issuer, transport or hardware consumer.
-import { randomBytes } from 'node:crypto';
+import { createHmac, randomBytes, timingSafeEqual } from 'node:crypto';
 import { createReplayStore } from './mc32-replay-store.mjs';
 import { validateObservationShapeForTest } from './mc32-observation.mjs';
 import { negotiateObservation } from './mc32-negotiated-observation.mjs';
 
-export function createTestIngestion(path, grants, now = Date.now) {
+// An explicit contract is required; standalone tests supply a local fixture contract.
+export function createTestIngestion(path, grants, now = Date.now, contract, identityKeys) {
+  if (
+    !contract ||
+    typeof contract.validateMc32Observation !== 'function' ||
+    typeof contract.negotiateMc32Observation !== 'function'
+  )
+    throw new TypeError('Invalid observation contract');
+  if (
+    !(identityKeys instanceof Map) ||
+    identityKeys.size === 0 ||
+    [...identityKeys].some(
+      ([principal, key]) =>
+        typeof principal !== 'string' ||
+        !principal ||
+        principal.includes('\0') ||
+        !Buffer.isBuffer(key) ||
+        key.length < 32,
+    ) ||
+    new Set([...identityKeys.values()].map((key) => key.toString('hex'))).size !== identityKeys.size
+  )
+    throw new TypeError('Invalid synthetic identity keys');
+  const keys = new Map([...identityKeys].map(([principal, key]) => [principal, Buffer.from(key)]));
+  function checkContract(fn, ...args) {
+    try {
+      const result = contract[fn](...args);
+      return result === null
+        ? null
+        : typeof result === 'string' && result
+          ? result
+          : 'CONTRACT_ERROR';
+    } catch {
+      return 'CONTRACT_ERROR';
+    }
+  }
   const credentials = new Map();
   const sessions = new Map();
+  const challenges = new Map();
   let lastNow = 0;
-  function credentialError(token, time) {
-    if (!Number.isSafeInteger(time) || time < lastNow) return 'INVALID_CLOCK';
+  function checkClock(time) {
+    if (!Number.isSafeInteger(time) || time < lastNow) return false;
     lastNow = time;
+    return true;
+  }
+  function pruneCredentials(time) {
+    const removed = new Set();
+    for (const [token, credential] of credentials) {
+      if (credential.revoked || credential.expiresAt <= time) {
+        credentials.delete(token);
+        removed.add(token);
+      }
+    }
+    for (const [sessionId, session] of sessions)
+      if (removed.has(session.token)) sessions.delete(sessionId);
+  }
+  function credentialError(token, time) {
+    if (!checkClock(time)) return 'INVALID_CLOCK';
     const credential = typeof token === 'string' ? credentials.get(token) : undefined;
     if (!credential) return 'INVALID_CREDENTIAL';
     if (credential.revoked) return 'REVOKED';
@@ -19,8 +69,81 @@ export function createTestIngestion(path, grants, now = Date.now) {
     return null;
   }
   const store = createReplayStore(path);
+  function read(token, sessionId, kind) {
+    const error = credentialError(token, now());
+    if (error) return { error };
+    const session = typeof sessionId === 'string' ? sessions.get(sessionId) : undefined;
+    if (!session || session.token !== token) return { error: 'INVALID_SESSION' };
+    if (!session.allowed.includes(kind)) return { error: 'UNSUPPORTED_CAPABILITY' };
+    const principal = credentials.get(token).principal;
+    if (
+      !grants.some(
+        (g) =>
+          g.principal === principal &&
+          g.deviceId === session.deviceId &&
+          g.sourceId === session.sourceId &&
+          g.kind === kind &&
+          g.capability === 'observe',
+      )
+    )
+      return { error: 'UNAUTHORIZED' };
+    return {
+      [kind]:
+        kind === 'heading'
+          ? store.readHeading(session.deviceId, session.sourceId)
+          : store.readSpeed(session.deviceId, session.sourceId),
+    };
+  }
   return {
-    issue(principal, expiresAt) {
+    challenge(principal) {
+      const time = now();
+      if (
+        !checkClock(time) ||
+        !Number.isSafeInteger(time + 30000) ||
+        !keys.has(principal) ||
+        !grants.some((grant) => grant.principal === principal)
+      )
+        return null;
+      for (const [challenge, entry] of challenges)
+        if (entry.expiresAt <= time) challenges.delete(challenge);
+      if (
+        challenges.size >= 1024 ||
+        [...challenges.values()].filter((entry) => entry.principal === principal).length >= 64
+      )
+        return null;
+      const challenge = randomBytes(32).toString('hex');
+      challenges.set(challenge, { principal, expiresAt: time + 30000 });
+      return challenge;
+    },
+    issue(principal, expiresAt, challenge, signature) {
+      const time = now();
+      const entry = typeof challenge === 'string' ? challenges.get(challenge) : undefined;
+      const key = keys.get(principal);
+      if (
+        !checkClock(time) ||
+        !entry ||
+        entry.principal !== principal ||
+        entry.expiresAt <= time ||
+        !key ||
+        !Number.isSafeInteger(expiresAt) ||
+        expiresAt <= time ||
+        expiresAt - time > 60000 ||
+        !Buffer.isBuffer(signature)
+      )
+        return null;
+      const expected = createHmac('sha256', key)
+        .update('mc32-issue-v1\0')
+        .update(principal)
+        .update('\0')
+        .update(challenge)
+        .update('\0')
+        .update(String(expiresAt))
+        .digest();
+      if (signature.length !== expected.length || !timingSafeEqual(signature, expected))
+        return null;
+      pruneCredentials(time);
+      if (credentials.size >= 1024) return null;
+      challenges.delete(challenge);
       const token = randomBytes(32).toString('hex');
       credentials.set(token, { principal, expiresAt, revoked: false });
       return token;
@@ -29,34 +152,29 @@ export function createTestIngestion(path, grants, now = Date.now) {
       const c = credentials.get(token);
       if (c) c.revoked = true;
     },
+    revokeIdentity(principal) {
+      keys.delete(principal);
+      for (const credential of credentials.values())
+        if (credential.principal === principal) credential.revoked = true;
+      for (const [challenge, entry] of challenges)
+        if (entry.principal === principal) challenges.delete(challenge);
+    },
     close() {
       store.close();
     },
     readHeading(token, sessionId) {
-      const error = credentialError(token, now());
-      if (error) return { error };
-      const session = typeof sessionId === 'string' ? sessions.get(sessionId) : undefined;
-      if (!session || session.token !== token) return { error: 'INVALID_SESSION' };
-      if (!session.allowed.includes('heading')) return { error: 'UNSUPPORTED_CAPABILITY' };
-      const principal = credentials.get(token).principal;
-      if (
-        !grants.some(
-          (g) =>
-            g.principal === principal &&
-            g.deviceId === session.deviceId &&
-            g.sourceId === session.sourceId &&
-            g.kind === 'heading' &&
-            g.capability === 'observe',
-        )
-      )
-        return { error: 'UNAUTHORIZED' };
-      return { heading: store.readHeading(session.deviceId, session.sourceId) };
+      return read(token, sessionId, 'heading');
+    },
+    readSpeed(token, sessionId) {
+      return read(token, sessionId, 'speed');
     },
     negotiate(token, application, device) {
       const authError = credentialError(token, now());
       if (authError) return { error: authError };
       const error = negotiateObservation(application, device);
       if (error) return { error };
+      const contractError = checkContract('negotiateMc32Observation', application, device);
+      if (contractError) return { error: contractError };
       const principal = credentials.get(token).principal;
       const allowed = application.capabilities.filter(
         (kind) =>
@@ -71,6 +189,8 @@ export function createTestIngestion(path, grants, now = Date.now) {
           ),
       );
       if (!allowed.length) return { error: 'UNAUTHORIZED' };
+      pruneCredentials(lastNow);
+      if (sessions.size >= 4096) return { error: 'SESSION_LIMIT' };
       const session = randomBytes(32).toString('hex');
       sessions.set(session, {
         token,
@@ -110,6 +230,8 @@ export function createTestIngestion(path, grants, now = Date.now) {
         lastBySource: new Map(),
       });
       if (error) return error;
+      const contractError = checkContract('validateMc32Observation', sample);
+      if (contractError) return contractError;
       return store.admit(sample);
     },
   };

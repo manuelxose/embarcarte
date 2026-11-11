@@ -8,6 +8,8 @@ export const INVENTORY_LOCK_SHA256 =
   'a6aa3d0d46bd7a8650ef64f41d6391975f45ca2568215cf34a828eeec3b40219';
 const binaryPattern =
   /\.(?:exe|dll|so|dylib|bin|hex|elf|wasm|apk|uf2|node|a|lib|o|obj|zip|tar|gz|xz|7z|img|iso|dfu|deb|rpm)$/i;
+const firmwareSourcePattern =
+  /(?:^|\/)(?:firmware|pico2)\/.*\.(?:py|c|h|cpp|hpp|rs|ino|sh|ps1|mk|toml|json)$/i;
 
 export function inventory(lock) {
   if (lock.lockfileVersion !== 3 || !lock.packages || !lock.packages['']) {
@@ -75,6 +77,8 @@ export function check({
   }
   for (const file of files.filter((file) => binaryPattern.test(file)))
     failures.push(`UNREVIEWED_BINARY:${file}`);
+  for (const file of files.filter((file) => firmwareSourcePattern.test(file)))
+    failures.push(`UNREVIEWED_FIRMWARE_SOURCE:${file}`);
   for (const file of files.filter((file) =>
     /(?:^|\/)(?:vendor|third[-_]party|external)\//i.test(file),
   ))

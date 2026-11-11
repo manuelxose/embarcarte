@@ -1,4 +1,6 @@
 import { createTestIngestion } from './mc32-test-ingestion.mjs';
+import { fixtureObservationContract } from './mc32-observation-fixture.mjs';
+import { fixtureIdentityKeys, issueFixtureCredential } from './mc32-identity-fixture.mjs';
 
 const sample = {
   version: '1.0',
@@ -15,8 +17,10 @@ const service = createTestIngestion(
   process.argv[2],
   [{ principal: 'p1', deviceId: 'd1', sourceId: 's1', kind: 'heading', capability: 'observe' }],
   () => now,
+  fixtureObservationContract,
+  fixtureIdentityKeys,
 );
-const token = service.issue('p1', now + 10000);
+const token = issueFixtureCredential(service, 'p1', now + 10000);
 const { session } = service.negotiate(
   token,
   { version: '1.0', capabilities: ['heading'] },

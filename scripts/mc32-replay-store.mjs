@@ -1,6 +1,7 @@
 // Test integration storage only; production identity and persistence remain unverified.
 import { createHash } from 'node:crypto';
 import { DatabaseSync } from 'node:sqlite';
+import { validateStoredObservation } from './mc32-observation.mjs';
 
 export function createReplayStore(path) {
   const db = new DatabaseSync(path);
@@ -22,6 +23,18 @@ export function createReplayStore(path) {
         db
           .prepare(
             'SELECT degrees, observed_at AS observedAt FROM heading_state WHERE device=? AND source=?',
+          )
+          .get(device, source) ?? null
+      );
+    },
+    readSpeed(device, source) {
+      return (
+        db
+          .prepare(
+            `SELECT json_extract(observation, '$.value') AS metersPerSecond,
+                    json_extract(observation, '$.observedAt') AS observedAt
+             FROM processed_observations WHERE device=? AND source=? AND kind='speed'
+             ORDER BY json_extract(observation, '$.observedAt') DESC LIMIT 1`,
           )
           .get(device, source) ?? null
       );
@@ -48,6 +61,8 @@ export function createReplayStore(path) {
       }
     },
     admit(sample) {
+      const validation = validateStoredObservation(sample);
+      if (validation) return validation;
       const observed = Date.parse(sample?.observedAt);
       if (!Number.isFinite(observed) || new Date(observed).toISOString() !== sample?.observedAt)
         return 'INVALID_TIMESTAMP';

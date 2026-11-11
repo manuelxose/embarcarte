@@ -6,11 +6,20 @@ import { join } from 'node:path';
 import { spawn } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import { DatabaseSync } from 'node:sqlite';
-import { createTestIngestion } from './mc32-test-ingestion.mjs';
+import { createTestIngestion as createIngestion } from './mc32-test-ingestion.mjs';
+import { fixtureObservationContract } from './mc32-observation-fixture.mjs';
+import { fixtureIdentityKeys, issueFixtureCredential } from './mc32-identity-fixture.mjs';
 import { createReplayStore } from './mc32-replay-store.mjs';
 import { validateObservation, validateObservationShapeForTest } from './mc32-observation.mjs';
 
 const now = Date.parse('2026-01-01T00:00:01.000Z');
+const createTestIngestion = (path, grants, clock, contract = fixtureObservationContract) => {
+  const service = createIngestion(path, grants, clock, contract, fixtureIdentityKeys);
+  return {
+    ...service,
+    issue: (principal, expiresAt) => issueFixtureCredential(service, principal, expiresAt),
+  };
+};
 const sample = {
   version: '1.0',
   id: 'e1',
@@ -35,6 +44,115 @@ const admit = (service, token, observation) => {
   const result = service.negotiate(token, application, device);
   return result.error ?? service.admit(token, observation, result.session);
 };
+
+test('speed consumer enforces grants, sessions, units and durable replay', () => {
+  const dir = mkdtempSync(join(tmpdir(), 'mc32-speed-'));
+  const path = join(dir, 'events.sqlite');
+  const speedGrant = [
+    { principal: 'p1', deviceId: 'd1', sourceId: 's1', kind: 'speed', capability: 'observe' },
+  ];
+  const speed = { ...sample, kind: 'speed', unit: 'm/s', value: 3.25 };
+  const app = { version: '1.0', capabilities: ['speed'] };
+  const device = { deviceId: 'd1', sourceId: 's1', versions: ['1.0'], capabilities: ['speed'] };
+  let service = createTestIngestion(path, speedGrant, () => now);
+  try {
+    let token = service.issue('p1', now + 10000);
+    let { session } = service.negotiate(token, app, device);
+    const other = service.issue('p1', now + 10000);
+    assert.equal(service.readSpeed(token, session).speed, null);
+    assert.deepEqual(service.readSpeed(other, session), { error: 'INVALID_SESSION' });
+    assert.deepEqual(service.readHeading(token, session), { error: 'UNSUPPORTED_CAPABILITY' });
+    assert.equal(service.admit(token, { ...speed, unit: 'knots' }, session), 'UNSUPPORTED_UNIT');
+    assert.equal(service.admit(token, speed, session), 'ADMITTED');
+    assert.equal(service.readSpeed(token, session).speed.metersPerSecond, 3.25);
+    assert.equal(service.admit(token, { ...speed, value: 5 }, session), 'CONFLICT');
+    assert.equal(service.readSpeed(token, session).speed.metersPerSecond, 3.25);
+    assert.equal(service.admit(token, speed, session), 'DUPLICATE');
+    service.close();
+    service = createTestIngestion(path, speedGrant, () => now);
+    token = service.issue('p1', now + 10000);
+    ({ session } = service.negotiate(token, app, device));
+    assert.equal(service.admit(token, speed, session), 'DUPLICATE');
+    assert.equal(service.readSpeed(token, session).speed.metersPerSecond, 3.25);
+    speedGrant[0].capability = 'other';
+    assert.deepEqual(service.readSpeed(token, session), { error: 'UNAUTHORIZED' });
+    speedGrant[0].capability = 'observe';
+    assert.equal(service.readSpeed(token, session).speed.metersPerSecond, 3.25);
+    service.revoke(token);
+    assert.deepEqual(service.readSpeed(token, session), { error: 'REVOKED' });
+  } finally {
+    service.close();
+    rmSync(dir, { recursive: true, force: true });
+  }
+});
+
+test('shared observation contract is enforced at admission and negotiation boundaries', () => {
+  const dir = mkdtempSync(join(tmpdir(), 'mc32-contract-boundary-'));
+  let negotiation = null;
+  let validation = null;
+  const contract = {
+    negotiateMc32Observation: () => negotiation,
+    validateMc32Observation: () => validation,
+  };
+  assert.throws(
+    () => createIngestion(join(dir, 'unused.sqlite'), grants, () => now),
+    /Invalid observation contract/,
+  );
+  const service = createTestIngestion(join(dir, 'events.sqlite'), grants, () => now, contract);
+  try {
+    const token = service.issue('p1', now + 10000);
+    const app = { version: '1.0', capabilities: ['heading'] };
+    const device = { deviceId: 'd1', sourceId: 's1', versions: ['1.0'], capabilities: ['heading'] };
+    negotiation = 'INCOMPATIBLE_VERSION';
+    assert.deepEqual(service.negotiate(token, app, device), { error: 'INCOMPATIBLE_VERSION' });
+    negotiation = null;
+    const { session } = service.negotiate(token, app, device);
+    validation = 'INVALID_CONTRACT';
+    assert.equal(service.admit(token, sample, session), 'INVALID_CONTRACT');
+    assert.equal(service.readHeading(token, session).heading, null);
+    validation = null;
+    assert.equal(service.admit(token, sample, session), 'ADMITTED');
+    validation = Promise.resolve(null);
+    assert.equal(service.admit(token, { ...sample, id: 'e2' }, session), 'CONTRACT_ERROR');
+    validation = null;
+    assert.equal(
+      service.admit(
+        token,
+        { ...sample, id: 'e2', observedAt: '2026-01-01T00:00:01.000Z' },
+        session,
+      ),
+      'ADMITTED',
+    );
+  } finally {
+    service.close();
+    rmSync(dir, { recursive: true, force: true });
+  }
+});
+
+test('direct replay store rejects corrupt observation mutations before recording', () => {
+  for (const [mutation, expected] of [
+    [{ version: '2.0' }, 'UNSUPPORTED_VERSION'],
+    [{ unit: 'degrees' }, 'UNSUPPORTED_UNIT'],
+    [{ value: NaN }, 'INVALID_VALUE'],
+    [{ sourceId: '' }, 'UNKNOWN_SOURCE'],
+    [{ id: 'x'.repeat(129) }, 'INVALID_ID'],
+    [{ deviceId: 'x'.repeat(129) }, 'UNKNOWN_DEVICE'],
+    [{ observedAt: 'invalid' }, 'INVALID_TIMESTAMP'],
+    [{ extra: 1 }, 'UNKNOWN_FIELD'],
+  ]) {
+    const store = createReplayStore(':memory:');
+    try {
+      const next = { ...sample, id: 'e2', value: 2, observedAt: '2026-01-01T00:00:01.000Z' };
+      assert.equal(store.admit(sample), 'ADMITTED');
+      assert.equal(store.admit({ ...next, ...mutation }), expected);
+      assert.equal(store.readHeading('d1', 's1').degrees, 180 / Math.PI);
+      assert.equal(store.admit(next), 'ADMITTED');
+      assert.equal(store.readHeading('d1', 's1').degrees, 360 / Math.PI);
+    } finally {
+      store.close();
+    }
+  }
+});
 
 test('cleanup retains durable replay and ordering evidence across restart', () => {
   const dir = mkdtempSync(join(tmpdir(), 'mc32-retention-'));
@@ -86,7 +204,7 @@ test('admission uses the same validated instant for credential and freshness', (
   let calls = 0;
   const service = createTestIngestion(join(dir, 'events.sqlite'), grants, () => {
     calls++;
-    return calls < 3 ? now : now - 60000;
+    return calls < 5 ? now : now - 60000;
   });
   try {
     const token = service.issue('p1', now + 1000);
@@ -94,7 +212,7 @@ test('admission uses the same validated instant for credential and freshness', (
     const device = { deviceId: 'd1', sourceId: 's1', versions: ['1.0'], capabilities: ['heading'] };
     const { session } = service.negotiate(token, application, device);
     assert.equal(service.admit(token, sample, session), 'ADMITTED');
-    assert.equal(calls, 2);
+    assert.equal(calls, 4);
     assert.equal(service.admit(token, sample, session), 'INVALID_CLOCK');
   } finally {
     service.close();
@@ -138,7 +256,7 @@ test('test-only authenticated admission and durable replay', () => {
     assert.equal(validateObservation(sample, { authenticated: true }), 'INGESTION_DISABLED');
     assert.equal(admit(service, { authenticated: true }, sample), 'INVALID_CREDENTIAL');
     assert.equal(admit(service, 'invalid', sample), 'INVALID_CREDENTIAL');
-    assert.equal(admit(service, service.issue('p1', now), sample), 'EXPIRED_CREDENTIAL');
+    assert.equal(service.issue('p1', now), null);
     const revoked = service.issue('p1', now + 10000);
     service.revoke(revoked);
     assert.equal(admit(service, revoked, sample), 'REVOKED');
