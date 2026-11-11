@@ -43,6 +43,7 @@ export function createTestIngestion(path, grants, now = Date.now, contract, iden
   const sessions = new Map();
   const challenges = new Map();
   let lastNow = 0;
+  let closed = false;
   function checkClock(time) {
     if (!Number.isSafeInteger(time) || time < lastNow) return false;
     lastNow = time;
@@ -60,6 +61,7 @@ export function createTestIngestion(path, grants, now = Date.now, contract, iden
       if (removed.has(session.token)) sessions.delete(sessionId);
   }
   function credentialError(token, time) {
+    if (closed) return 'STORAGE_FAILURE';
     if (!checkClock(time)) return 'INVALID_CLOCK';
     const credential = typeof token === 'string' ? credentials.get(token) : undefined;
     if (!credential) return 'INVALID_CREDENTIAL';
@@ -87,15 +89,20 @@ export function createTestIngestion(path, grants, now = Date.now, contract, iden
       )
     )
       return { error: 'UNAUTHORIZED' };
-    return {
-      [kind]:
-        kind === 'heading'
-          ? store.readHeading(session.deviceId, session.sourceId)
-          : store.readSpeed(session.deviceId, session.sourceId),
-    };
+    try {
+      return {
+        [kind]:
+          kind === 'heading'
+            ? store.readHeading(session.deviceId, session.sourceId)
+            : store.readSpeed(session.deviceId, session.sourceId),
+      };
+    } catch {
+      return { error: 'STORAGE_FAILURE' };
+    }
   }
   return {
     challenge(principal) {
+      if (closed) return null;
       const time = now();
       if (
         !checkClock(time) ||
@@ -116,6 +123,7 @@ export function createTestIngestion(path, grants, now = Date.now, contract, iden
       return challenge;
     },
     issue(principal, expiresAt, challenge, signature) {
+      if (closed) return null;
       const time = now();
       const entry = typeof challenge === 'string' ? challenges.get(challenge) : undefined;
       const key = keys.get(principal);
@@ -160,7 +168,10 @@ export function createTestIngestion(path, grants, now = Date.now, contract, iden
         if (entry.principal === principal) challenges.delete(challenge);
     },
     close() {
-      store.close();
+      if (!closed) {
+        closed = true;
+        store.close();
+      }
     },
     readHeading(token, sessionId) {
       return read(token, sessionId, 'heading');

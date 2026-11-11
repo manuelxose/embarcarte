@@ -45,6 +45,79 @@ const admit = (service, token, observation) => {
   return result.error ?? service.admit(token, observation, result.session);
 };
 
+test('consumer returns a consistent storage error without exposing database details', () => {
+  const allGrants = [...grants, { ...grants[0], kind: 'speed' }];
+  const service = createTestIngestion(':memory:', allGrants, () => now);
+  const token = service.issue('p1', now + 10000);
+  const device = {
+    deviceId: 'd1',
+    sourceId: 's1',
+    versions: ['1.0'],
+    capabilities: ['heading', 'speed'],
+  };
+  const { session } = service.negotiate(
+    token,
+    { version: '1.0', capabilities: ['heading', 'speed'] },
+    device,
+  );
+  assert.equal(service.admit(token, sample, session), 'ADMITTED');
+  assert.equal(service.readHeading(token, session).heading.degrees, 180 / Math.PI);
+  service.close();
+  assert.deepEqual(service.readHeading(token, session), { error: 'STORAGE_FAILURE' });
+  assert.deepEqual(service.readSpeed(token, session), { error: 'STORAGE_FAILURE' });
+  assert.equal(service.admit(token, { ...sample, id: 'next' }, session), 'STORAGE_FAILURE');
+  assert.deepEqual(
+    service.negotiate(token, { version: '1.0', capabilities: ['heading'] }, device),
+    { error: 'STORAGE_FAILURE' },
+  );
+  assert.equal(service.challenge('p1'), null);
+  assert.equal(service.issue('p1', now + 10000), null);
+  assert.doesNotThrow(() => service.close());
+});
+
+test('storage faults do not leak details or commit partial observations', () => {
+  const dir = mkdtempSync(join(tmpdir(), 'mc32-storage-fault-'));
+  const path = join(dir, 'events.sqlite');
+  const allGrants = [...grants, { ...grants[0], kind: 'speed' }];
+  const service = createTestIngestion(path, allGrants, () => now);
+  try {
+    const token = service.issue('p1', now + 10000);
+    const device = {
+      deviceId: 'd1',
+      sourceId: 's1',
+      versions: ['1.0'],
+      capabilities: ['heading', 'speed'],
+    };
+    const { session } = service.negotiate(
+      token,
+      { version: '1.0', capabilities: ['heading', 'speed'] },
+      device,
+    );
+    assert.equal(service.admit(token, sample, session), 'ADMITTED');
+    const db = new DatabaseSync(path);
+    try {
+      db.exec('DROP TABLE heading_state; DROP TABLE processed_observations');
+      assert.deepEqual(service.readHeading(token, session), { error: 'STORAGE_FAILURE' });
+      assert.deepEqual(service.readSpeed(token, session), { error: 'STORAGE_FAILURE' });
+      assert.equal(service.admit(token, { ...sample, id: 'next' }, session), 'STORAGE_FAILURE');
+      assert.equal(db.prepare('SELECT COUNT(*) AS total FROM observations').get().total, 1);
+      db.exec(`CREATE TABLE IF NOT EXISTS processed_observations (
+        device TEXT NOT NULL, source TEXT NOT NULL, kind TEXT NOT NULL, id TEXT NOT NULL,
+        observation TEXT NOT NULL, PRIMARY KEY (device, source, kind, id));
+        CREATE TABLE IF NOT EXISTS heading_state (
+        device TEXT NOT NULL, source TEXT NOT NULL, degrees REAL NOT NULL,
+        observed_at TEXT NOT NULL, PRIMARY KEY (device, source));`);
+      assert.equal(service.admit(token, { ...sample, id: 'next' }, session), 'ADMITTED');
+      assert.equal(service.readHeading(token, session).heading.degrees, 180 / Math.PI);
+    } finally {
+      db.close();
+    }
+  } finally {
+    service.close();
+    rmSync(dir, { recursive: true, force: true });
+  }
+});
+
 test('speed consumer enforces grants, sessions, units and durable replay', () => {
   const dir = mkdtempSync(join(tmpdir(), 'mc32-speed-'));
   const path = join(dir, 'events.sqlite');

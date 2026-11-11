@@ -8,16 +8,30 @@ Embarcarte in-process client. No package is copied. This test arrangement is
 not a published production dependency or a transport trust channel. A reviewed
 local fingerprint and a fresh-build comparison detect contract or lockfile drift;
 see `MC32-CONTRACT-PIN.md`.
-The tested Open Marine revision is `6ac121a0828678fc91593f2209a348864dc3372c`.
+The tested Open Marine revision is `f824f162f3f7ce70dde6323e0b662708172f53d7`.
 Version 2 adds a recovery-denial code; consumers of version 1 reject it and
 must be upgraded. Signed simulator requests and safety events remain version 1.
 The expected response version is an in-process argument, not part of the signed
 request. The preserved raw `execute` interface does not negotiate a response.
+`safetyState()` is the last validated observation or event, not a live feed: it
+can become stale when another client changes the simulator. The simulator itself
+still checks stop state before configuration; a stop rejection updates the
+client snapshot. No physical safety or real-time monitoring is inferred.
+Simulated health is checked at authenticated request boundaries. Missing or
+unhealthy simulated input latches stop, and recovery requires both restored
+simulated health and a separate recovery condition. The callbacks are test
+inputs and do not implement a continuous watchdog or verify hardware.
+The shared package also defines `org.openmarine.mc32.simulation-request` v1;
+its validator is used by the simulator after signature verification. Its
+authenticated request path was compared with the former implementation over
+257 mutations during targeted independent review.
 
 The owner has excluded rights and legal authorization from the project-phase
 acceptance criteria. Those topics are `NOT_RUN`, not approvals or prerequisites
 for this technical assessment. Separate historical checks and their outputs
 are retained as evidence and are not counted as technical test failures.
+The family table records broader limitations as well as test evidence; its
+production limitations are not prerequisites for the isolated test assessment.
 
 | Family                              | Producer → consumer; validator and evidence                                                                                                                                                                                               | Status                                                                                          |
 | ----------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------- |
@@ -43,22 +57,22 @@ credentials are synthetic. The existing observation test remains intact.
 
 ## D1–D14 assessment
 
-| Dimension                             | Status         | Evidence / remaining requirement                                                                                                                   |
-| ------------------------------------- | -------------- | -------------------------------------------------------------------------------------------------------------------------------------------------- |
-| D1 Versioned contracts                | PARTIAL        | Simulator response v2 and observation v1.0 exist; other required families are not fully specified or validated.                                    |
-| D2 Application/device/data separation | PARTIAL        | Isolated in-process consumer and test ingestion; production boundaries remain unimplemented.                                                       |
-| D3 Trusted identity                   | PARTIAL        | Synthetic credentials and challenge-response are tested. Production provisioning is not run and is not needed for the isolated test environment.    |
-| D4 Durable replay                     | PARTIAL        | SQLite test ingestion exercises durable replay, races and restart; deployed persistence is unverified. Simulator nonces are instance-epoch scoped. |
-| D5 Operational software integration   | PARTIAL        | Simulated consumers execute; no production transport or operational ingestion.                                                                     |
-| D6 Authenticated command interface    | PARTIAL        | HMAC, grants, expiry and replay checks in non-actuating simulator; production interface absent.                                                    |
-| D7 Software safety simulation         | PARTIAL        | Stop state, versioned events, recovery and configuration inhibition exercised; complete fault coverage remains.                                    |
-| D8 Physical safety                    | NOT_RUN        | Deferred to a future physical implementation and review; watchdog, physical E-stop, manual override, isolation and HIL have not been verified.     |
-| D9 Ownership/licensing                | NOT_RUN        | Excluded from project-phase acceptance by the owner; no legal clearance is asserted.                                                               |
-| D10 SBOM/notices                      | PARTIAL        | Both pinned npm inventories match their SBOMs; coverage of non-npm artifacts remains incomplete. Legal notices are outside this assessment.        |
-| D11 Vulnerability triage              | PARTIAL        | Preserve previous triage; no new dependency introduced by this change. Current complete reassessment remains outstanding.                          |
-| D12 Applicable regressions            | PASS           | Applicable software builds, tests and lint were run; physical HIL is deferred and recorded as NOT_RUN.                                              |
-| D13 Cross-repository compatibility    | PARTIAL        | Real shared response validator and consumer exercised locally; release pinning, producer/consumer deployment and all families remain.              |
-| D14 Independent review                | WAIVED_BY_USER | Targeted independent software review was performed; it is not final acceptance, physical-safety review or legal approval.                          |
+| Dimension                             | Status         | Evidence / remaining requirement                                                                                                                                                                                     |
+| ------------------------------------- | -------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| D1 Versioned contracts                | PARTIAL        | Request v1, response v2, observations and safety events are validated. Exhaustive adversarial coverage across every required family is not established; the legacy raw interface also does not negotiate a response. |
+| D2 Application/device/data separation | PASS           | Within the isolated environment, application consumers, simulator and observation store have distinct exercised boundaries. Production is not assessed.                                                              |
+| D3 Trusted identity                   | PASS           | In the isolated environment, synthetic per-principal keys, challenge-response, expiry and revocation are tested; production provisioning is not assessed.                                                            |
+| D4 Durable replay                     | PASS           | SQLite test ingestion exercises durable replay, races and restart; simulator nonces are instance-epoch scoped. Deployed persistence is not assessed.                                                                 |
+| D5 Operational software integration   | PASS           | In-process simulator commands and heading/speed observations reach actual isolated consumers; no production transport is claimed.                                                                                    |
+| D6 Authenticated command interface    | PASS           | The non-actuating simulator tests HMAC, separate grants, expiry, versions, recovery and replay; no production interface is claimed.                                                                                  |
+| D7 Software safety simulation         | PASS           | Injected simulated health faults latch stop at authenticated request boundaries; configuration and recovery inhibition are exercised end to end. No continuous or physical watchdog is claimed.                      |
+| D8 Physical safety                    | NOT_RUN        | Deferred to a future physical implementation and review; watchdog, physical E-stop, manual override, isolation and HIL have not been verified.                                                                       |
+| D9 Ownership/licensing                | NOT_RUN        | Excluded from project-phase acceptance by the owner; no legal clearance is asserted.                                                                                                                                 |
+| D10 SBOM/notices                      | PASS           | Pinned npm SBOMs and tracked checkout inventories are verified for both test worktrees. External deployed artifacts and legal notices are outside this assessment.                                                   |
+| D11 Vulnerability triage              | PARTIAL        | Remaining moderate development-tool findings are documented; npm proposes incompatible major changes and reachability remains unconfirmed.                                                                           |
+| D12 Applicable regressions            | PASS           | Applicable software builds, tests and lint were run; physical HIL is deferred and recorded as NOT_RUN.                                                                                                               |
+| D13 Cross-repository compatibility    | PASS           | In the isolated environment, shared contract pin, rebuilt distribution and actual producer/consumer paths pass; production distribution is not assessed.                                                             |
+| D14 Independent review                | WAIVED_BY_USER | Targeted independent software review was performed; it is not final acceptance, physical-safety review or legal approval.                                                                                            |
 
 `MC32_INTERNAL_IMPLEMENTATION = PARTIAL`; `MC32_VERDICT = PARTIAL`;
 `INDEPENDENT_REVIEW = WAIVED_BY_USER`; `PILOT_SAFETY_GATE = NOT_RUN` (deferred;
@@ -68,8 +82,8 @@ physical operation is not authorized by this status);
 ## Verification for this increment
 
 - Contract fingerprint test passed 1/1; cross-repository observation, simulation response and safety-event suites passed 3/3. The event suite exercises unauthorized reset, replay, corrupt identity/version/state/nonce, and loss of a response after simulator execution.
-- Embarcarte MC-32 identity, observation, negotiation, ingestion, safety simulation, supply-chain and notice inventory tests: 43 passed.
-- Open Marine autopilot: 68 passed, 2 HIL skipped; workspace test and lint commands exited 0, with 347 UI warnings and 2 additional UI tests skipped.
+- Embarcarte MC-32 identity, observation, negotiation, ingestion, safety simulation, supply-chain and notice inventory tests: 48 passed.
+- Open Marine workspace tests and lint exited 0, with 347 UI warnings and 2 additional UI tests skipped. The final autopilot suite passed 73 tests, with 2 HIL tests skipped.
 - Both workspace builds passed; Embarcarte typecheck, i18n, commerce, SEO, backup, formatting and 15 browser tests passed. The performance measurement command exited 0; it is not a threshold gate.
 - `node scripts/mc32-supply-chain.mjs inventory-check` passes in both repositories for the pinned npm lockfile and matching SBOM; it does not assess non-npm artifacts or rights. The separate release-oriented checks remain recorded outside this test-phase verdict.
-- No dependency changes were made. Current `npm audit` reports 16 moderate findings in Embarcarte and 38 in Open Marine (25 moderate, 11 high, 2 critical); `npm audit --omit=dev` reports zero in each. Further triage of the development dependency findings remains open; production identity and hardware remain unverified.
+- Open Marine received targeted Angular 21, Vitest and transitive dependency updates; its npm SBOM and reviewed lock digest were regenerated. Current `npm audit` reports 16 moderate findings in Embarcarte and 21 moderate findings in Open Marine, with no high or critical findings; `npm audit --omit=dev` reports zero in each. Remaining development dependency findings require further triage; production identity and hardware are outside the simulated environment.

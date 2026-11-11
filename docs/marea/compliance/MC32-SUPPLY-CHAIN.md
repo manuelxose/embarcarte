@@ -11,14 +11,16 @@ package's own notice. The command needs the installed `cacache`, `tar` and `ssri
 packages: these are currently transitive dependencies and are not independently
 guaranteed by the manifest. The optional network mode is limited to 128 downloads.
 
-For the current locks the inventory classified Embarcarte's 555 entries as 436
+For the previously assessed locks the inventory classified Embarcarte's 555 entries as 436
 verified tarballs with a root notice, 107 without one and 12 requiring review.
-Open Marine's 840 entries comprised 687 verified tarballs with a root notice,
+Open Marine's earlier 840 entries comprised 687 verified tarballs with a root notice,
 115 without one, 24 requiring review and 14 without integrity. Results were
 written to the system temporary directory as `mc32-notices-embarcarte-verified.json`
 and `mc32-notices-open-verified.json`. A verified tarball and collected text do
 not establish attribution, complete obligations, ownership or legal clearance;
 no notice gate has been overridden by these outputs.
+Open Marine's updated lock has 852 entries; this historical notice inventory was
+not rerun because notice review is outside the owner-defined acceptance scope.
 
 Project scope: rights and legal authorization are `NOT_RUN`, excluded by the owner from phase acceptance. This is not a licence grant or legal opinion. Historical source and redistribution clearance remains unverified; the records below do not prevent technical evaluation.
 

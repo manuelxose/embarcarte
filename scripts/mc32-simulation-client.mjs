@@ -23,13 +23,30 @@ export function createSimulationClient({
     throw new TypeError('Invalid simulator binding');
   const allowed = [...allowedCapabilities];
   let negotiatedPrincipal = null;
+  let effectiveCapabilities = null;
   let simulatedStop = null;
+  function invalidate() {
+    negotiatedPrincipal = null;
+    effectiveCapabilities = null;
+    simulatedStop = null;
+  }
+  function requireCapability(principal, action) {
+    if (negotiatedPrincipal !== principal || !effectiveCapabilities)
+      throw new Error('CONTRACT_NOT_NEGOTIATED');
+    if (!effectiveCapabilities.has(action)) throw new Error('CAPABILITY_NOT_GRANTED');
+  }
+  function valid(validator, ...args) {
+    try {
+      return validator(...args) === true;
+    } catch {
+      return false;
+    }
+  }
   function invoke(fn, principal, payload, signature, action) {
     try {
       return fn(principal, payload, signature, action, responseVersion);
     } catch (error) {
-      negotiatedPrincipal = null;
-      simulatedStop = null;
+      invalidate();
       throw error;
     }
   }
@@ -45,28 +62,30 @@ export function createSimulationClient({
         throw new Error('INVALID_REQUEST');
       if (executeSafety && ['safety-stop', 'reset'].includes(request.action))
         throw new Error('USE_SAFETY_CONTRACT');
-      if (request.action !== 'observe' && negotiatedPrincipal !== principal)
-        throw new Error('CONTRACT_NOT_NEGOTIATED');
+      if (request.action !== 'observe') requireCapability(principal, request.action);
       const response = invoke(execute, principal, payload, signature, request.action);
       if (
-        !validateResponse(response, {
+        !valid(validateResponse, response, {
           action: request.action,
           deviceId,
           epoch,
           allowedCapabilities: allowed,
         })
       ) {
-        negotiatedPrincipal = null;
-        simulatedStop = null;
+        invalidate();
         throw new Error('INVALID_RESPONSE');
       }
-      if (!response.ok && response.error === 'UNAUTHENTICATED') {
-        negotiatedPrincipal = null;
-        simulatedStop = null;
-      }
-      if (response.ok && request.action === 'observe') negotiatedPrincipal = principal;
-      if (response.ok && request.action === 'observe')
+      if (
+        !response.ok &&
+        (request.action === 'observe' || ['UNAUTHENTICATED', 'FORBIDDEN'].includes(response.error))
+      )
+        invalidate();
+      if (!response.ok && response.error === 'SAFETY_STOP_ACTIVE') simulatedStop = true;
+      if (response.ok && request.action === 'observe') {
+        negotiatedPrincipal = principal;
+        effectiveCapabilities = new Set(response.result.capabilities);
         simulatedStop = response.result.emergencyStop;
+      }
       if (response.ok && ['safety-stop', 'reset'].includes(request.action)) simulatedStop = null;
       return response;
     },
@@ -87,7 +106,7 @@ export function createSimulationClient({
         !['safety-stop', 'reset'].includes(request.action)
       )
         throw new Error('INVALID_REQUEST');
-      if (negotiatedPrincipal !== principal) throw new Error('CONTRACT_NOT_NEGOTIATED');
+      requireCapability(principal, request.action);
       if (!executeSafety) throw new Error('SAFETY_CONTRACT_UNAVAILABLE');
       const result = invoke(executeSafety, principal, payload, signature, request.action);
       const expected = { action: request.action, deviceId, epoch, allowedCapabilities: allowed };
@@ -96,9 +115,9 @@ export function createSimulationClient({
         typeof result !== 'object' ||
         Array.isArray(result) ||
         Object.keys(result).sort().join(',') !== 'event,response' ||
-        !validateResponse(result.response, expected) ||
+        !valid(validateResponse, result.response, expected) ||
         (result.response.ok
-          ? !validateSafetyEvent(result.event, {
+          ? !valid(validateSafetyEvent, result.event, {
               action: request.action,
               deviceId,
               epoch,
@@ -106,14 +125,13 @@ export function createSimulationClient({
             })
           : result.event !== null)
       ) {
-        negotiatedPrincipal = null;
-        simulatedStop = null;
+        invalidate();
         throw new Error('INVALID_RESPONSE');
       }
-      if (!result.response.ok && result.response.error === 'UNAUTHENTICATED') {
-        negotiatedPrincipal = null;
-        simulatedStop = null;
-      }
+      if (!result.response.ok && ['UNAUTHENTICATED', 'FORBIDDEN'].includes(result.response.error))
+        invalidate();
+      if (!result.response.ok && result.response.error === 'SAFETY_RECOVERY_DENIED')
+        simulatedStop = true;
       if (result.event) simulatedStop = result.event.simulatedStop;
       return result;
     },
