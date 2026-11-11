@@ -8,7 +8,7 @@ Embarcarte in-process client. No package is copied. This test arrangement is
 not a published production dependency or a transport trust channel. A reviewed
 local fingerprint and a fresh-build comparison detect contract or lockfile drift;
 see `MC32-CONTRACT-PIN.md`.
-The tested Open Marine revision is `f824f162f3f7ce70dde6323e0b662708172f53d7`.
+The tested Open Marine revision is `7b52f7bd1f7946515bed04f95f5ddec70dab07b7`.
 Version 2 adds a recovery-denial code; consumers of version 1 reject it and
 must be upgraded. Signed simulator requests and safety events remain version 1.
 The expected response version is an in-process argument, not part of the signed
@@ -82,6 +82,7 @@ physical operation is not authorized by this status);
 ## Verification for this increment
 
 - Contract fingerprint test passed 1/1; cross-repository observation, simulation response and safety-event suites passed 3/3. The event suite exercises unauthorized reset, replay, corrupt identity/version/state/nonce, and loss of a response after simulator execution.
+- Observation negotiation rejects malformed or duplicate declared versions, including when a supported version is also present; the valid declaration is accepted again after each mutation.
 - Embarcarte MC-32 identity, observation, negotiation, ingestion, safety simulation, supply-chain and notice inventory tests: 48 passed.
 - Open Marine workspace tests and lint exited 0, with 347 UI warnings and 2 additional UI tests skipped. The final autopilot suite passed 73 tests, with 2 HIL tests skipped.
 - Both workspace builds passed; Embarcarte typecheck, i18n, commerce, SEO, backup, formatting and 15 browser tests passed. The performance measurement command exited 0; it is not a threshold gate.

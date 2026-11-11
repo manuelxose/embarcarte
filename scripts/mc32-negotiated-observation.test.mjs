@@ -44,6 +44,12 @@ test('version and capabilities negotiate conservatively', () => {
   );
   assert.equal(negotiateObservation(app, { ...device, extra: true }), 'MALFORMED_NEGOTIATION');
   assert.equal(negotiateObservation(app, { ...device, versions: [null] }), 'MALFORMED_NEGOTIATION');
+  for (const versions of [['1.0', 'invalid'], ['1.0', '1.0'], ['01.0'], ['1.0', '1'.repeat(100)]]) {
+    assert.equal(negotiateObservation(app, { ...device, versions }), 'MALFORMED_NEGOTIATION');
+    assert.equal(negotiateObservation(app, device), null);
+  }
+  assert.equal(negotiateObservation({ ...app, version: '1' }, device), 'MALFORMED_NEGOTIATION');
+  assert.equal(negotiateObservation(app, device), null);
 });
 
 test('negotiated consumer still enforces credential, identity, format, freshness and replay', () => {

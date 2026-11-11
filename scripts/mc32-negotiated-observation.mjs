@@ -10,6 +10,8 @@ const exactKeys = (value, keys) =>
   keys.every((key) => Object.hasOwn(value, key));
 const identifier = (value) =>
   typeof value === 'string' && value.trim().length > 0 && value.length <= 128;
+const version = (value) =>
+  typeof value === 'string' && value.length <= 16 && /^(0|[1-9]\d*)\.(0|[1-9]\d*)$/.test(value);
 const capabilities = (value) =>
   Array.isArray(value) &&
   value.length > 0 &&
@@ -23,9 +25,11 @@ export function negotiateObservation(application, device) {
     !exactKeys(device, ['deviceId', 'sourceId', 'versions', 'capabilities']) ||
     !identifier(device.deviceId) ||
     !identifier(device.sourceId) ||
+    !version(application.version) ||
     !Array.isArray(device.versions) ||
     device.versions.length === 0 ||
-    device.versions.some((version) => typeof version !== 'string')
+    device.versions.some((item) => !version(item)) ||
+    new Set(device.versions).size !== device.versions.length
   )
     return 'MALFORMED_NEGOTIATION';
   if (
