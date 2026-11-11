@@ -52,6 +52,15 @@ export function sbom(lock) {
   };
 }
 
+export function checkNpmInventory({ lockText, bom, expectedHash = INVENTORY_LOCK_SHA256 }) {
+  const lock = JSON.parse(lockText);
+  const failures = [];
+  if (createHash('sha256').update(lockText).digest('hex') !== expectedHash)
+    failures.push('UNREVIEWED_DEPENDENCY_INVENTORY');
+  if (JSON.stringify(bom) !== JSON.stringify(sbom(lock))) failures.push('INCONSISTENT_SBOM');
+  return failures;
+}
+
 export function check({
   lockText,
   bom,
@@ -60,14 +69,10 @@ export function check({
   clearance = 'NOT_CLEARED',
   expectedHash = INVENTORY_LOCK_SHA256,
 }) {
-  const failures = [];
+  const failures = checkNpmInventory({ lockText, bom, expectedHash });
   const lock = JSON.parse(lockText);
   const packages = inventory(lock);
-  const hash = createHash('sha256').update(lockText).digest('hex');
-  if (hash !== expectedHash) failures.push('UNREVIEWED_DEPENDENCY_INVENTORY');
   if (clearance !== 'NOT_CLEARED') failures.push('INCORRECT_CLEARANCE_STATE');
-  const expected = sbom(lock);
-  if (JSON.stringify(bom) !== JSON.stringify(expected)) failures.push('INCONSISTENT_SBOM');
   for (const pkg of packages) {
     if (!pkg.name || !pkg.version || !pkg.license)
       failures.push(`MISSING_LICENSE_OR_IDENTITY:${pkg.path}`);
@@ -91,6 +96,16 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
   const lock = JSON.parse(lockText);
   if (process.argv[2] === 'sbom') {
     process.stdout.write(`${JSON.stringify(sbom(lock), null, 2)}\n`);
+  } else if (process.argv[2] === 'inventory-check') {
+    const bom = JSON.parse(
+      readFileSync(process.argv[3] || 'docs/marea/compliance/mc32-embarcarte.cdx.json', 'utf8'),
+    );
+    const failures = checkNpmInventory({ lockText, bom });
+    for (const failure of failures) console.error(failure);
+    console.error(
+      `npm lockfile inventory: ${failures.length ? 'FAIL' : 'PASS'}; does not assess non-npm inventory or rights`,
+    );
+    if (failures.length) process.exitCode = 1;
   } else {
     const files = execFileSync(
       'git',

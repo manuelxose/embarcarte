@@ -5,7 +5,7 @@ import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { spawnSync } from 'node:child_process';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { check, sbom } from './mc32-supply-chain.mjs';
+import { check, checkNpmInventory, sbom } from './mc32-supply-chain.mjs';
 
 const lock = {
   name: 'fixture',
@@ -36,6 +36,22 @@ const baseline = {
 test('complete fixture passes and includes transitive packages', () => {
   assert.equal(baseline.bom.components.length, 2);
   assert.deepEqual(check(baseline), []);
+});
+test('npm inventory check rejects changed locks and SBOMs without asserting rights', () => {
+  assert.deepEqual(checkNpmInventory(baseline), []);
+  assert.ok(
+    checkNpmInventory({ ...baseline, expectedHash: 'bad' }).includes(
+      'UNREVIEWED_DEPENDENCY_INVENTORY',
+    ),
+  );
+  assert.ok(
+    checkNpmInventory({ ...baseline, bom: { ...baseline.bom, components: [] } }).includes(
+      'INCONSISTENT_SBOM',
+    ),
+  );
+  assert.ok(
+    check({ ...baseline, notices: {} }).some((failure) => failure.startsWith('MISSING_NOTICE:')),
+  );
 });
 test('omitted notices, components, or license metadata fail', () => {
   assert.ok(check({ ...baseline, notices: {} }).some((x) => x.startsWith('MISSING_NOTICE:')));
@@ -100,6 +116,13 @@ test('CLI rejects a persisted SBOM with a missing component', () => {
     });
     assert.equal(result.status, 1);
     assert.match(result.stderr, /INCONSISTENT_SBOM/);
+    const inventoryResult = spawnSync(
+      process.execPath,
+      ['scripts/mc32-supply-chain.mjs', 'inventory-check', path],
+      { encoding: 'utf8' },
+    );
+    assert.equal(inventoryResult.status, 1);
+    assert.match(inventoryResult.stderr, /INCONSISTENT_SBOM/);
   } finally {
     rmSync(directory, { recursive: true, force: true });
   }
