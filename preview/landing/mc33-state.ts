@@ -96,6 +96,9 @@ export class Mc33State {
   get sessionLabel(): string {
     return this.sessionReady ? this.session.slice(0, 8) : '—';
   }
+  get demoSession(): string {
+    return this.session;
+  }
   private motion: { heading: number; speed: number } | null = null;
   private lastPositionAt = Date.parse(position.timestamp);
   private ledger: DemoState = { events: {}, latest: {} };

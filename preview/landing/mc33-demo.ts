@@ -5,10 +5,11 @@ import { Mc33Weather } from './mc33-weather';
 import { Mc33State, Scenario } from './mc33-state';
 import { registerMc33Offline } from './mc33-offline';
 import { MareaTheme } from '../../src/app/marea-design-system/theme/marea-theme';
+import { Mc34Demo } from './mc34-demo';
 
 @Component({
   selector: 'mc33-demo',
-  imports: [Mc33Nav, Mc33Ais, Mc33Weather, MareaTheme],
+  imports: [Mc33Nav, Mc33Ais, Mc33Weather, Mc34Demo, MareaTheme],
   template: `
     <marea-theme [mode]="'web-light'" [locale]="locale"
       ><main
@@ -148,6 +149,17 @@ import { MareaTheme } from '../../src/app/marea-design-system/theme/marea-theme'
               />
             }
           }
+          <div [hidden]="module === 'nav' || module === 'ais' || module === 'weather'">
+            <mc34-demo
+              [module]="module"
+              [locale]="locale"
+              [vessel]="state.vessel"
+              [session]="state.demoSession"
+              [clock]="state.clock"
+              [position]="state.position"
+              [positionStatus]="state.positionStatus"
+            />
+          </div>
         }</main
     ></marea-theme>
   `,
@@ -238,8 +250,8 @@ import { MareaTheme } from '../../src/app/marea-design-system/theme/marea-theme'
 })
 export class Mc33Demo {
   locale: 'es' | 'en' = 'es';
-  module: 'nav' | 'ais' | 'weather' = 'nav';
-  readonly modules = ['nav', 'ais', 'weather'] as const;
+  module: 'nav' | 'ais' | 'weather' | 'hub' | 'sense' | 'display' | 'watch' = 'nav';
+  readonly modules = ['nav', 'ais', 'weather', 'hub', 'sense', 'display', 'watch'] as const;
   readonly scenarios: Scenario[] = [
     'NORMAL_OPERATION',
     'GNSS_LOSS',
