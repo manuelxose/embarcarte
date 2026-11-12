@@ -41,6 +41,7 @@ const paymentsServerRoutes: ServerRoute[] = PAYMENTS_PREVIEW_ROUTES.map((route) 
 }));
 
 export const serverRoutes: ServerRoute[] = [
+  { path: 'internal/demo', renderMode: RenderMode.Server },
   { path: 'internal/assets', renderMode: RenderMode.Server },
   { path: '', renderMode: RenderMode.Server },
   { path: 'marea', renderMode: RenderMode.Server },

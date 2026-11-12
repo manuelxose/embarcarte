@@ -48,6 +48,7 @@ const paymentsRoutes: Routes = PAYMENTS_PREVIEW_ROUTES.map((route) => ({
 }));
 
 export const landingPreviewRoutes: Routes = [
+  { path: 'internal/demo', loadComponent: () => import('./mc33-demo').then((m) => m.Mc33Demo) },
   {
     path: 'internal/assets',
     loadComponent: () => import('./asset-preview').then((m) => m.AssetPreview),

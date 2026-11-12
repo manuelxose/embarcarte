@@ -203,7 +203,9 @@ export class MareaBundleSection {
         const cells: Record<string, { vocabulary: string; label: string }> = {};
         for (const otherId of BUNDLE_ORDER) {
           const match = bundleLines(otherId).find(
-            (candidate) => `${candidate.familyId ?? 'EXTERNAL'}::${candidate.editionId ?? candidate.lineId}` === key,
+            (candidate) =>
+              `${candidate.familyId ?? 'EXTERNAL'}::${candidate.editionId ?? candidate.lineId}` ===
+              key,
           );
           const vocabulary = match ? match.inclusion : 'NOT_INCLUDED';
           cells[otherId] = { vocabulary, label: INCLUSION_LABELS[vocabulary][locale] };

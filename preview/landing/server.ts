@@ -21,7 +21,9 @@ import {
   writeResponseToNodeResponse,
 } from '@angular/ssr/node';
 import express from 'express';
-import { join } from 'node:path';
+import { join, resolve } from 'node:path';
+import { pathToFileURL } from 'node:url';
+import { readFile } from 'node:fs/promises';
 import { CATALOG_PREVIEW_ROUTES } from '../../src/app/marea-catalog/models/catalog-identity';
 import { CONFIGURATOR_PREVIEW_ROUTES } from '../../src/app/marea-catalog/models/configurator-identity';
 import { GOVERNANCE_PREVIEW_ROUTES } from '../../src/app/marea-catalog/models/governance-identity';
@@ -80,6 +82,48 @@ app.get('/__preview/health', (_req, res) => {
     governancePaths: GOVERNANCE_PREVIEW_ROUTES.map((route) => `/${route.path}`),
     paymentsPaths: PAYMENTS_PREVIEW_ROUTES.map((route) => `/${route.path}`),
   });
+});
+
+// This local demo boundary admits only fixed synthetic samples; no request data reaches the simulator.
+app.get('/__preview/mc33-motion', async (_req, res) => {
+  let ingestion: { close: () => void } | undefined;
+  try {
+    const root = process.cwd();
+    const marine = resolve(
+      process.env['MC32_OPEN_MARINE_PATH'] ?? resolve(root, '../open-marine-mc32'),
+    );
+    const pin = JSON.parse(await readFile(resolve(root, 'scripts/mc32-contract-pin.json'), 'utf8'));
+    const pinModule = await import(
+      pathToFileURL(resolve(root, 'scripts/mc32-contract-pin.mjs')).href
+    );
+    pinModule.assertContractFingerprint(marine, pin.sha256);
+    const contract = await import(
+      pathToFileURL(resolve(marine, 'marine-data-contract/dist/index.js')).href
+    );
+    const motion = await import(
+      pathToFileURL(resolve(root, 'scripts/mc33-motion-ingestion.mjs')).href
+    );
+    const stamp = '2026-01-01T11:59:59.000Z';
+    const service = motion.createMc33MotionIngestion(contract, () =>
+      Date.parse('2026-01-01T12:00:00.000Z'),
+    );
+    ingestion = service;
+    if (
+      service.submit(
+        motion.mc33MotionSample('heading', 'demo-heading', (83 * Math.PI) / 180, stamp),
+      ) !== 'ADMITTED' ||
+      service.submit(motion.mc33MotionSample('speed', 'demo-speed', (5.4 * 1852) / 3600, stamp)) !==
+        'ADMITTED'
+    )
+      throw new Error('ADMISSION_FAILED');
+    const data = service.read();
+    if (data.error || !data.heading || !data.speed) throw new Error('PROJECTION_UNAVAILABLE');
+    res.json(data);
+  } catch {
+    res.status(503).json({ error: 'SIMULATED_MOTION_UNAVAILABLE' });
+  } finally {
+    ingestion?.close();
+  }
 });
 
 app.use(

@@ -314,6 +314,14 @@ test('the scope guard rejects an out-of-scope path and accepts an allowed one', 
   assert.deepEqual(problems, ['src/app/features/shop/cart.ts']);
 });
 
+test('MC-33 prefix scope accepts demo files but rejects unrelated preview changes', () => {
+  const approved = ['preview/landing/mc33-', 'scripts/mc33-', 'e2e/landing/mc33-'];
+  assert.deepEqual(scopeProblems(['preview/landing/mc33-nav.ts'], approved, []), []);
+  assert.deepEqual(scopeProblems(['preview/landing/server.ts'], approved, []), [
+    'preview/landing/server.ts',
+  ]);
+});
+
 test('the scope guard rejects either end of an unauthorized rename', () => {
   assert.deepEqual(
     scopeProblems(
@@ -499,6 +507,8 @@ test('negation scanning covers every match, not only the first', () => {
 
 test('a comma ends a clause so a later non-negated claim is rejected', () => {
   assert.ok(catalogClaimProblems('Sin permanencia, SLA garantizado').length > 0);
+  assert.ok(catalogClaimProblems('Sin soporte, nivel de servicio garantizado').length > 0);
+  assert.ok(catalogClaimProblems('Sin soporte y nivel de servicio garantizado').length > 0);
 });
 
 test('a content pair missing one locale is a hard failure', () => {

@@ -113,7 +113,9 @@ export function inclusionValue(bundleId: string, editionId: string): BundleInclu
 export function hasLine(bundleId: string, editionId: string, inclusion: BundleInclusion): boolean {
   const bundle = bundleRecord(bundleId);
   if (!bundle) return false;
-  return bundle.lines.some((entry) => entry.editionId === editionId && entry.inclusion === inclusion);
+  return bundle.lines.some(
+    (entry) => entry.editionId === editionId && entry.inclusion === inclusion,
+  );
 }
 
 const editionsWith = (bundleId: string, inclusion: BundleInclusion): readonly string[] => {
@@ -152,10 +154,7 @@ export function bundleLines(bundleId: string, familyId?: string) {
 export function isBlocked(bundleId: string): boolean {
   const bundle = bundleRecord(bundleId);
   if (!bundle) return true;
-  return (
-    bundle.readinessState === 'BLOCKED' ||
-    bundle.gates.includes('PILOT_SAFETY_GATE_BLOCKED')
-  );
+  return bundle.readinessState === 'BLOCKED' || bundle.gates.includes('PILOT_SAFETY_GATE_BLOCKED');
 }
 
 /** The contract gates that hold a bundle, in contract order. */
@@ -279,7 +278,10 @@ export function evaluateEligibility(
   const bundle = bundleRecord(bundleId);
   if (!bundle) return { outcome: 'NOT_ELIGIBLE', reasons: ['UNKNOWN_BUNDLE'] };
 
-  const clamp = (outcome: BundleConfigurationOutcome, reasons: readonly string[]): BundleEligibility => {
+  const clamp = (
+    outcome: BundleConfigurationOutcome,
+    reasons: readonly string[],
+  ): BundleEligibility => {
     if (bundle.outcomes.includes(outcome)) return { outcome, reasons };
     // The contract does not permit this outcome for this bundle. Fall back to a
     // restrictive one it does permit, never to a permissive one.
@@ -288,7 +290,10 @@ export function evaluateEligibility(
         return { outcome: fallback, reasons: [...reasons, `CLAMPED_FROM:${outcome}`] };
       }
     }
-    return { outcome: 'NOT_ELIGIBLE', reasons: [...reasons, 'CONTRACT_HAS_NO_RESTRICTIVE_OUTCOME'] };
+    return {
+      outcome: 'NOT_ELIGIBLE',
+      reasons: [...reasons, 'CONTRACT_HAS_NO_RESTRICTIVE_OUTCOME'],
+    };
   };
 
   const lookups = requestedEditionIds.map(
@@ -299,28 +304,39 @@ export function evaluateEligibility(
     .filter(([, lookup]) => lookup.kind === 'UNKNOWN_EDITION')
     .map(([editionId]) => editionId);
   if (unknown.length > 0) {
-    return clamp('NOT_ELIGIBLE', unknown.map((id) => `UNKNOWN_EDITION:${id}`));
+    return clamp(
+      'NOT_ELIGIBLE',
+      unknown.map((id) => `UNKNOWN_EDITION:${id}`),
+    );
   }
 
   const ineligible = lookups
     .filter(([, lookup]) => lookup.kind === 'INCLUDED_LINE' && lookup.inclusion === 'INELIGIBLE')
     .map(([editionId]) => editionId);
   if (ineligible.length > 0) {
-    return clamp('NOT_ELIGIBLE', ineligible.map((id) => `INELIGIBLE:${id}`));
+    return clamp(
+      'NOT_ELIGIBLE',
+      ineligible.map((id) => `INELIGIBLE:${id}`),
+    );
   }
 
   if (isBlocked(bundleId)) {
-    return clamp('NOT_ELIGIBLE', ['SAFETY_GATE_BLOCKED', ...bundle.gates.filter((g) => g === 'PILOT_SAFETY_GATE_BLOCKED')]);
+    return clamp('NOT_ELIGIBLE', [
+      'SAFETY_GATE_BLOCKED',
+      ...bundle.gates.filter((g) => g === 'PILOT_SAFETY_GATE_BLOCKED'),
+    ]);
   }
 
   const quotation = lookups
     .filter(
-      ([, lookup]) =>
-        lookup.kind === 'INCLUDED_LINE' && lookup.inclusion === 'QUOTATION_REQUIRED',
+      ([, lookup]) => lookup.kind === 'INCLUDED_LINE' && lookup.inclusion === 'QUOTATION_REQUIRED',
     )
     .map(([editionId]) => editionId);
   if (quotation.length > 0) {
-    return clamp('QUOTATION_REQUIRED', quotation.map((id) => `QUOTATION:${id}`));
+    return clamp(
+      'QUOTATION_REQUIRED',
+      quotation.map((id) => `QUOTATION:${id}`),
+    );
   }
 
   return clamp('PUBLICATION_BLOCKED', ['PUBLICATION_NOT_AUTHORIZED']);
@@ -443,7 +459,10 @@ const QUALIFIER_SUFFIX = /\s+(?:optional|quotation|conditional|capabilities?|cap
 const TARGET_PATTERN = /^(.+?)\s+to\s+([^\s(/]+)\s*(?:\([^)]*\))?\s*$/u;
 
 function editionTokenOf(entry: string): string {
-  return entry.replace(/\s*\([^)]*\)\s*$/u, '').replace(QUALIFIER_SUFFIX, '').trim();
+  return entry
+    .replace(/\s*\([^)]*\)\s*$/u, '')
+    .replace(QUALIFIER_SUFFIX, '')
+    .trim();
 }
 
 function malformed(detail: string): UpgradePathIntegrity {

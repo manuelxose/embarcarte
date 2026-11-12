@@ -92,11 +92,7 @@ export interface MareaBundleComparisonLabels {
       <p marea-text variant="label">{{ labels().legendTitle }}</p>
       <ul class="legend-list">
         @for (entry of legend(); track entry.vocabulary) {
-          <li
-            marea-text
-            variant="bodySmall"
-            [attr.data-marea-vocabulary]="entry.vocabulary"
-          >
+          <li marea-text variant="bodySmall" [attr.data-marea-vocabulary]="entry.vocabulary">
             {{ entry.label }}
           </li>
         }

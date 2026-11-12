@@ -314,6 +314,8 @@ function isNegatedClause(text, start, end) {
   for (const match of text.matchAll(WEAK_BOUNDARY)) {
     if (match.index !== undefined && match.index < start) weakStart = match.index + match[0].length;
   }
+  // The common service-level noun phrase is longer than the normal weak-negation window.
+  if (/\bsin\s+nivel\s+de\s+servicio\s+$/i.test(text.slice(weakStart, start))) return true;
   const weakBefore = text.slice(weakStart, start).slice(-18);
   const weakMatches = [...weakBefore.matchAll(new RegExp(WEAK_NEGATION.source, 'gi'))];
   if (weakMatches.length > 0) {

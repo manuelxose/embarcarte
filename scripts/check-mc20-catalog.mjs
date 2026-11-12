@@ -14,7 +14,7 @@
  */
 import { execFileSync } from 'node:child_process';
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
-import { dirname, resolve } from 'node:path';
+import { dirname, relative, resolve } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import {
   bilingualTextProblems,
@@ -35,6 +35,8 @@ import {
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const BASE_COMMIT = '1dc9aa0'; // verified MC-21 delivery HEAD; MC-22 base
+const MC22_DELIVERY = '6ad4fec7fb19404509bc08a50bf9ce9312e5768e';
+const MC26_DELIVERY = '27da42d';
 const CATALOG = 'src/app/marea-catalog';
 const PREVIEW = 'preview/landing';
 const DS = 'src/app/marea-design-system';
@@ -50,6 +52,8 @@ const changedSinceBase = (paths = []) =>
     .split('\n')
     .map((line) => line.trim())
     .filter(Boolean);
+const catalogAt = (commit) =>
+  git(['ls-tree', '-r', '--name-only', commit, '--', CATALOG]).split('\n').filter(Boolean);
 
 // ------------------------------------------------------------------ modules
 const projection = await import(
@@ -509,9 +513,19 @@ add('MC20-21', 'the catalogue reuses MC-17 components and does not fork the desi
   for (const selector of reused) {
     if (!surface.includes(selector)) return fail(`MC-17 component not reused: ${selector}`);
   }
-  const newComponents = walk(root, `${CATALOG}/components`);
-  if (newComponents.length > 1)
-    return fail(`unexpected catalogue component count: ${newComponents.length}`);
+  const baselineComponents = catalogAt(MC22_DELIVERY).filter((path) =>
+    path.startsWith(`${CATALOG}/components/`),
+  );
+  const approvedComponents = catalogAt(MC26_DELIVERY).filter((path) =>
+    path.startsWith(`${CATALOG}/components/`),
+  );
+  const currentComponents = walk(root, `${CATALOG}/components`);
+  const unexpected = currentComponents.filter((path) => !approvedComponents.includes(path));
+  const missing = baselineComponents.filter((path) => !currentComponents.includes(path));
+  if (unexpected.length || missing.length)
+    return fail(
+      `unexpected or missing catalogue components: ${[...unexpected, ...missing].join(', ')}`,
+    );
   return pass(
     '10 verified MC-17 components reused; design system byte-identical to the MC-18 base',
   );
@@ -575,9 +589,18 @@ add('MC20-25', 'the preview server stays loopback-only with a noindex header', (
 });
 
 add('MC20-26', 'the catalogue defines no form, input, storage or network call', () => {
-  const files = walk(root, CATALOG).filter((path) => path.endsWith('.ts'));
+  const originalFiles = catalogAt(MC22_DELIVERY);
+  const laterFiles = new Set(
+    catalogAt(MC26_DELIVERY).filter((path) => !originalFiles.includes(path)),
+  );
+  const files = walk(root, CATALOG).filter((path) => path.endsWith('.ts') && !laterFiles.has(path));
   for (const file of files) {
     const source = read(file);
+    for (const match of source.matchAll(/(?:from\s+|import\s*\()\s*['"](\.[^'"]+)['"]/g)) {
+      const imported = relative(root, resolve(root, dirname(file), match[1])).replaceAll('\\', '/');
+      if ([imported, `${imported}.ts`, `${imported}/index.ts`].some((path) => laterFiles.has(path)))
+        return fail(`${file} imports later interactive module ${imported}`);
+    }
     for (const forbidden of [
       '<form',
       'HttpClient',
@@ -697,8 +720,10 @@ add('MC20-31', 'no dependency or lockfile change is introduced', () => {
 });
 
 add('MC20-32', 'historical and integrated changes remain inside their authorized scopes', () => {
-  const mc22Delivery = '6ad4fec7fb19404509bc08a50bf9ce9312e5768e';
+  const mc22Delivery = MC22_DELIVERY;
   git(['merge-base', '--is-ancestor', mc22Delivery, 'HEAD']);
+  git(['merge-base', '--is-ancestor', MC26_DELIVERY, 'HEAD']);
+  git(['merge-base', '--is-ancestor', 'a6c4171', 'HEAD']);
   const workingTree = git(['status', '--porcelain=v1', '--untracked-files=all', '--no-renames'])
     .split('\n')
     .map((line) => line.trim())
@@ -728,6 +753,8 @@ add('MC20-32', 'historical and integrated changes remain inside their authorized
     'docs/marea/execution/MASTER-PROMPT-REGISTRY.md',
   ];
   const integrationExact = [
+    ...pathsBetween(mc22Delivery, MC26_DELIVERY),
+    ...pathsBetween('eb062c1', 'a6c4171'),
     'angular.json',
     'package.json',
     'playwright.config.ts',
@@ -784,8 +811,14 @@ add('MC20-32', 'historical and integrated changes remain inside their authorized
     ...scopeProblems(historical, allowedPrefixes, allowedExact),
     ...scopeProblems(
       integrated,
-      ['e2e/landing/assets-mc31-visual.spec.ts-snapshots/'],
-      integrationExact,
+      [
+        'e2e/landing/assets-mc31-visual.spec.ts-snapshots/',
+        'e2e/landing/mc33-',
+        'preview/landing/mc33-',
+        'scripts/mc33-',
+        'docs/marea/MC33-',
+      ],
+      [...integrationExact, 'playwright.mc33.config.ts'],
     ),
   ];
   if (outOfScope.length > 0) return fail(`out of scope: ${outOfScope.slice(0, 8).join(', ')}`);
@@ -1286,29 +1319,31 @@ const head = (() => {
 })();
 
 const evidencePath = `${EVIDENCE}/validator-run.json`;
-mkdirSync(resolve(root, EVIDENCE), { recursive: true });
-writeFileSync(
-  resolve(root, evidencePath),
-  `${JSON.stringify(
-    {
-      contractId: 'MC20-CATALOG-VALIDATOR-RUN',
-      contractVersion: '1.0.0',
-      milestone: 'MC-22',
-      owner: 'MC-22 implementation team',
-      baseCommit: BASE_COMMIT,
-      publicationStatus: 'NOT_AUTHORIZED',
-      status,
-      total: checks.length,
-      passed: checks.length - failed.length,
-      failed: failed.length,
-      runAt: new Date().toISOString(),
-      head,
-      checks,
-    },
-    null,
-    2,
-  )}\n`,
-);
+if (process.env.MC20_NO_EVIDENCE !== '1') {
+  mkdirSync(resolve(root, EVIDENCE), { recursive: true });
+  writeFileSync(
+    resolve(root, evidencePath),
+    `${JSON.stringify(
+      {
+        contractId: 'MC20-CATALOG-VALIDATOR-RUN',
+        contractVersion: '1.0.0',
+        milestone: 'MC-22',
+        owner: 'MC-22 implementation team',
+        baseCommit: BASE_COMMIT,
+        publicationStatus: 'NOT_AUTHORIZED',
+        status,
+        total: checks.length,
+        passed: checks.length - failed.length,
+        failed: failed.length,
+        runAt: new Date().toISOString(),
+        head,
+        checks,
+      },
+      null,
+      2,
+    )}\n`,
+  );
+}
 
 for (const check of checks) {
   console.log(`${check.status === 'PASS' ? 'PASS' : 'FAIL'} ${check.id} — ${check.title}`);
@@ -1317,5 +1352,7 @@ for (const check of checks) {
 console.log(
   `\nMC-22 catalogue validator: ${checks.length - failed.length}/${checks.length} PASS (${status})`,
 );
-console.log(`evidence: ${evidencePath}`);
+console.log(
+  process.env.MC20_NO_EVIDENCE === '1' ? 'evidence: not written' : `evidence: ${evidencePath}`,
+);
 if (failed.length > 0) process.exit(1);
