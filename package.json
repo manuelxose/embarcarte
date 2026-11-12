@@ -6,7 +6,7 @@
     "start": "ng serve embarcarte",
     "build": "ng build embarcarte",
     "typecheck": "node node_modules/typescript/bin/tsc --noEmit -p tsconfig.app.json && node node_modules/typescript/bin/tsc --noEmit -p preview/landing/tsconfig.json",
-    "test:mc33": "node --import ./scripts/marea-landing-ts-register.mjs --disable-warning=MODULE_TYPELESS_PACKAGE_JSON --test scripts/mc33-nav.test.mjs scripts/mc33-state.test.mjs scripts/mc33-validation.test.mjs scripts/mc33-motion-ingestion.test.mjs",
+    "test:mc33": "node --import ./scripts/marea-landing-ts-register.mjs --disable-warning=MODULE_TYPELESS_PACKAGE_JSON --test scripts/mc33-*.test.mjs",
     "test:mc33:e2e": "npm run build:landing:preview && playwright test -c playwright.mc33.config.ts",
     "test:mc30": "node --test scripts/mc30-relationships.test.mjs scripts/check-mc29-assets.test.mjs scripts/mc31-semantics.test.mjs",
     "test:mc31": "node --test scripts/mc31-semantics.test.mjs",

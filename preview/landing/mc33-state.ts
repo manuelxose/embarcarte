@@ -37,6 +37,7 @@ export type Forecast = {
   area: string;
   source: string;
   issuedAt: string;
+  validUntil: string;
   periods: { validAt: string; windSpeed: number; windDirection: number; unit: 'kn' }[];
 };
 
@@ -46,7 +47,7 @@ const position: Position = {
   lon: -8.72,
   heading: null,
   speed: null,
-  timestamp: time,
+  timestamp: '2026-01-01T11:59:59.000Z',
   source: 'SIM-GNSS',
 };
 const targets: Target[] = [
@@ -66,6 +67,7 @@ const forecast: Forecast = {
   area: 'Demo area / Zona demo',
   source: 'SIM-WEATHER',
   issuedAt: '2026-01-01T11:59:59.000Z',
+  validUntil: '2026-01-02T00:00:00.000Z',
   periods: [0, 3, 6, 9].map((hour) => ({
     validAt: `2026-01-01T${String(12 + hour).padStart(2, '0')}:00:00.000Z`,
     windSpeed: 8 + hour,
@@ -76,7 +78,7 @@ const forecast: Forecast = {
 
 export class Mc33State {
   readonly vessel = 'DEMO-VESSEL-01';
-  readonly clock = time;
+  clock = time;
   scenario: Scenario = 'NORMAL_OPERATION';
   position: Position | null = { ...position };
   positionStatus: 'CURRENT' | 'STALE' | 'UNAVAILABLE' = 'CURRENT';
@@ -88,7 +90,14 @@ export class Mc33State {
   cached = false;
   lastRejection: string | null = null;
   motionVerified = false;
+  sessionReady = false;
+  private session = 'DEMO-LOCAL';
+  private device = 'DEMO-DEVICE';
+  get sessionLabel(): string {
+    return this.sessionReady ? this.session.slice(0, 8) : '—';
+  }
   private motion: { heading: number; speed: number } | null = null;
+  private lastPositionAt = Date.parse(position.timestamp);
   private ledger: DemoState = { events: {}, latest: {} };
   private baselineTargets: Target[] = [];
   private baselineForecast: Forecast | null = null;
@@ -99,9 +108,14 @@ export class Mc33State {
   }
   acceptMotion(input: unknown): boolean {
     const sample = input as {
-      heading?: { value?: unknown; unit?: unknown };
-      speed?: { value?: unknown; unit?: unknown };
-      provenance?: { version?: unknown; deviceId?: unknown; sourceId?: unknown };
+      heading?: { value?: unknown; unit?: unknown; observedAt?: unknown };
+      speed?: { value?: unknown; unit?: unknown; observedAt?: unknown };
+      provenance?: {
+        version?: unknown;
+        deviceId?: unknown;
+        sourceId?: unknown;
+        capabilities?: unknown;
+      };
     } | null;
     const heading = sample?.heading?.value;
     const speed = sample?.speed?.value;
@@ -109,6 +123,15 @@ export class Mc33State {
       sample?.provenance?.version !== '1.0' ||
       sample.provenance.deviceId !== this.vessel ||
       sample.provenance.sourceId !== 'mc33-synthetic-motion' ||
+      !Array.isArray(sample.provenance.capabilities) ||
+      !sample.provenance.capabilities.includes('heading') ||
+      !sample.provenance.capabilities.includes('speed') ||
+      ![sample.heading?.observedAt, sample.speed?.observedAt].every((stamp) => {
+        if (typeof stamp !== 'string') return false;
+        const observed = Date.parse(stamp);
+        const now = Date.parse(this.clock);
+        return Number.isFinite(observed) && observed <= now && now - observed <= 60_000;
+      }) ||
       sample.heading?.unit !== 'deg' ||
       sample.speed?.unit !== 'kn' ||
       typeof heading !== 'number' ||
@@ -128,8 +151,8 @@ export class Mc33State {
   private context(source: string): DemoContext {
     return {
       vessel: this.vessel,
-      device: 'DEMO-DEVICE',
-      session: 'DEMO-LOCAL',
+      device: this.device,
+      session: this.session,
       source,
       capabilities: ['ais', 'weather'],
       now: Date.parse(this.clock),
@@ -177,11 +200,80 @@ export class Mc33State {
       return false;
     }
     const event = input as {
-      data: { area: string; issuedAt: string; periods: Forecast['periods'] };
+      data: { area: string; issuedAt: string; validUntil: string; periods: Forecast['periods'] };
     };
     this.ledger = result.state;
-    this.forecast = { ...event.data, source: 'SIM-WEATHER' };
+    this.forecast = { ...structuredClone(event.data), source: 'SIM-WEATHER' };
     this.weatherStatus = 'current';
+    this.lastRejection = null;
+    return true;
+  }
+
+  acceptSnapshot(input: unknown): boolean {
+    if (!input || typeof input !== 'object') return false;
+    const snapshot = input as Record<string, any>;
+    const samples = ['position', 'ais', 'weather', 'motion'].map((kind) => snapshot[kind]);
+    const session = samples[0]?.session;
+    if (this.sessionReady && session === this.session) return false;
+    if (
+      typeof session !== 'string' ||
+      !/^[a-f0-9]{64}$/.test(session) ||
+      samples.some(
+        (sample, index) =>
+          !sample ||
+          sample.session !== session ||
+          sample.vessel !== this.vessel ||
+          sample.device !== this.vessel ||
+          sample.version !== 1 ||
+          sample.capability !== ['position', 'ais', 'weather', 'motion'][index] ||
+          sample.contract !== `mc33-demo-${sample.capability}`,
+      )
+    )
+      return false;
+    const gps = snapshot['position'];
+    if (
+      gps.source !== 'SIM-GNSS' ||
+      !gps.data ||
+      Object.keys(gps.data).sort().join(',') !== 'lat,lon' ||
+      snapshot['motion'].source !== 'MC32-ADMITTED'
+    )
+      return false;
+    const candidate = new Mc33State();
+    candidate.session = session;
+    candidate.device = this.vessel;
+    candidate.targets = [];
+    candidate.forecast = null;
+    candidate.position = null;
+    candidate.ledger = { events: {}, latest: {} };
+    candidate.lastPositionAt = -Infinity;
+    if (
+      !candidate.acceptMotion(snapshot['motion'].data) ||
+      !candidate.acceptPosition({
+        lat: gps.data.lat,
+        lon: gps.data.lon,
+        timestamp: gps.timestamp,
+        source: gps.source,
+        heading: null,
+        speed: null,
+      }) ||
+      !candidate.acceptAis(snapshot['ais']) ||
+      !candidate.acceptForecast(snapshot['weather'])
+    )
+      return false;
+    this.position = candidate.position;
+    this.positionStatus = 'CURRENT';
+    this.targets = candidate.targets;
+    this.forecast = candidate.forecast;
+    this.weatherStatus = 'current';
+    this.motion = candidate.motion;
+    this.motionVerified = true;
+    this.sessionReady = true;
+    this.session = session;
+    this.device = this.vessel;
+    this.ledger = candidate.ledger;
+    this.lastPositionAt = candidate.lastPositionAt;
+    this.baselineTargets = structuredClone(this.targets);
+    this.baselineForecast = structuredClone(this.forecast);
     this.lastRejection = null;
     return true;
   }
@@ -240,7 +332,7 @@ export class Mc33State {
       !Number.isFinite(observed) ||
       observed > now ||
       now - observed > 60_000 ||
-      (this.position && observed < Date.parse(this.position.timestamp)) ||
+      observed <= this.lastPositionAt ||
       (value.heading !== null &&
         (!Number.isFinite(value.heading) || value.heading < 0 || value.heading >= 360)) ||
       (value.speed !== null && (!Number.isFinite(value.speed) || value.speed < 0))
@@ -248,7 +340,12 @@ export class Mc33State {
       this.lastRejection = 'INVALID_POSITION';
       return false;
     }
-    this.position = { ...value };
+    this.lastPositionAt = observed;
+    this.position = {
+      ...value,
+      heading: this.motion?.heading ?? null,
+      speed: this.motion?.speed ?? null,
+    };
     this.positionStatus = 'CURRENT';
     this.lastRejection = null;
     return true;
@@ -257,11 +354,10 @@ export class Mc33State {
   setScenario(scenario: Scenario): void {
     this.scenario = scenario;
     if (scenario === 'NORMAL_OPERATION' || scenario === 'NETWORK_RECOVERY') {
-      this.position = { ...position, ...this.motion };
-      this.positionStatus = 'CURRENT';
-      this.targets = structuredClone(this.baselineTargets);
-      this.forecast = structuredClone(this.baselineForecast);
-      this.weatherStatus = this.forecast ? 'current' : 'unavailable';
+      this.clock = time;
+      if (this.position) this.positionStatus = 'STALE';
+      this.targets = this.targets.map((target) => ({ ...target, status: 'stale' }));
+      if (this.forecast) this.weatherStatus = 'stale';
       this.offline = false;
       this.cached = false;
       this.lastRejection = null;
@@ -269,14 +365,33 @@ export class Mc33State {
       this.position = null;
       this.positionStatus = 'UNAVAILABLE';
     } else if (scenario === 'GNSS_RECOVERY') {
-      this.position = { ...position, ...this.motion };
-      this.positionStatus = 'CURRENT';
+      this.clock = time;
+      this.position = null;
+      this.positionStatus = 'UNAVAILABLE';
     } else if (scenario === 'AIS_STALE') {
-      this.targets = this.targets.map((target) => ({ ...target, status: 'stale' }));
+      this.clock = new Date(Date.parse(time) + 121_000).toISOString();
+      this.targets = this.targets.map((target) => ({
+        ...target,
+        status:
+          Date.parse(this.clock) - Date.parse(target.observedAt) > 120_000
+            ? 'stale'
+            : target.status,
+      }));
+      if (this.position && Date.parse(this.clock) - Date.parse(this.position.timestamp) > 60_000)
+        this.positionStatus = 'STALE';
     } else if (scenario === 'AIS_TARGET_LOST') {
       this.targets = this.targets.map((target) => ({ ...target, status: 'lost' }));
     } else if (scenario === 'WEATHER_EXPIRED') {
-      this.weatherStatus = 'stale';
+      if (this.forecast) {
+        this.clock = new Date(Date.parse(this.forecast.validUntil) + 1).toISOString();
+        this.weatherStatus =
+          Date.parse(this.clock) > Date.parse(this.forecast.validUntil) ? 'stale' : 'current';
+        if (this.position) this.positionStatus = 'STALE';
+        this.targets = this.targets.map((target) => ({
+          ...target,
+          status: target.status === 'lost' ? 'lost' : 'stale',
+        }));
+      }
     } else if (scenario === 'WEATHER_UNAVAILABLE') {
       this.forecast = null;
       this.weatherStatus = 'unavailable';

@@ -85,8 +85,7 @@ app.get('/__preview/health', (_req, res) => {
 });
 
 // This local demo boundary admits only fixed synthetic samples; no request data reaches the simulator.
-app.get('/__preview/mc33-motion', async (_req, res) => {
-  let ingestion: { close: () => void } | undefined;
+app.get('/__preview/mc33-snapshot', async (_req, res) => {
   try {
     const root = process.cwd();
     const marine = resolve(
@@ -100,29 +99,13 @@ app.get('/__preview/mc33-motion', async (_req, res) => {
     const contract = await import(
       pathToFileURL(resolve(marine, 'marine-data-contract/dist/index.js')).href
     );
-    const motion = await import(
-      pathToFileURL(resolve(root, 'scripts/mc33-motion-ingestion.mjs')).href
-    );
-    const stamp = '2026-01-01T11:59:59.000Z';
-    const service = motion.createMc33MotionIngestion(contract, () =>
+    const snapshot = await import(pathToFileURL(resolve(root, 'scripts/mc33-snapshot.mjs')).href);
+    const data = snapshot.createMc33Snapshot(contract, () =>
       Date.parse('2026-01-01T12:00:00.000Z'),
     );
-    ingestion = service;
-    if (
-      service.submit(
-        motion.mc33MotionSample('heading', 'demo-heading', (83 * Math.PI) / 180, stamp),
-      ) !== 'ADMITTED' ||
-      service.submit(motion.mc33MotionSample('speed', 'demo-speed', (5.4 * 1852) / 3600, stamp)) !==
-        'ADMITTED'
-    )
-      throw new Error('ADMISSION_FAILED');
-    const data = service.read();
-    if (data.error || !data.heading || !data.speed) throw new Error('PROJECTION_UNAVAILABLE');
     res.json(data);
   } catch {
-    res.status(503).json({ error: 'SIMULATED_MOTION_UNAVAILABLE' });
-  } finally {
-    ingestion?.close();
+    res.status(503).json({ error: 'SIMULATED_SNAPSHOT_UNAVAILABLE' });
   }
 });
 

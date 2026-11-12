@@ -818,7 +818,7 @@ add('MC20-32', 'historical and integrated changes remain inside their authorized
         'scripts/mc33-',
         'docs/marea/MC33-',
       ],
-      [...integrationExact, 'playwright.mc33.config.ts'],
+      [...integrationExact, 'playwright.mc33.config.ts', 'preview/landing/assets/mc33-offline.js'],
     ),
   ];
   if (outOfScope.length > 0) return fail(`out of scope: ${outOfScope.slice(0, 8).join(', ')}`);

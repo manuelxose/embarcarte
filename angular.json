@@ -52,18 +52,11 @@
                 "input": "public"
               }
             ],
-            "styles": [
-              "src/styles.scss"
-            ],
+            "styles": ["src/styles.scss"],
             "server": "src/main.server.ts",
             "outputMode": "server",
             "security": {
-              "allowedHosts": [
-                "embarcarte.com",
-                "www.embarcarte.com",
-                "localhost",
-                "127.0.0.1"
-              ]
+              "allowedHosts": ["embarcarte.com", "www.embarcarte.com", "localhost", "127.0.0.1"]
             },
             "ssr": {
               "entry": "src/server.ts"
@@ -189,13 +182,19 @@
             },
             "assets": [
               { "glob": "**/*.svg", "input": "preview/landing/assets", "output": "mc29-assets" },
-              { "glob": "marea-lockup-primary.svg", "input": "docs/marea/brand/assets/logo", "output": "mc29-assets" }
+              {
+                "glob": "mc33-offline.js",
+                "input": "preview/landing/assets",
+                "output": "internal"
+              },
+              {
+                "glob": "marea-lockup-primary.svg",
+                "input": "docs/marea/brand/assets/logo",
+                "output": "mc29-assets"
+              }
             ],
             "security": {
-              "allowedHosts": [
-                "127.0.0.1",
-                "localhost"
-              ]
+              "allowedHosts": ["127.0.0.1", "localhost"]
             },
             "optimization": false,
             "sourceMap": true

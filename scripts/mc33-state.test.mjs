@@ -17,12 +17,12 @@ test('invalid positions do not replace valid data and valid data recovers', () =
     assert.equal(state.acceptPosition({ ...original, ...mutation }), false);
     assert.deepEqual(state.position, original);
   }
-  assert.equal(state.acceptPosition(original), true);
+  assert.equal(state.acceptPosition({ ...original, timestamp: state.clock }), true);
   assert.equal(state.lastRejection, null);
   state.setScenario('GNSS_LOSS');
   assert.equal(state.position, null);
   state.setScenario('GNSS_RECOVERY');
-  assert.deepEqual(state.position, original);
+  assert.equal(state.position, null);
 });
 
 test('shared demo scenarios degrade and recover without silently retaining current status', () => {
@@ -36,9 +36,9 @@ test('shared demo scenarios degrade and recover without silently retaining curre
   assert.equal(state.positionStatus, 'STALE');
   state.setScenario('NETWORK_RECOVERY');
   assert.equal(state.offline, false);
-  assert.equal(state.positionStatus, 'CURRENT');
-  assert.equal(state.targets[0].status, 'current');
-  assert.equal(state.weatherStatus, 'current');
+  assert.equal(state.positionStatus, 'STALE');
+  assert.equal(state.targets[0].status, 'stale');
+  assert.equal(state.weatherStatus, 'stale');
   const acceptedTargets = structuredClone(state.targets);
   state.setScenario('INCOMPATIBLE_CONTRACT');
   assert.equal(state.lastRejection, 'INCOMPATIBLE_CONTRACT');

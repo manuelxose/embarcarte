@@ -97,6 +97,11 @@ export interface Mc33Forecast {
     header p {
       margin: 0.25rem 0 0.8rem;
     }
+    header > div,
+    header > span {
+      min-width: 0;
+      max-width: 100%;
+    }
     .eyebrow {
       color: var(--sea, #1776ad);
       font-size: 0.8rem;

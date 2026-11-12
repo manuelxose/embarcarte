@@ -1,5 +1,7 @@
 # MC-33 — informe de ejecución parcial
 
+**Histórico:** este informe describe el incremento `a4b67a2`; la continuación y su evidencia se registran en `MC33-DEMO-ACEPTACION.md`.
+
 Fecha: 12 de noviembre de 2026. Ámbito: demostración interna de software; no sirve para navegar.
 
 La vista `internal/demo` integra NAV, AIS de solo recepción y WEATHER con datos sintéticos, puntos de ruta guardados por embarcación, escenarios y cambio ES/EN. El esquema es original y no es una carta náutica. El servidor de preview permanece limitado a loopback y no indexable.
