@@ -1,5 +1,7 @@
 # MC-34 — informe parcial de demostración
 
+Nota: este registro describe el primer incremento; véase MC34-DEMO-ACEPTACION.md para el estado posterior y las verificaciones actualizadas.
+
 Estado: **PARTIAL**. MC34_DEMO_IMPLEMENTATION = PARTIAL; MC34_INTERNAL_IMPLEMENTATION = PARTIAL; MC34_DEMO_ACCEPTANCE = PARTIAL; MC35_DEMO_READY = false.
 
 La base es MC-33 `b282bc5`, con MC-22 `6ad4fec` y MC-32 `a6c4171` como antecesores. La vista interna añade HUB, SENSE, DISPLAY y WATCH a la sesión MC-33. Una medición sintética local puede llegar de SENSE a HUB, DISPLAY y WATCH; WATCH permite reconocimiento y entrega local simulada. La validación local de SENSE no es autenticación ni admisión MC-32. Las observaciones de movimiento de MC-33 conservan su frontera MC-32 existente.

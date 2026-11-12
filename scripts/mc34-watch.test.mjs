@@ -71,3 +71,37 @@ test('alert acknowledgement and simulated notification preserve authorization an
   assert.equal(watch.deliver('1', identity, true), 'DELIVERED');
   assert.equal(watch.deliver('1', identity, true), 'DUPLICATE');
 });
+
+test('malformed messages and foreign sessions cannot mutate monitored or alert state', () => {
+  const watch = new Mc34Watch(identity);
+  const other = new Mc34Watch({ ...identity, vessel: 'VESSEL-2', session: 'SESSION-2' });
+  assert.equal(watch.ingest({ ...sample, value: 6 }, identity, time), 'ACCEPTED');
+  assert.equal(other.ingest({ ...sample, value: 6 }, identity, time), 'UNAUTHORIZED');
+  assert.equal(other.measurement, null);
+  assert.deepEqual(other.alerts, []);
+  assert.equal(watch.ingest(null, identity, time), 'UNAUTHORIZED');
+  assert.equal(watch.ingest(sample, null, time), 'UNAUTHORIZED');
+  assert.equal(watch.ingest({ ...sample, id: '2', extra: true }, identity, time), 'INVALID_DATA');
+  assert.equal(
+    watch.ingest(
+      Object.fromEntries(Object.entries({ ...sample, value: 6 }).reverse()),
+      identity,
+      time,
+    ),
+    'DUPLICATE',
+  );
+  const exposed = watch.alerts;
+  exposed[0].acknowledged = true;
+  exposed[0].delivery = 'delivered';
+  watch.measurement.value = 100;
+  watch.identity.session = 'OTHER';
+  assert.equal(watch.alerts[0].acknowledged, false);
+  assert.equal(watch.alerts[0].delivery, 'pending');
+  assert.equal(watch.measurement.value, 6);
+  assert.equal(watch.acknowledge('1', null, identity), 'INVALID_ACKNOWLEDGEMENT');
+  assert.equal(watch.deliver('1', identity, 'yes'), 'INVALID_DELIVERY');
+  assert.equal(watch.acknowledge('1', 'ack', { ...identity, vessel: 'VESSEL-2' }), 'UNAUTHORIZED');
+  assert.equal(watch.acknowledge('1', 'ack', identity), 'ACKNOWLEDGED');
+  assert.equal(watch.deliver('1', identity, false), 'FAILED');
+  assert.equal(watch.deliver('1', identity, true), 'DELIVERED');
+});

@@ -817,8 +817,20 @@ add('MC20-32', 'historical and integrated changes remain inside their authorized
         'preview/landing/mc33-',
         'scripts/mc33-',
         'docs/marea/MC33-',
+        'e2e/landing/mc34-',
+        'preview/landing/mc34-',
+        'scripts/mc34-',
+        'docs/marea/MC34-',
+        'docs/marea/evidence/mc34/',
       ],
-      [...integrationExact, 'playwright.mc33.config.ts', 'preview/landing/assets/mc33-offline.js'],
+      [
+        ...integrationExact,
+        'playwright.mc33.config.ts',
+        'playwright.mc34.config.ts',
+        'playwright.catalog.config.ts',
+        'preview/landing/server.ts',
+        'preview/landing/assets/mc33-offline.js',
+      ],
     ),
   ];
   if (outOfScope.length > 0) return fail(`out of scope: ${outOfScope.slice(0, 8).join(', ')}`);

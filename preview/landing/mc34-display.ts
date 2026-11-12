@@ -71,11 +71,15 @@ export interface Mc34DisplayReading {
               </div>
               <div>
                 <dt>{{ text().heading }}</dt>
-                <dd>{{ position()!.heading === null ? '—' : position()!.heading + '°' }}</dd>
+                <dd>
+                  {{ position()!.heading === null ? '—' : position()!.heading!.toFixed(1) + '°' }}
+                </dd>
               </div>
               <div>
                 <dt>{{ text().speed }}</dt>
-                <dd>{{ position()!.speed === null ? '—' : position()!.speed + ' kn' }}</dd>
+                <dd>
+                  {{ position()!.speed === null ? '—' : position()!.speed!.toFixed(1) + ' kn' }}
+                </dd>
               </div>
             </dl>
             <p>

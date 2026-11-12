@@ -64,3 +64,52 @@ test('local simulated readings reject defects without corrupting history and rec
   assert.equal(hub.submit(sample()), true);
   assert.equal(hub.read().status, 'normal');
 });
+
+test('simulated vessel and session isolation, malformed input and replay do not replace data', () => {
+  let now = Date.parse('2026-01-01T12:00:00.000Z');
+  const first = new Mc34Hub('vessel-a', 'session-a', () => now);
+  const second = new Mc34Hub('vessel-b', 'session-b', () => now);
+  const empty = new Mc34Hub('', '', () => now);
+  const sample = {
+    version: 1,
+    id: 'one',
+    vessel: 'vessel-a',
+    session: 'session-a',
+    sourceId: 'SIM-SENSE',
+    sensorId: 'SIM-SPEED',
+    kind: 'speed',
+    value: 4,
+    unit: 'm/s',
+    observedAt: new Date(now).toISOString(),
+  };
+  assert.equal(first.submit(sample), true);
+  assert.equal(second.submit(sample), false);
+  assert.equal(second.read().latest, null);
+  assert.equal(empty.submit({ ...sample, vessel: '', session: '' }), false);
+  for (const input of [
+    null,
+    [],
+    { ...sample, id: 'two', extra: true },
+    { ...sample, id: 'two', observedAt: new Date(now + 1).toISOString() },
+  ]) {
+    assert.equal(first.submit(input), false);
+    assert.deepEqual(first.read().latest, sample);
+  }
+  const reordered = Object.fromEntries(Object.entries(sample).reverse());
+  assert.equal(first.submit(reordered), false);
+  assert.equal(first.read().error, 'DUPLICATE');
+  const external = first.read();
+  external.latest.value = 99;
+  external.history[0].value = 99;
+  assert.equal(first.read().latest.value, 4);
+  now -= 1;
+  assert.equal(first.read().status, 'invalid');
+  now += 1001;
+  assert.equal(
+    first.submit({ ...sample, id: 'recovery', observedAt: new Date(now).toISOString() }),
+    true,
+  );
+  assert.equal(first.read().status, 'normal');
+  now = NaN;
+  assert.equal(first.read().status, 'stale');
+});

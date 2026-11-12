@@ -37,7 +37,14 @@ export class Mc34Hub {
     };
     if (!this.gatewayConnected) return reject('GATEWAY_DISCONNECTED');
     if (!this.sourceConnected) return reject('SOURCE_DISCONNECTED');
-    if (!sample || typeof sample !== 'object') return reject('INVALID_DATA');
+    if (!sample || typeof sample !== 'object' || Array.isArray(sample))
+      return reject('INVALID_DATA');
+    if (!this.vessel || !this.session) return reject('UNAUTHORIZED');
+    if (
+      Object.keys(sample).sort().join(',') !==
+      'id,kind,observedAt,sensorId,session,sourceId,unit,value,version,vessel'
+    )
+      return reject('INVALID_DATA');
     if (sample.version !== 1) return reject('INCOMPATIBLE_CONTRACT');
     if (
       sample.vessel !== this.vessel ||
@@ -66,7 +73,18 @@ export class Mc34Hub {
       now - observed > 60_000
     )
       return reject('INVALID_TIME');
-    const fingerprint = JSON.stringify(sample);
+    const fingerprint = JSON.stringify([
+      sample.version,
+      sample.id,
+      sample.vessel,
+      sample.session,
+      sample.sourceId,
+      sample.sensorId,
+      sample.kind,
+      sample.value,
+      sample.unit,
+      sample.observedAt,
+    ]);
     if (this.events.has(sample.id))
       return reject(
         this.events.get(sample.id) === fingerprint ? 'DUPLICATE' : 'CONFLICTING_DUPLICATE',
@@ -96,12 +114,16 @@ export class Mc34Hub {
 
   read() {
     const latest = this.readings.at(-1) ?? null;
+    const now = this.now();
     const status =
       !this.gatewayConnected || !this.sourceConnected
         ? 'disconnected'
         : this.error
           ? 'invalid'
-          : !latest || this.now() - Date.parse(latest.observedAt) > 60_000
+          : !latest ||
+              !Number.isFinite(now) ||
+              now < Date.parse(latest.observedAt) ||
+              now - Date.parse(latest.observedAt) > 60_000
             ? 'stale'
             : 'normal';
     return {

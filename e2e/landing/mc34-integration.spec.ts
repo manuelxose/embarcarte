@@ -10,7 +10,7 @@ test('shared simulated measurement reaches DISPLAY and WATCH', async ({ page }) 
   await expect(page.getByTestId('display-panel').getByText('6 m/s', { exact: true })).toBeVisible();
   await page.locator('[data-module="watch"]').click();
   await expect(page.getByText('Última medición monitorizada: 6 m/s')).toBeVisible();
-  await expect(page.getByText(/sense-2.*pending/)).toBeVisible();
+  await expect(page.locator('[data-delivery="pending"][data-acknowledged="false"]')).toBeVisible();
   await page.getByRole('button', { name: 'Reconocer' }).click();
-  await expect(page.getByText(/sense-2.*acknowledged/)).toBeVisible();
+  await expect(page.locator('[data-delivery="pending"][data-acknowledged="true"]')).toBeVisible();
 });

@@ -1,4 +1,5 @@
 import { defineConfig, devices } from '@playwright/test';
+const port = process.env['MAREA_LANDING_PREVIEW_PORT'] ?? '4302';
 
 /**
  * E2E of the MC-20 internal catalogue pages (EMBARCARTE / MAREA).
@@ -26,7 +27,7 @@ export default defineConfig({
   outputDir: 'test-results/catalog/artifacts',
   reporter: [['list'], ['json', { outputFile: 'test-results/catalog/results.json' }]],
   use: {
-    baseURL: 'http://127.0.0.1:4302',
+    baseURL: `http://127.0.0.1:${port}`,
     locale: 'es-ES',
     trace: 'retain-on-failure',
     screenshot: 'only-on-failure',
@@ -35,7 +36,7 @@ export default defineConfig({
   projects: [{ name: 'chromium', use: { ...devices['Desktop Chrome'] } }],
   webServer: {
     command: 'node dist/marea-landing-preview/server/server.mjs',
-    url: 'http://127.0.0.1:4302/__preview/health',
+    url: `http://127.0.0.1:${port}/__preview/health`,
     reuseExistingServer: true,
     timeout: 120_000,
     stdout: 'pipe',

@@ -158,6 +158,7 @@ import { Mc34Demo } from './mc34-demo';
               [clock]="state.clock"
               [position]="state.position"
               [positionStatus]="state.positionStatus"
+              [offline]="state.offline"
             />
           </div>
         }</main

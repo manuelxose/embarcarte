@@ -35,6 +35,13 @@ const port = Number(process.env['MAREA_LANDING_PREVIEW_PORT'] ?? 4302);
 const angularApp = new AngularNodeAppEngine();
 
 const app = express();
+let previewSessionPromise:
+  Promise<{ issue(id: string): boolean; valid(id: string): boolean }> | undefined;
+function previewSessions() {
+  return (previewSessionPromise ??= import(
+    pathToFileURL(resolve(process.cwd(), 'scripts/mc34-session-registry.mjs')).href
+  ).then((registry) => registry.createMc34SessionRegistry()));
+}
 app.disable('x-powered-by');
 app.set('trust proxy', false);
 
@@ -103,11 +110,63 @@ app.get('/__preview/mc33-snapshot', async (_req, res) => {
     const data = snapshot.createMc33Snapshot(contract, () =>
       Date.parse('2026-01-01T12:00:00.000Z'),
     );
+    if (!(await previewSessions()).issue(data.position.session)) throw new Error('SESSION_LIMIT');
     res.json(data);
   } catch {
     res.status(503).json({ error: 'SIMULATED_SNAPSHOT_UNAVAILABLE' });
   }
 });
+
+// Accept only a synthetic numeric input from this loopback preview, never device credentials.
+app.post(
+  '/__preview/mc34-motion',
+  express.json({ limit: '256b', strict: true }),
+  async (req, res) => {
+    const origin = req.headers.origin;
+    if (origin !== `http://${req.headers.host}` || !req.is('application/json')) {
+      res.status(403).json({ error: 'INVALID_ORIGIN' });
+      return;
+    }
+    if (
+      !req.body ||
+      typeof req.body !== 'object' ||
+      Array.isArray(req.body) ||
+      Object.keys(req.body).sort().join(',') !== 'session,value' ||
+      typeof req.body.value !== 'number' ||
+      typeof req.body.session !== 'string'
+    ) {
+      res.status(400).json({ error: 'INVALID_INPUT' });
+      return;
+    }
+    try {
+      if (!(await previewSessions()).valid(req.body.session)) {
+        res.status(401).json({ error: 'INVALID_OR_EXPIRED_SESSION' });
+        return;
+      }
+      const root = process.cwd();
+      const marine = resolve(
+        process.env['MC32_OPEN_MARINE_PATH'] ?? resolve(root, '../open-marine-mc32'),
+      );
+      const pin = JSON.parse(
+        await readFile(resolve(root, 'scripts/mc32-contract-pin.json'), 'utf8'),
+      );
+      const pinModule = await import(
+        pathToFileURL(resolve(root, 'scripts/mc32-contract-pin.mjs')).href
+      );
+      pinModule.assertContractFingerprint(marine, pin.sha256);
+      const contract = await import(
+        pathToFileURL(resolve(marine, 'marine-data-contract/dist/index.js')).href
+      );
+      const motion = await import(pathToFileURL(resolve(root, 'scripts/mc34-motion.mjs')).href);
+      const result = motion.admitMc34Speed(contract, req.body.value, () =>
+        Date.parse('2026-01-01T12:00:00.000Z'),
+      );
+      res.status(result.error ? 422 : 200).json(result);
+    } catch {
+      res.status(503).json({ error: 'SIMULATED_INGESTION_UNAVAILABLE' });
+    }
+  },
+);
 
 app.use(
   express.static(browserDistFolder, {

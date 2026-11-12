@@ -23,24 +23,39 @@ export type WatchAlert = {
 };
 
 export class Mc34Watch {
-  readonly identity: WatchIdentity;
+  private readonly expectedIdentity: WatchIdentity;
   connected = true;
   lastUpdate: string | null = null;
-  measurement: WatchSample | null = null;
-  alerts: WatchAlert[] = [];
+  private currentMeasurement: WatchSample | null = null;
+  private alertHistory: WatchAlert[] = [];
   private events = new Map<string, string>();
   private acknowledgements = new Set<string>();
 
   constructor(identity: WatchIdentity) {
-    this.identity = { ...identity };
+    this.expectedIdentity = { ...identity };
+  }
+
+  get identity(): WatchIdentity {
+    return { ...this.expectedIdentity };
+  }
+  get measurement(): WatchSample | null {
+    return this.currentMeasurement ? { ...this.currentMeasurement } : null;
+  }
+  get alerts(): WatchAlert[] {
+    return this.alertHistory.map((alert) => ({ ...alert }));
   }
 
   private authorized(identity: WatchIdentity): boolean {
     return (
-      Boolean(this.identity.vessel && this.identity.session && this.identity.sourceId) &&
-      identity.vessel === this.identity.vessel &&
-      identity.session === this.identity.session &&
-      identity.sourceId === this.identity.sourceId
+      Boolean(
+        identity &&
+        this.expectedIdentity.vessel &&
+        this.expectedIdentity.session &&
+        this.expectedIdentity.sourceId,
+      ) &&
+      identity.vessel === this.expectedIdentity.vessel &&
+      identity.session === this.expectedIdentity.session &&
+      identity.sourceId === this.expectedIdentity.sourceId
     );
   }
 
@@ -56,6 +71,9 @@ export class Mc34Watch {
   ingest(sample: WatchSample, identity: WatchIdentity, now: number): string {
     if (
       !this.authorized(identity) ||
+      !sample ||
+      typeof sample !== 'object' ||
+      Array.isArray(sample) ||
       sample.vessel !== identity.vessel ||
       sample.session !== identity.session ||
       sample.sourceId !== identity.sourceId ||
@@ -63,6 +81,11 @@ export class Mc34Watch {
     )
       return 'UNAUTHORIZED';
     if (!this.connected) return 'OFFLINE';
+    if (
+      Object.keys(sample).sort().join(',') !==
+      'id,kind,observedAt,sensorId,session,sourceId,unit,value,version,vessel'
+    )
+      return 'INVALID_DATA';
     if (
       sample.version !== 1 ||
       sample.kind !== 'speed' ||
@@ -83,16 +106,27 @@ export class Mc34Watch {
       now - observed > 60_000
     )
       return 'STALE_OR_INVALID_TIME';
-    const fingerprint = JSON.stringify(sample);
+    const fingerprint = JSON.stringify([
+      sample.version,
+      sample.id,
+      sample.vessel,
+      sample.session,
+      sample.sourceId,
+      sample.sensorId,
+      sample.kind,
+      sample.value,
+      sample.unit,
+      sample.observedAt,
+    ]);
     if (this.events.has(sample.id))
       return this.events.get(sample.id) === fingerprint ? 'DUPLICATE' : 'CONFLICT';
     if (this.lastUpdate && observed <= Date.parse(this.lastUpdate)) return 'OUT_OF_ORDER';
     this.events.set(sample.id, fingerprint);
-    this.measurement = { ...sample };
+    this.currentMeasurement = { ...sample };
     this.lastUpdate = sample.observedAt;
     // Demonstration threshold only; it is not a navigational safety recommendation.
     if (sample.value > 5)
-      this.alerts.push({
+      this.alertHistory.push({
         id: sample.id,
         vessel: identity.vessel,
         sourceId: identity.sourceId,
@@ -106,13 +140,14 @@ export class Mc34Watch {
 
   acknowledge(alertId: string, acknowledgementId: string, identity: WatchIdentity): string {
     if (!this.authorized(identity)) return 'UNAUTHORIZED';
-    const alert = this.alerts.find(
+    const alert = this.alertHistory.find(
       (item) =>
         item.id === alertId &&
         item.vessel === identity.vessel &&
         item.sourceId === identity.sourceId,
     );
-    if (!alert || !acknowledgementId.trim()) return 'INVALID_ACKNOWLEDGEMENT';
+    if (!alert || typeof acknowledgementId !== 'string' || !acknowledgementId.trim())
+      return 'INVALID_ACKNOWLEDGEMENT';
     if (this.acknowledgements.has(acknowledgementId) || alert.acknowledged) return 'DUPLICATE';
     this.acknowledgements.add(acknowledgementId);
     alert.acknowledged = true;
@@ -121,7 +156,8 @@ export class Mc34Watch {
 
   deliver(alertId: string, identity: WatchIdentity, succeeds: boolean): string {
     if (!this.authorized(identity)) return 'UNAUTHORIZED';
-    const alert = this.alerts.find(
+    if (typeof succeeds !== 'boolean') return 'INVALID_DELIVERY';
+    const alert = this.alertHistory.find(
       (item) =>
         item.id === alertId &&
         item.vessel === identity.vessel &&
