@@ -22,6 +22,15 @@ test('validator exceptions and non-boolean results invalidate negotiation and st
       epoch: 'epoch',
       responseVersion: 2,
       allowedCapabilities: ['observe', 'stop', 'safety-stop'],
+      openSession() {
+        dispatches++;
+        const capabilities = ['observe', 'stop', 'safety-stop'];
+        return {
+          response: { ok: true, result: { capabilities, emergencyStop: false } },
+          session: { id: 'session', capabilities },
+        };
+      },
+      validateSession: () => true,
       execute(_principal, _payload, _signature, action) {
         dispatches++;
         return action === 'observe'
@@ -78,6 +87,14 @@ test('mutating requests require the authenticated simulator capability before di
     epoch: 'epoch',
     responseVersion: 2,
     allowedCapabilities: ['observe', 'configure', 'safety-stop'],
+    openSession() {
+      dispatches++;
+      return {
+        response: { ok: true, result: { capabilities, emergencyStop: false } },
+        session: { id: 'session', capabilities: [...capabilities] },
+      };
+    },
+    validateSession: () => true,
     execute(_principal, _payload, _signature, action) {
       dispatches++;
       return action === 'observe'
@@ -108,4 +125,36 @@ test('mutating requests require the authenticated simulator capability before di
     client.requestSafety('p', body('safety-stop'), Buffer.alloc(0)).event.simulatedStop,
     true,
   );
+});
+
+test('invalid session response clears the previous session before any command', () => {
+  let validSession = true;
+  let dispatches = 0;
+  const capabilities = ['observe', 'stop'];
+  const client = createSimulationClient({
+    deviceId: 'sim',
+    epoch: 'epoch',
+    responseVersion: 3,
+    allowedCapabilities: capabilities,
+    openSession: () => ({
+      response: { ok: true, result: { capabilities, emergencyStop: false } },
+      session: { id: 'id', capabilities },
+    }),
+    validateSession: () => validSession,
+    validateResponse: () => true,
+    execute: () => {
+      dispatches++;
+      return { ok: true };
+    },
+  });
+  client.request('p', body('observe'), Buffer.alloc(0));
+  assert.equal(client.sessionId(), 'id');
+  validSession = false;
+  assert.throws(() => client.request('p', body('observe'), Buffer.alloc(0)), /INVALID_SESSION/);
+  assert.equal(client.sessionId(), null);
+  assert.throws(
+    () => client.request('p', body('stop'), Buffer.alloc(0)),
+    /CONTRACT_NOT_NEGOTIATED/,
+  );
+  assert.equal(dispatches, 0);
 });

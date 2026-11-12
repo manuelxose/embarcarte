@@ -6,6 +6,9 @@ export function createSimulationClient({
   responseVersion,
   execute,
   validateResponse,
+  openSession,
+  validateSession,
+  now = Date.now,
   executeSafety,
   validateSafetyEvent,
 }) {
@@ -17,6 +20,9 @@ export function createSimulationClient({
     responseVersion <= 0 ||
     typeof execute !== 'function' ||
     typeof validateResponse !== 'function' ||
+    typeof openSession !== 'function' ||
+    typeof validateSession !== 'function' ||
+    typeof now !== 'function' ||
     ((executeSafety !== undefined || validateSafetyEvent !== undefined) &&
       (typeof executeSafety !== 'function' || typeof validateSafetyEvent !== 'function'))
   )
@@ -24,10 +30,12 @@ export function createSimulationClient({
   const allowed = [...allowedCapabilities];
   let negotiatedPrincipal = null;
   let effectiveCapabilities = null;
+  let session = null;
   let simulatedStop = null;
   function invalidate() {
     negotiatedPrincipal = null;
     effectiveCapabilities = null;
+    session = null;
     simulatedStop = null;
   }
   function requireCapability(principal, action) {
@@ -44,7 +52,7 @@ export function createSimulationClient({
   }
   function invoke(fn, principal, payload, signature, action) {
     try {
-      return fn(principal, payload, signature, action, responseVersion);
+      return fn(principal, payload, signature, action, responseVersion, session);
     } catch (error) {
       invalidate();
       throw error;
@@ -63,7 +71,20 @@ export function createSimulationClient({
       if (executeSafety && ['safety-stop', 'reset'].includes(request.action))
         throw new Error('USE_SAFETY_CONTRACT');
       if (request.action !== 'observe') requireCapability(principal, request.action);
-      const response = invoke(execute, principal, payload, signature, request.action);
+      let opened;
+      if (request.action === 'observe') {
+        invalidate();
+        try {
+          opened = openSession(principal, payload, signature, 1, responseVersion);
+        } catch (error) {
+          invalidate();
+          throw error;
+        }
+      }
+      const response =
+        request.action === 'observe'
+          ? opened?.response
+          : invoke(execute, principal, payload, signature, request.action);
       if (
         !valid(validateResponse, response, {
           action: request.action,
@@ -77,11 +98,27 @@ export function createSimulationClient({
       }
       if (
         !response.ok &&
-        (request.action === 'observe' || ['UNAUTHENTICATED', 'FORBIDDEN'].includes(response.error))
+        (request.action === 'observe' ||
+          ['UNAUTHENTICATED', 'FORBIDDEN', 'INVALID_SESSION'].includes(response.error))
       )
         invalidate();
       if (!response.ok && response.error === 'SAFETY_STOP_ACTIVE') simulatedStop = true;
       if (response.ok && request.action === 'observe') {
+        if (
+          !valid(validateSession, opened.session, {
+            principal,
+            deviceId,
+            epoch,
+            allowedCapabilities: allowed,
+            now: now(),
+          }) ||
+          JSON.stringify(opened.session.capabilities) !==
+            JSON.stringify(response.result.capabilities)
+        ) {
+          invalidate();
+          throw new Error('INVALID_SESSION');
+        }
+        session = opened.session.id;
         negotiatedPrincipal = principal;
         effectiveCapabilities = new Set(response.result.capabilities);
         simulatedStop = response.result.emergencyStop;
@@ -91,6 +128,9 @@ export function createSimulationClient({
     },
     safetyState() {
       return simulatedStop;
+    },
+    sessionId() {
+      return session;
     },
     requestSafety(principal, payload, signature) {
       let request;
@@ -128,7 +168,10 @@ export function createSimulationClient({
         invalidate();
         throw new Error('INVALID_RESPONSE');
       }
-      if (!result.response.ok && ['UNAUTHENTICATED', 'FORBIDDEN'].includes(result.response.error))
+      if (
+        !result.response.ok &&
+        ['UNAUTHENTICATED', 'FORBIDDEN', 'INVALID_SESSION'].includes(result.response.error)
+      )
         invalidate();
       if (!result.response.ok && result.response.error === 'SAFETY_RECOVERY_DENIED')
         simulatedStop = true;
