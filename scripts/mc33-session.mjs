@@ -1,7 +1,10 @@
 // Synthetic server-only session, independent of the MC-32 observation schema.
 import { createHmac, randomBytes, timingSafeEqual } from 'node:crypto';
+import { requireDemoVessel } from './mc35-fleet-vessel-id.mjs';
 
-export function createMc33Session({ now, validators }) {
+export function createMc33Session({ now, validators, vessel = 'DEMO-VESSEL-01' }) {
+  requireDemoVessel(vessel);
+  const expectedVessel = vessel;
   const key = randomBytes(32);
   const session = randomBytes(32).toString('hex');
   const expiresAt = now() + 60_000;
@@ -21,8 +24,8 @@ export function createMc33Session({ now, validators }) {
       const payload = {
         contract: `mc33-demo-${kind}`,
         version: 1,
-        vessel: 'DEMO-VESSEL-01',
-        device: 'DEMO-VESSEL-01',
+        vessel,
+        device: vessel,
         session,
         source: sources[kind],
         capability: kind,
@@ -59,8 +62,8 @@ export function createMc33Session({ now, validators }) {
       if (
         !Object.hasOwn(sources, capability) ||
         source !== sources[capability] ||
-        vessel !== 'DEMO-VESSEL-01' ||
-        device !== vessel ||
+        vessel !== expectedVessel ||
+        device !== expectedVessel ||
         payload.session !== session
       )
         return reject('UNAUTHORIZED');

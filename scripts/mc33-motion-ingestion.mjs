@@ -1,14 +1,15 @@
 // Test-only synthetic identity and in-memory ingestion; never a production credential or hardware path.
 import { createTestIngestion } from './mc32-test-ingestion.mjs';
 import { fixtureIdentityKeys, issueFixtureCredential } from './mc32-identity-fixture.mjs';
+import { requireDemoVessel } from './mc35-fleet-vessel-id.mjs';
 
-const deviceId = 'DEMO-VESSEL-01';
 const sourceId = 'mc33-synthetic-motion';
 const principal = 'sim';
 const capabilities = ['heading', 'speed'];
 
 /** The caller supplies the verified MC-32 shared contract and a deterministic clock. */
-export function createMc33MotionIngestion(contract, now) {
+export function createMc33MotionIngestion(contract, now, deviceId = 'DEMO-VESSEL-01') {
+  requireDemoVessel(deviceId);
   const grants = capabilities.map((kind) => ({
     principal,
     deviceId,
@@ -59,7 +60,8 @@ export function createMc33MotionIngestion(contract, now) {
   };
 }
 
-export function mc33MotionSample(kind, id, value, observedAt) {
+export function mc33MotionSample(kind, id, value, observedAt, deviceId = 'DEMO-VESSEL-01') {
+  requireDemoVessel(deviceId);
   if (!capabilities.includes(kind)) throw new TypeError('UNSUPPORTED_CAPABILITY');
   return {
     version: '1.0',

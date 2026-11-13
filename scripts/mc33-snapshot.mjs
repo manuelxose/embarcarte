@@ -2,17 +2,21 @@
 import { createMc33Session } from './mc33-session.mjs';
 import { createMc33MotionIngestion, mc33MotionSample } from './mc33-motion-ingestion.mjs';
 import { admitAis, admitForecast } from '../preview/landing/mc33-validation.ts';
+import { requireDemoVessel } from './mc35-fleet-vessel-id.mjs';
 
-export function createMc33Snapshot(contract, now) {
+export function createMc33Snapshot(contract, now, vessel = 'DEMO-VESSEL-01') {
+  requireDemoVessel(vessel);
   const instant = now();
   const timestamp = new Date(instant - 1000).toISOString();
-  const motion = createMc33MotionIngestion(contract, now);
+  const motion = createMc33MotionIngestion(contract, now, vessel);
   try {
     if (
-      motion.submit(mc33MotionSample('heading', 'heading-1', (83 * Math.PI) / 180, timestamp)) !==
-        'ADMITTED' ||
-      motion.submit(mc33MotionSample('speed', 'speed-1', (5.4 * 1852) / 3600, timestamp)) !==
-        'ADMITTED'
+      motion.submit(
+        mc33MotionSample('heading', 'heading-1', (83 * Math.PI) / 180, timestamp, vessel),
+      ) !== 'ADMITTED' ||
+      motion.submit(
+        mc33MotionSample('speed', 'speed-1', (5.4 * 1852) / 3600, timestamp, vessel),
+      ) !== 'ADMITTED'
     )
       throw new Error('MOTION_REJECTED');
     const reading = motion.read();
@@ -33,6 +37,7 @@ export function createMc33Snapshot(contract, now) {
     };
     const service = createMc33Session({
       now,
+      vessel,
       validators: {
         position: (data) =>
           data &&

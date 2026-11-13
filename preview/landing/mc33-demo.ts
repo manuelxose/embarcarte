@@ -1,4 +1,11 @@
-import { afterNextRender, ChangeDetectorRef, Component, HostListener, inject } from '@angular/core';
+import {
+  afterNextRender,
+  ChangeDetectorRef,
+  Component,
+  DestroyRef,
+  HostListener,
+  inject,
+} from '@angular/core';
 import { Mc33Nav } from './mc33-nav';
 import { Mc33Ais } from './mc33-ais';
 import { Mc33Weather } from './mc33-weather';
@@ -6,10 +13,12 @@ import { Mc33State, Scenario } from './mc33-state';
 import { registerMc33Offline } from './mc33-offline';
 import { MareaTheme } from '../../src/app/marea-design-system/theme/marea-theme';
 import { Mc34Demo } from './mc34-demo';
+import { Mc35PilotComponent } from './mc35-pilot';
+import { Mc35Workspace } from './mc35-workspace';
 
 @Component({
   selector: 'mc33-demo',
-  imports: [Mc33Nav, Mc33Ais, Mc33Weather, Mc34Demo, MareaTheme],
+  imports: [Mc33Nav, Mc33Ais, Mc33Weather, Mc34Demo, Mc35PilotComponent, Mc35Workspace, MareaTheme],
   template: `
     <marea-theme [mode]="'web-light'" [locale]="locale"
       ><main
@@ -66,7 +75,7 @@ import { Mc34Demo } from './mc34-demo';
               type="button"
               [attr.data-module]="item"
               [attr.aria-pressed]="module === item"
-              (click)="module = item"
+              (click)="module = item; pilotContext = pilotContext || item === 'pilot'"
             >
               {{ item.toUpperCase() }}
             </button>
@@ -94,6 +103,18 @@ import { Mc34Demo } from './mc34-demo';
               {{ state.lastRejection }}</span
             >
           }
+        </div>
+        @if (navigationSync) {
+          <p role="status">{{ navigationSync }}</p>
+        }
+        <div [hidden]="module !== 'fleet' && module !== 'professional'">
+          <mc35-workspace
+            [module]="module === 'professional' ? 'professional' : 'fleet'"
+            [locale]="locale"
+            [session]="state.demoSession"
+            [vessel]="state.vessel"
+            (vesselChange)="selectFleetVessel($event)"
+          />
         </div>
         @if (!state.sessionReady) {
           <p role="status">
@@ -149,7 +170,29 @@ import { Mc34Demo } from './mc34-demo';
               />
             }
           }
-          <div [hidden]="module === 'nav' || module === 'ais' || module === 'weather'">
+          @if (module === 'pilot') {
+            <mc35-pilot
+              [locale]="locale"
+              [vessel]="state.vessel"
+              [session]="state.demoSession"
+              [sessionReady]="state.sessionReady"
+              [clock]="state.clock"
+              [heading]="state.position?.heading ?? null"
+              [positionStatus]="state.positionStatus"
+              [offline]="state.offline"
+              [navigationRevision]="navigationRevision"
+            />
+          }
+          <div
+            [hidden]="
+              module === 'nav' ||
+              module === 'ais' ||
+              module === 'weather' ||
+              module === 'pilot' ||
+              module === 'fleet' ||
+              module === 'professional'
+            "
+          >
             <mc34-demo
               [module]="module"
               [locale]="locale"
@@ -251,8 +294,29 @@ import { Mc34Demo } from './mc34-demo';
 })
 export class Mc33Demo {
   locale: 'es' | 'en' = 'es';
-  module: 'nav' | 'ais' | 'weather' | 'hub' | 'sense' | 'display' | 'watch' = 'nav';
-  readonly modules = ['nav', 'ais', 'weather', 'hub', 'sense', 'display', 'watch'] as const;
+  module:
+    | 'nav'
+    | 'ais'
+    | 'weather'
+    | 'hub'
+    | 'sense'
+    | 'display'
+    | 'watch'
+    | 'pilot'
+    | 'fleet'
+    | 'professional' = 'nav';
+  readonly modules = [
+    'nav',
+    'ais',
+    'weather',
+    'hub',
+    'sense',
+    'display',
+    'watch',
+    'pilot',
+    'fleet',
+    'professional',
+  ] as const;
   readonly scenarios: Scenario[] = [
     'NORMAL_OPERATION',
     'GNSS_LOSS',
@@ -281,12 +345,33 @@ export class Mc33Demo {
     UNAUTHORIZED_SOURCE: 'Fuente no autorizada',
     INCOMPATIBLE_CONTRACT: 'Contrato incompatible',
   };
-  readonly state = new Mc33State();
+  state = new Mc33State();
   offlineReady = false;
   private refreshRevision = 0;
+  private fleetContext = false;
+  pilotContext = false;
+  navigationSync = '';
+  navigationRevision = 0;
+  private navigationQueue = Promise.resolve();
   private readonly changeDetector = inject(ChangeDetectorRef);
+  private readonly destroyRef = inject(DestroyRef);
+  private heartbeatSession = '';
+  private heartbeatSequence = 0;
+  private heartbeatPending = false;
+  selectFleetVessel(snapshot: any): void {
+    this.refreshRevision++;
+    this.fleetContext = true;
+    if (!snapshot) {
+      this.state = new Mc33State();
+      return;
+    }
+    const candidate = new Mc33State(snapshot.position?.vessel);
+    if (candidate.acceptSnapshot(snapshot)) this.state = candidate;
+  }
   constructor() {
     afterNextRender(() => {
+      const timer = setInterval(() => void this.heartbeat(), 1500);
+      this.destroyRef.onDestroy(() => clearInterval(timer));
       if (!navigator.onLine) {
         try {
           const saved = localStorage.getItem('mc33-snapshot');
@@ -305,7 +390,40 @@ export class Mc33Demo {
       });
     });
   }
+  private async heartbeat(): Promise<void> {
+    if (
+      this.heartbeatPending ||
+      !this.state.sessionReady ||
+      this.state.offline ||
+      !navigator.onLine
+    )
+      return;
+    const session = this.state.demoSession;
+    if (session !== this.heartbeatSession) {
+      this.heartbeatSession = session;
+      this.heartbeatSequence = 0;
+    }
+    this.heartbeatPending = true;
+    try {
+      await fetch('/__preview/mc35-pilot', {
+        method: 'POST',
+        signal: AbortSignal.timeout(2500),
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          action: 'heartbeat',
+          session,
+          vessel: this.state.vessel,
+          payload: { sequence: ++this.heartbeatSequence, issuedAt: Date.now() },
+        }),
+      });
+    } catch {
+      /* The server watchdog handles missed heartbeats. */
+    } finally {
+      this.heartbeatPending = false;
+    }
+  }
   private refreshMotion() {
+    if (this.fleetContext) return;
     const revision = ++this.refreshRevision;
     this.state.clearMotion();
     fetch('/__preview/mc33-snapshot')
@@ -348,23 +466,71 @@ export class Mc33Demo {
   }
   changeScenario(event: Event) {
     const scenario = (event.target as HTMLSelectElement).value as Scenario;
-    this.refreshRevision++;
+    this.applyScenario(scenario);
+  }
+  private applyScenario(scenario: Scenario) {
+    const revision = ++this.refreshRevision;
+    const session = this.state.demoSession;
+    const vessel = this.state.vessel;
     this.state.setScenario(scenario);
     if (
-      scenario === 'NETWORK_RECOVERY' ||
-      scenario === 'NORMAL_OPERATION' ||
-      scenario === 'GNSS_RECOVERY'
+      !this.pilotContext &&
+      !this.fleetContext &&
+      ['NETWORK_RECOVERY', 'NORMAL_OPERATION', 'GNSS_RECOVERY'].includes(scenario)
     ) {
       if (navigator.onLine) this.refreshMotion();
       else this.state.setScenario('OFFLINE_MODE');
+      return;
     }
+    if (!navigator.onLine || !this.state.sessionReady) {
+      this.navigationSync =
+        this.locale === 'es'
+          ? 'Escenario solo local; servidor no sincronizado.'
+          : 'Local scenario only; server not synchronized.';
+      return;
+    }
+    this.navigationQueue = this.navigationQueue.then(async () => {
+      try {
+        const response = await fetch('/__preview/mc35-navigation', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ session, vessel, scenario }),
+        });
+        const result = await response.json();
+        if (!response.ok) throw new Error('NAVIGATION_UNAVAILABLE');
+        if (revision !== this.refreshRevision || this.state.demoSession !== session) return;
+        if (result.snapshot) {
+          const recovered = new Mc33State(vessel);
+          if (!recovered.acceptSnapshot(result.snapshot)) throw new Error('INVALID_SNAPSHOT');
+          recovered.scenario = scenario;
+          this.state = recovered;
+        }
+        this.navigationRevision++;
+        this.navigationSync =
+          this.locale === 'es'
+            ? 'Navegación sincronizada con servidor simulado.'
+            : 'Navigation synchronized with simulated server.';
+      } catch {
+        if (revision === this.refreshRevision)
+          this.navigationSync =
+            this.locale === 'es'
+              ? 'Navegación solo local; sincronización fallida.'
+              : 'Local navigation only; synchronization failed.';
+      } finally {
+        this.changeDetector.markForCheck();
+      }
+    });
   }
   @HostListener('window:offline') onOffline() {
     this.refreshRevision++;
     this.state.setScenario('OFFLINE_MODE');
   }
   @HostListener('window:online') onOnline() {
-    this.state.setScenario('NETWORK_RECOVERY');
-    this.refreshMotion();
+    if (this.pilotContext || this.fleetContext) this.applyScenario('NETWORK_RECOVERY');
+    else {
+      this.state.setScenario('NETWORK_RECOVERY');
+      this.refreshMotion();
+    }
+    void this.heartbeat();
   }
 }

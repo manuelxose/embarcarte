@@ -15,6 +15,11 @@ test('dynamic synthetic speed passes through MC-32 and invalid input cannot be a
   assert.equal(result.unit, 'm/s');
   assert.equal(result.provenance.boundary, 'MC32_SYNTHETIC_SERVER');
   assert.equal(result.provenance.session, 'ephemeral');
+  assert.equal(result.provenance.deviceId, 'DEMO-VESSEL-01');
+  const second = admitMc34Speed(contract, 3, now, 'DEMO-VESSEL-02');
+  assert.equal(second.provenance.deviceId, 'DEMO-VESSEL-02');
+  assert.equal(second.provenance.boundary, 'MC32_SYNTHETIC_SERVER');
+  assert.throws(() => admitMc34Speed(contract, 3, now, 'REAL-VESSEL'), /INVALID_DEMO_VESSEL/);
   assert.ok(admitMc34Speed(contract, -1, now).error);
   assert.equal(admitMc34Speed(contract, '6', now).error, 'INVALID_VALUE');
   assert.equal(admitMc34Speed(contract, 6, () => NaN).error, 'INVALID_CLOCK');

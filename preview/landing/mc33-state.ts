@@ -77,7 +77,7 @@ const forecast: Forecast = {
 };
 
 export class Mc33State {
-  readonly vessel = 'DEMO-VESSEL-01';
+  readonly vessel: string;
   clock = time;
   scenario: Scenario = 'NORMAL_OPERATION';
   position: Position | null = { ...position };
@@ -241,7 +241,7 @@ export class Mc33State {
       snapshot['motion'].source !== 'MC32-ADMITTED'
     )
       return false;
-    const candidate = new Mc33State();
+    const candidate = new Mc33State(this.vessel);
     candidate.session = session;
     candidate.device = this.vessel;
     candidate.targets = [];
@@ -281,7 +281,8 @@ export class Mc33State {
     return true;
   }
 
-  constructor() {
+  constructor(vessel = 'DEMO-VESSEL-01') {
+    this.vessel = vessel;
     const context = this.context('SIM-AIS');
     const envelope = {
       version: 1,

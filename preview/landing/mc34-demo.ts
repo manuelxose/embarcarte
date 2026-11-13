@@ -37,6 +37,9 @@ import type { Position } from './mc33-state';
           : 'Changing scenarios resets local simulation data and alerts.'
       }}
     </p>
+    @if (scenarioSync) {
+      <p role="status">{{ scenarioSync }}</p>
+    }
     @if (module === 'display') {
       <mc34-display
         [locale]="locale"
@@ -154,6 +157,47 @@ import type { Position } from './mc33-state';
         {{ locale === 'es' ? 'Activar alerta simulada' : 'Trigger simulated alert' }}
       </button>
       <h3>{{ locale === 'es' ? 'Historial de alertas' : 'Alert history' }}</h3>
+      @if (pilotStatus) {
+        <p role="status" data-testid="watch-pilot-status">
+          PILOT · {{ pilotStatus.mode }} ·
+          {{ pilotStatus.reason || (locale === 'es' ? 'sin fallo' : 'no fault') }}
+        </p>
+      }
+      @for (alert of pilotAlerts; track alert.id) {
+        <p data-testid="watch-pilot-alert">
+          {{ alert.id }} · {{ alert.mode }} · {{ alert.reason }} ·
+          {{
+            alert.active
+              ? locale === 'es'
+                ? 'activa'
+                : 'active'
+              : locale === 'es'
+                ? 'recuperada'
+                : 'recovered'
+          }}
+          ·
+          {{
+            alert.acknowledged
+              ? locale === 'es'
+                ? 'reconocida'
+                : 'acknowledged'
+              : locale === 'es'
+                ? 'pendiente'
+                : 'pending'
+          }}
+        </p>
+        @if (!alert.acknowledged) {
+          <button
+            type="button"
+            [attr.aria-label]="
+              (locale === 'es' ? 'Reconocer alerta PILOT ' : 'Acknowledge PILOT alert ') + alert.id
+            "
+            (click)="acknowledgePilot(alert.id)"
+          >
+            {{ locale === 'es' ? 'Reconocer alerta PILOT' : 'Acknowledge PILOT alert' }}
+          </button>
+        }
+      }
       @for (alert of watch.alerts; track alert.id) {
         <p [attr.data-delivery]="alert.delivery" [attr.data-acknowledged]="alert.acknowledged">
           {{ alert.id }} · {{ locale === 'es' ? 'aviso' : alert.severity }} ·
@@ -233,6 +277,16 @@ export class Mc34Demo implements OnChanges {
   @Input() offline = false;
   speed = 2;
   admissionMessage = '';
+  scenarioSync = '';
+  private scenarioQueue = Promise.resolve();
+  pilotStatus: { mode: string; reason: string } | null = null;
+  pilotAlerts: {
+    id: string;
+    mode: string;
+    reason: string;
+    active: boolean;
+    acknowledged: boolean;
+  }[] = [];
   get admissionLabel(): string {
     if (this.locale === 'en') return this.admissionMessage;
     const labels: Record<string, string> = {
@@ -307,6 +361,63 @@ export class Mc34Demo implements OnChanges {
       this.simulation = new Mc34Scenarios(this.vessel, this.session, Date.parse(this.clock));
     }
     if (changes['offline']) this.watch.connected = !this.offline;
+    if (changes['session'] || changes['offline']) this.scenarioSync = '';
+    if (
+      this.module === 'watch' &&
+      (changes['module'] || changes['session'] || changes['offline'])
+    ) {
+      void this.refreshPilotStatus();
+    }
+  }
+  private async refreshPilotStatus(): Promise<void> {
+    const session = this.session;
+    this.pilotStatus = null;
+    this.pilotAlerts = [];
+    if (this.offline || !session) return;
+    try {
+      const response = await fetch('/__preview/mc35-pilot', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ action: 'read', session, vessel: this.vessel }),
+      });
+      const data = await response.json();
+      if (response.ok && this.session === session && this.module === 'watch') {
+        this.pilotStatus = { mode: data.mode, reason: data.reason };
+        await this.loadPilotAlerts('read');
+      }
+    } catch {
+      /* The independent simulated monitor remains available. */
+    }
+    this.changeDetector.markForCheck();
+  }
+  async acknowledgePilot(id: string): Promise<void> {
+    await this.loadPilotAlerts('ack', id);
+  }
+  private async loadPilotAlerts(action: 'read' | 'ack', id?: string): Promise<void> {
+    const session = this.session;
+    try {
+      const response = await fetch('/__preview/mc35-alerts', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ action, id, session, vessel: this.vessel }),
+      });
+      const data = await response.json();
+      if (
+        response.ok &&
+        this.session === session &&
+        this.module === 'watch' &&
+        Array.isArray(data.alerts)
+      )
+        this.pilotAlerts = data.alerts;
+      else if (action === 'ack')
+        this.scenarioSync =
+          this.locale === 'es' ? 'Reconocimiento rechazado.' : 'Acknowledgement rejected.';
+    } catch {
+      if (action === 'ack')
+        this.scenarioSync =
+          this.locale === 'es' ? 'Reconocimiento no disponible.' : 'Acknowledgement unavailable.';
+    }
+    this.changeDetector.markForCheck();
   }
   now(): number {
     return this.simulation.time;
@@ -333,7 +444,9 @@ export class Mc34Demo implements OnChanges {
         result.unit !== 'm/s' ||
         typeof result.value !== 'number' ||
         !Number.isFinite(result.value) ||
-        result.provenance?.boundary !== 'MC32_SYNTHETIC_SERVER'
+        result.provenance?.boundary !== 'MC32_SYNTHETIC_SERVER' ||
+        result.provenance?.deviceId !== this.vessel ||
+        result.shared?.accepted !== true
       ) {
         this.admissionMessage = 'MC-32 · REJECTED';
       } else {
@@ -348,17 +461,114 @@ export class Mc34Demo implements OnChanges {
   }
   setScenario(event: Event): void {
     this.revision++;
-    this.simulation.apply((event.target as HTMLSelectElement).value as Mc34Scenario);
+    const revision = this.revision;
+    const scenario = (event.target as HTMLSelectElement).value as Mc34Scenario;
+    this.simulation.apply(scenario);
     if (this.offline) this.watch.connected = false;
+    const session = this.session;
+    const vessel = this.vessel;
+    if (this.offline || !session) {
+      this.scenarioSync =
+        this.locale === 'es'
+          ? 'Escenario solo local; servidor no sincronizado.'
+          : 'Local scenario only; server not synchronized.';
+      return;
+    }
+    this.scenarioSync =
+      this.locale === 'es' ? 'Sincronizando escenario…' : 'Synchronizing scenario…';
+    this.scenarioQueue = this.scenarioQueue.then(async () => {
+      if (this.offline || this.session !== session || this.vessel !== vessel) return;
+      try {
+        const response = await fetch('/__preview/mc35-health', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ action: 'apply', session, vessel, scenario }),
+        });
+        if (!response.ok || (await response.json()).scenario !== scenario)
+          throw new Error('SCENARIO_UNAVAILABLE');
+        if (
+          revision === this.revision &&
+          this.session === session &&
+          this.vessel === vessel &&
+          !this.offline
+        )
+          this.scenarioSync =
+            this.locale === 'es'
+              ? 'Escenario sincronizado con servidor simulado.'
+              : 'Scenario synchronized with simulated server.';
+      } catch {
+        if (
+          revision === this.revision &&
+          this.session === session &&
+          this.vessel === vessel &&
+          !this.offline
+        )
+          this.scenarioSync =
+            this.locale === 'es'
+              ? 'No se pudo sincronizar el escenario; solo es local.'
+              : 'Scenario synchronization failed; local only.';
+      } finally {
+        this.changeDetector.markForCheck();
+      }
+    });
   }
   checkIsolation(): void {
     this.isolationResult = testMc34Isolation(this.simulation);
   }
   toggleGateway(): void {
-    this.hub.read().gatewayConnected ? this.hub.disconnectGateway() : this.hub.connectGateway();
+    this.toggleShared('toggleGateway');
   }
   toggleSource(): void {
-    this.hub.read().sourceConnected ? this.hub.disconnectSource() : this.hub.connectSource();
+    this.toggleShared('toggleSource');
+  }
+  private toggleShared(action: 'toggleGateway' | 'toggleSource'): void {
+    const session = this.session;
+    const vessel = this.vessel;
+    if (this.offline || !session) {
+      if (action === 'toggleGateway')
+        this.hub.read().gatewayConnected ? this.hub.disconnectGateway() : this.hub.connectGateway();
+      else this.hub.read().sourceConnected ? this.hub.disconnectSource() : this.hub.connectSource();
+      this.scenarioSync =
+        this.locale === 'es'
+          ? 'Control solo local; servidor no sincronizado.'
+          : 'Local control only; server not synchronized.';
+      return;
+    }
+    this.scenarioQueue = this.scenarioQueue.then(async () => {
+      if (this.offline || this.session !== session || this.vessel !== vessel) return;
+      try {
+        const response = await fetch('/__preview/mc35-health', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ action, session, vessel }),
+        });
+        const data = await response.json();
+        if (
+          !response.ok ||
+          data.vessel !== vessel ||
+          typeof data.hub?.connected !== 'boolean' ||
+          typeof data.hub?.sourceConnected !== 'boolean'
+        )
+          throw new Error('CONTROL_UNAVAILABLE');
+        if (this.offline || this.session !== session || this.vessel !== vessel) return;
+        if (data.hub.connected) this.hub.connectGateway();
+        else this.hub.disconnectGateway();
+        if (data.hub.sourceConnected) this.hub.connectSource();
+        else this.hub.disconnectSource();
+        this.scenarioSync =
+          this.locale === 'es'
+            ? 'Control sincronizado con servidor simulado.'
+            : 'Control synchronized with simulated server.';
+      } catch {
+        if (this.session === session && this.vessel === vessel)
+          this.scenarioSync =
+            this.locale === 'es'
+              ? 'No se pudo sincronizar el control.'
+              : 'Control synchronization failed.';
+      } finally {
+        this.changeDetector.markForCheck();
+      }
+    });
   }
   get displayReadings() {
     const data = this.hub.read();

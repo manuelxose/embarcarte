@@ -1,0 +1,922 @@
+import { expect, test } from '@playwright/test';
+import AxeBuilder from '@axe-core/playwright';
+
+test.beforeEach(async ({ page }) => {
+  await page.goto('/internal/demo');
+  await expect(page.locator('[data-session-ready="true"]')).toBeVisible();
+});
+
+test('switching an active preview to an owner profile stops it before removing authority', async ({
+  request,
+}) => {
+  const headers = { Origin: 'http://127.0.0.1:4319' };
+  const snapshot = await (await request.get('/__preview/mc33-snapshot')).json();
+  const session = snapshot.position.session,
+    vessel = snapshot.position.vessel;
+  const pilot = (action: string, payload: unknown) =>
+    request.post('/__preview/mc35-pilot', { headers, data: { action, session, vessel, payload } });
+  expect((await pilot('simulation', { supervisor: true, fault: '' })).ok()).toBe(true);
+  for (const type of ['prepare', 'arm'])
+    expect(
+      (await (await pilot('command', { id: type, type, issuedAt: Date.now() })).json()).accepted,
+    ).toBe(true);
+  expect(
+    (
+      await request.post('/__preview/mc35', {
+        headers,
+        data: { action: 'start', session, actor: 'owner' },
+      })
+    ).ok(),
+  ).toBe(true);
+  expect((await (await pilot('read', {})).json()).mode).toBe('STOPPED');
+  expect(
+    (
+      await pilot('command', { id: 'forbidden', type: 'target', target: 90, issuedAt: Date.now() })
+    ).status(),
+  ).toBe(403);
+  const fresh = await (await request.get('/__preview/mc33-snapshot')).json();
+  const adminSession = fresh.position.session;
+  expect(
+    (
+      await request.post('/__preview/mc35', {
+        headers,
+        data: { action: 'start', session: adminSession },
+      })
+    ).ok(),
+  ).toBe(true);
+  const admin = (action: string, payload: unknown) =>
+    request.post('/__preview/mc35-pilot', {
+      headers,
+      data: { action, session: adminSession, vessel, payload },
+    });
+  await admin('simulation', { supervisor: true, fault: '' });
+  expect(
+    (
+      await (
+        await admin('command', { id: 'recover', type: 'recover', issuedAt: Date.now() })
+      ).json()
+    ).accepted,
+  ).toBe(true);
+});
+
+test('a real offline interval trips the PILOT watchdog and requires explicit recovery', async ({
+  page,
+  context,
+}) => {
+  await page.locator('[data-module="pilot"]').click();
+  const pilot = page.locator('mc35-pilot');
+  await expect(pilot).toContainText('DISARMED');
+  await pilot.getByLabel('Supervisión simulada presente').check();
+  await pilot.getByRole('button', { name: 'Preparar' }).click();
+  await expect(pilot).toContainText('READY');
+  await pilot.getByRole('button', { name: 'Activar simulación' }).click();
+  await expect(pilot).toContainText('SUPERVISED_ACTIVE');
+  try {
+    await context.setOffline(true);
+    await page.waitForTimeout(8000);
+  } finally {
+    await context.setOffline(false);
+  }
+  await expect(pilot).toContainText('FAULT_LOCKED', { timeout: 12000 });
+  await expect(pilot).not.toContainText('SUPERVISED_ACTIVE');
+  await pilot.getByLabel('Supervisión simulada presente').check();
+  await pilot.getByRole('button', { name: 'Recuperar' }).click();
+  await expect(pilot).toContainText('DISARMED');
+});
+
+test('all named PILOT scenarios run through the interface and recover', async ({ page }) => {
+  await page.locator('[data-module="pilot"]').click();
+  const pilot = page.locator('mc35-pilot');
+  await expect(pilot).toContainText('DISARMED');
+  await pilot.getByLabel('Supervisión simulada presente').check();
+  const scenarios: [string, string][] = [
+    ['PILOT_NORMAL', 'SUPERVISED_ACTIVE'],
+    ['PILOT_GNSS_LOSS', 'FAULT_LOCKED'],
+    ['PILOT_STALE_HEADING', 'FAULT_LOCKED'],
+    ['PILOT_SENSOR_DISCONNECTED', 'FAULT_LOCKED'],
+    ['PILOT_HUB_DISCONNECTED', 'FAULT_LOCKED'],
+    ['PILOT_COMMUNICATION_LOSS', 'FAULT_LOCKED'],
+    ['PILOT_COMMAND_EXPIRED', 'SUPERVISED_ACTIVE'],
+    ['PILOT_COMMAND_REPLAY', 'SUPERVISED_ACTIVE'],
+    ['PILOT_UNAUTHORIZED_COMMAND', 'SUPERVISED_ACTIVE'],
+    ['PILOT_WATCHDOG_TIMEOUT', 'FAULT_LOCKED'],
+    ['PILOT_MANUAL_OVERRIDE', 'STOPPED'],
+    ['PILOT_SOFTWARE_STOP', 'STOPPED'],
+    ['PILOT_INVALID_RECOVERY', 'FAULT_LOCKED'],
+    ['PILOT_RECOVERY', 'DISARMED'],
+    ['PILOT_UNSUPPORTED_ACTUATION', 'SUPERVISED_ACTIVE'],
+  ];
+  for (const [scenario, expected] of scenarios) {
+    await pilot.getByRole('button', { name: 'Preparar' }).click();
+    await expect(pilot.locator('p').nth(1)).toContainText('READY');
+    await pilot.getByRole('button', { name: 'Activar simulación' }).click();
+    await expect(pilot.locator('p').nth(1)).toContainText('SUPERVISED_ACTIVE');
+    await pilot.getByLabel('Escenario determinista').selectOption(scenario);
+    const response = page.waitForResponse(
+      (r) =>
+        r.url().endsWith('/__preview/mc35-pilot') &&
+        r.request().postDataJSON()?.action === 'scenario',
+    );
+    await pilot.getByRole('button', { name: 'Ejecutar escenario' }).click();
+    const result = await (await response).json();
+    expect(result.state.mode, scenario).toBe(expected);
+    if (
+      [
+        'PILOT_COMMAND_EXPIRED',
+        'PILOT_COMMAND_REPLAY',
+        'PILOT_UNAUTHORIZED_COMMAND',
+        'PILOT_INVALID_RECOVERY',
+        'PILOT_UNSUPPORTED_ACTUATION',
+      ].includes(scenario)
+    )
+      expect(result.result.accepted, scenario).toBe(false);
+    await expect(pilot.locator('p').nth(1)).toContainText(expected);
+    if (expected === 'SUPERVISED_ACTIVE')
+      await pilot.getByRole('button', { name: 'Desactivar' }).click();
+    else if (expected !== 'DISARMED')
+      await pilot.getByRole('button', { name: 'Recuperar' }).click();
+    await expect(pilot.locator('p').nth(1)).toContainText('DISARMED');
+  }
+});
+
+test('only one session controls a simulated vessel at a time', async ({ request }) => {
+  const headers = { Origin: 'http://127.0.0.1:4319' };
+  const first = (await (await request.get('/__preview/mc33-snapshot')).json()).position.session;
+  const second = (await (await request.get('/__preview/mc33-snapshot')).json()).position.session;
+  const vessel = 'DEMO-VESSEL-01';
+  const post = (session: string, action: string, payload: unknown) =>
+    request.post('/__preview/mc35-pilot', { headers, data: { session, vessel, action, payload } });
+  await post(first, 'simulation', { supervisor: true, fault: '' });
+  for (const type of ['prepare', 'arm'])
+    expect(
+      (await (await post(first, 'command', { id: type, type, issuedAt: Date.now() })).json())
+        .accepted,
+    ).toBe(true);
+  expect((await post(second, 'simulation', { supervisor: true, fault: '' })).status()).toBe(409);
+  expect((await (await post(second, 'read', {})).json()).mode).toBe('DISARMED');
+  expect(
+    (
+      await (
+        await post(first, 'command', { id: 'stop', type: 'stop', issuedAt: Date.now() })
+      ).json()
+    ).accepted,
+  ).toBe(true);
+  expect(
+    (
+      await (
+        await post(first, 'command', { id: 'recover', type: 'recover', issuedAt: Date.now() })
+      ).json()
+    ).accepted,
+  ).toBe(true);
+  expect((await post(second, 'simulation', { supervisor: true, fault: '' })).ok()).toBe(true);
+  expect(
+    (
+      await (
+        await post(second, 'command', { id: 'prepare', type: 'prepare', issuedAt: Date.now() })
+      ).json()
+    ).accepted,
+  ).toBe(true);
+  expect(
+    (
+      await (
+        await post(second, 'command', { id: 'disarm', type: 'disarm', issuedAt: Date.now() })
+      ).json()
+    ).accepted,
+  ).toBe(true);
+});
+
+test('alert history and acknowledgement cannot cross organizations', async ({ request }) => {
+  const headers = { Origin: 'http://127.0.0.1:4319' };
+  const snapshot = await (await request.get('/__preview/mc33-snapshot')).json();
+  const session = snapshot.position.session,
+    vessel = snapshot.position.vessel;
+  const post = (url: string, data: unknown) => request.post(url, { headers, data });
+  const started = await (await post('/__preview/mc35', { action: 'start', session })).json();
+  await post('/__preview/mc35-pilot', {
+    action: 'simulation',
+    session,
+    vessel,
+    payload: { supervisor: true, fault: '' },
+  });
+  for (const type of ['prepare', 'arm', 'stop'])
+    expect(
+      (
+        await (
+          await post('/__preview/mc35-pilot', {
+            action: 'command',
+            session,
+            vessel,
+            payload: { id: type, type, issuedAt: Date.now() },
+          })
+        ).json()
+      ).accepted,
+    ).toBe(true);
+  const a = await (
+    await post('/__preview/mc35-alerts', { action: 'read', session, vessel })
+  ).json();
+  const alertId = a.alerts.at(-1).id;
+  const switched = await (
+    await post('/__preview/mc35', {
+      action: 'switch',
+      token: started.token,
+      orgId: 'SIM-ORG-A',
+      target: 'SIM-ORG-B',
+    })
+  ).json();
+  const selected = await (
+    await post('/__preview/mc35', {
+      action: 'select-vessel',
+      token: switched.token,
+      orgId: 'SIM-ORG-B',
+      vesselId: 'DEMO-VESSEL-03',
+    })
+  ).json();
+  const other = selected.snapshot.position.session;
+  expect(
+    (await post('/__preview/mc35-alerts', { action: 'read', session: other, vessel })).status(),
+  ).toBe(403);
+  expect(
+    (
+      await post('/__preview/mc35-alerts', {
+        action: 'ack',
+        session: other,
+        vessel: 'DEMO-VESSEL-03',
+        id: alertId,
+      })
+    ).status(),
+  ).toBe(403);
+  expect(
+    (
+      await (
+        await post('/__preview/mc35-alerts', {
+          action: 'read',
+          session: other,
+          vessel: 'DEMO-VESSEL-03',
+        })
+      ).json()
+    ).alerts,
+  ).toHaveLength(0);
+  const back = await (
+    await post('/__preview/mc35', {
+      action: 'switch',
+      token: switched.token,
+      orgId: 'SIM-ORG-B',
+      target: 'SIM-ORG-A',
+    })
+  ).json();
+  const returned = await (
+    await post('/__preview/mc35', {
+      action: 'select-vessel',
+      token: back.token,
+      orgId: 'SIM-ORG-A',
+      vesselId: vessel,
+    })
+  ).json();
+  const resumed = returned.snapshot.position.session;
+  expect(
+    (
+      await (
+        await post('/__preview/mc35-alerts', { action: 'read', session: resumed, vessel })
+      ).json()
+    ).alerts.some((alert: { id: string }) => alert.id === alertId),
+  ).toBe(true);
+  await post('/__preview/mc35-pilot', {
+    action: 'simulation',
+    session: resumed,
+    vessel,
+    payload: { supervisor: true, fault: '' },
+  });
+  expect(
+    (
+      await (
+        await post('/__preview/mc35-pilot', {
+          action: 'command',
+          session: resumed,
+          vessel,
+          payload: { id: 'recover', type: 'recover', issuedAt: Date.now() },
+        })
+      ).json()
+    ).accepted,
+  ).toBe(true);
+});
+
+test('changing vessel stops an active simulation and restores its lock on return', async ({
+  request,
+}) => {
+  const headers = { Origin: 'http://127.0.0.1:4319' };
+  const snapshot = await (await request.get('/__preview/mc33-snapshot')).json();
+  const session = snapshot.position.session,
+    vessel = snapshot.position.vessel;
+  const post = async (url: string, data: unknown) => {
+    const response = await request.post(url, { headers, data });
+    expect(response.ok()).toBe(true);
+    return response.json();
+  };
+  const { token } = await post('/__preview/mc35', { action: 'start', session });
+  await post('/__preview/mc35-pilot', {
+    action: 'simulation',
+    session,
+    vessel,
+    payload: { supervisor: true, fault: '' },
+  });
+  for (const type of ['prepare', 'arm'])
+    expect(
+      (
+        await post('/__preview/mc35-pilot', {
+          action: 'command',
+          session,
+          vessel,
+          payload: { id: type, type, issuedAt: Date.now() },
+        })
+      ).accepted,
+    ).toBe(true);
+  await post('/__preview/mc35', {
+    action: 'select-vessel',
+    token,
+    orgId: 'SIM-ORG-A',
+    vesselId: 'DEMO-VESSEL-02',
+  });
+  const returned = await post('/__preview/mc35', {
+    action: 'select-vessel',
+    token,
+    orgId: 'SIM-ORG-A',
+    vesselId: vessel,
+  });
+  const resumed = returned.snapshot.position.session;
+  expect(
+    (await post('/__preview/mc35-pilot', { action: 'read', session: resumed, vessel })).mode,
+  ).toBe('STOPPED');
+  expect(
+    (
+      await post('/__preview/mc35-pilot', {
+        action: 'command',
+        session: resumed,
+        vessel,
+        payload: { id: 'blocked', type: 'target', target: 90, issuedAt: Date.now() },
+      })
+    ).accepted,
+  ).toBe(false);
+  await post('/__preview/mc35-pilot', {
+    action: 'simulation',
+    session: resumed,
+    vessel,
+    payload: { supervisor: true, fault: '' },
+  });
+  expect(
+    (
+      await post('/__preview/mc35-pilot', {
+        action: 'command',
+        session: resumed,
+        vessel,
+        payload: { id: 'recover', type: 'recover', issuedAt: Date.now() },
+      })
+    ).accepted,
+  ).toBe(true);
+});
+
+test('viewer cannot acknowledge a protected PILOT alert', async ({ request }) => {
+  const snapshot = await (await request.get('/__preview/mc33-snapshot')).json();
+  const session = snapshot.position.session,
+    vessel = snapshot.position.vessel;
+  const headers = { Origin: 'http://127.0.0.1:4319' };
+  const pilot = (action: string, payload: unknown) =>
+    request.post('/__preview/mc35-pilot', { headers, data: { action, session, vessel, payload } });
+  await pilot('simulation', { supervisor: true, fault: '' });
+  for (const type of ['prepare', 'arm', 'stop']) {
+    const response = await pilot('command', { id: type, type, issuedAt: Date.now() });
+    expect((await response.json()).accepted).toBe(true);
+  }
+  const read = () =>
+    request.post('/__preview/mc35-alerts', { headers, data: { action: 'read', session, vessel } });
+  const alert = (await (await read()).json()).alerts[0];
+  expect(alert.acknowledged).toBe(false);
+  const start = await request.post('/__preview/mc35', {
+    headers,
+    data: { action: 'start', session, actor: 'owner' },
+  });
+  expect(start.ok()).toBe(true);
+  const denied = await request.post('/__preview/mc35-alerts', {
+    headers,
+    data: { action: 'ack', session, vessel, id: alert.id },
+  });
+  expect(denied.status()).toBe(403);
+  expect((await (await read()).json()).alerts[0].acknowledged).toBe(false);
+  const fresh = await (await request.get('/__preview/mc33-snapshot')).json();
+  const adminSession = fresh.position.session;
+  expect(
+    (
+      await request.post('/__preview/mc35', {
+        headers,
+        data: { action: 'start', session: adminSession },
+      })
+    ).ok(),
+  ).toBe(true);
+  const adminPilot = (action: string, payload: unknown) =>
+    request.post('/__preview/mc35-pilot', {
+      headers,
+      data: { action, session: adminSession, vessel, payload },
+    });
+  await adminPilot('simulation', { supervisor: true, fault: '' });
+  expect(
+    (
+      await (
+        await adminPilot('command', { id: 'cleanup', type: 'recover', issuedAt: Date.now() })
+      ).json()
+    ).accepted,
+  ).toBe(true);
+});
+
+test('concurrent recovery is accepted only once through the MC32 safety boundary', async ({
+  request,
+}) => {
+  const snapshot = await (await request.get('/__preview/mc33-snapshot')).json();
+  const session = snapshot.position.session;
+  const vessel = snapshot.position.vessel;
+  const post = async (action: string, payload: unknown) => {
+    const response = await request.post('/__preview/mc35-pilot', {
+      headers: { Origin: 'http://127.0.0.1:4319' },
+      data: { action, session, vessel, payload },
+    });
+    expect(response.ok()).toBe(true);
+    return response.json();
+  };
+  await post('simulation', { supervisor: true, fault: '' });
+  const command = (id: string, type: string) => ({ id, type, issuedAt: Date.now() });
+  expect((await post('command', command('prepare', 'prepare'))).accepted).toBe(true);
+  expect((await post('command', command('arm', 'arm'))).accepted).toBe(true);
+  expect((await post('command', command('stop', 'stop'))).safetyContract).toBe(
+    'MC32_SIMULATED_STOP',
+  );
+  const recover = command('same-recovery', 'recover');
+  const results = await Promise.all([post('command', recover), post('command', recover)]);
+  expect(results.filter((result) => result.accepted)).toHaveLength(1);
+  expect(results.filter((result) => result.safetyContract === 'MC32_SIMULATED_RESET')).toHaveLength(
+    1,
+  );
+  expect((await post('read', {})).mode).toBe('DISARMED');
+});
+
+test('fictional owner can request assessment but cannot steer or access billing', async ({
+  page,
+}) => {
+  await page.locator('[data-module="professional"]').click();
+  const workspace = page.locator('mc35-workspace');
+  await workspace.getByLabel('Perfil ficticio').selectOption('owner');
+  await workspace.getByRole('button', { name: 'Iniciar sesión simulada' }).click();
+  await expect(workspace).toContainText('Canal profesional');
+  await workspace.getByLabel('Necesidades de la embarcación').fill('Solicitud sintética');
+  await workspace.getByRole('button', { name: 'Crear solicitud simulada' }).click();
+  await expect(workspace).toContainText('INTAKE');
+  await page.locator('[data-module="fleet"]').click();
+  await expect(workspace).not.toContainText('Suscripción y facturación simuladas');
+  await page.locator('[data-module="pilot"]').click();
+  await expect(page.locator('mc35-pilot')).toContainText('PILOT_UNAVAILABLE');
+});
+
+test('coordinator assigns an owner request only to the selected fictional professional', async ({
+  page,
+  context,
+}) => {
+  await page.locator('[data-module="professional"]').click();
+  const owner = page.locator('mc35-workspace');
+  await owner.getByLabel('Perfil ficticio').selectOption('owner');
+  await owner.getByRole('button', { name: 'Iniciar sesión simulada' }).click();
+  await owner.getByLabel('Necesidades de la embarcación').fill('Instalación sintética');
+  await owner.getByRole('button', { name: 'Crear solicitud simulada' }).click();
+  await expect(owner.locator('h3').filter({ hasText: 'INTAKE' })).toBeVisible();
+  const id = (await owner.locator('h3').filter({ hasText: 'INTAKE' }).innerText()).match(
+    /LEAD-\d+/,
+  )![0];
+  await owner.getByRole('button', { name: 'Evaluar compatibilidad' }).click();
+  await expect(owner).toContainText('INSUFFICIENT_INFORMATION');
+  await owner.getByRole('button', { name: 'Solicitar transición' }).click();
+  await expect(owner.locator('h3').filter({ hasText: 'ASSESSMENT_REQUESTED' })).toBeVisible();
+  const coordinatorPage = await context.newPage();
+  await coordinatorPage.goto('/internal/demo');
+  await expect(coordinatorPage.locator('[data-session-ready="true"]')).toBeVisible();
+  await coordinatorPage.locator('[data-module="professional"]').click();
+  const coordinator = coordinatorPage.locator('mc35-workspace');
+  await coordinator.getByLabel('Perfil ficticio').selectOption('coordinator');
+  await coordinator.getByRole('button', { name: 'Iniciar sesión simulada' }).click();
+  await coordinator.getByRole('button', { name: new RegExp(id) }).click();
+  await coordinator.getByRole('button', { name: 'Asignar profesional' }).click();
+  await expect(coordinator).toContainText('Asignado: SIM-INSTALLER');
+  const installerPage = await context.newPage();
+  await installerPage.goto('/internal/demo');
+  await expect(installerPage.locator('[data-session-ready="true"]')).toBeVisible();
+  await installerPage.locator('[data-module="professional"]').click();
+  const installer = installerPage.locator('mc35-workspace');
+  await installer.getByLabel('Perfil ficticio').selectOption('installer');
+  await installer.getByRole('button', { name: 'Iniciar sesión simulada' }).click();
+  await installer.getByRole('button', { name: new RegExp(id) }).click();
+  await installer.getByLabel('Estado solicitado').selectOption('DRAFT');
+  await installer.getByRole('button', { name: 'Solicitar transición' }).click();
+  await expect(installer.locator('h3').filter({ hasText: 'DRAFT' })).toBeVisible();
+});
+
+test('MC33 GNSS loss locks PILOT until synchronized recovery', async ({ page }) => {
+  await page.locator('[data-module="pilot"]').click();
+  const pilot = page.locator('mc35-pilot');
+  await expect(pilot).toContainText('DISARMED');
+  await pilot.getByLabel('Supervisión simulada presente').check();
+  await pilot.getByRole('button', { name: 'Preparar' }).click();
+  await expect(pilot).toContainText('READY');
+  await pilot.getByRole('button', { name: 'Activar simulación' }).click();
+  await expect(pilot).toContainText('SUPERVISED_ACTIVE');
+  const loss = page.waitForResponse(
+    (response) =>
+      response.url().includes('/__preview/mc35-navigation') &&
+      response.request().method() === 'POST',
+  );
+  await page.locator('[data-scenario]').selectOption('GNSS_LOSS');
+  expect((await loss).ok()).toBe(true);
+  await expect(page.locator('main')).toContainText(
+    'Navegación sincronizada con servidor simulado.',
+  );
+  await expect(pilot).toContainText('FAULT_LOCKED');
+  await pilot.getByRole('button', { name: 'Recuperar' }).click();
+  await expect(pilot).toContainText('Comando rechazado');
+  const restored = page.waitForResponse(
+    (response) =>
+      response.url().includes('/__preview/mc35-navigation') &&
+      response.request().method() === 'POST',
+  );
+  await page.locator('[data-scenario]').selectOption('GNSS_RECOVERY');
+  expect((await restored).ok()).toBe(true);
+  await expect(page.locator('main')).toContainText(
+    'Navegación sincronizada con servidor simulado.',
+  );
+  await pilot.getByRole('button', { name: 'Recuperar' }).click();
+  await expect(pilot).toContainText('DISARMED');
+});
+
+for (const [fault, recovery] of [
+  ['SENSOR_DISCONNECTED', 'SENSOR_RECOVERY'],
+  ['HUB_DISCONNECTED', 'HUB_RECOVERY'],
+] as const) {
+  test(`MC34 ${fault} inhibits PILOT until ${recovery}`, async ({ page }) => {
+    await page.locator('[data-module="pilot"]').click();
+    const pilot = page.locator('mc35-pilot');
+    await expect(pilot).toContainText('DISARMED');
+    await pilot.getByLabel('Supervisión simulada presente').check();
+    await pilot.getByRole('button', { name: 'Preparar' }).click();
+    await expect(pilot).toContainText('READY');
+    await pilot.getByRole('button', { name: 'Activar simulación' }).click();
+    await expect(pilot).toContainText('SUPERVISED_ACTIVE');
+    await page.locator('[data-module="hub"]').click();
+    const hub = page.locator('mc34-demo');
+    await hub.getByLabel('Escenario MC-34').selectOption(fault);
+    await expect(hub).toContainText('Escenario sincronizado con servidor simulado.');
+    await page.locator('[data-module="pilot"]').click();
+    await expect(pilot).toContainText('FAULT_LOCKED');
+    await pilot.getByRole('button', { name: 'Recuperar' }).click();
+    await expect(pilot).toContainText('Comando rechazado');
+    await expect(pilot).toContainText('FAULT_LOCKED');
+    await page.locator('[data-module="hub"]').click();
+    await hub.getByLabel('Escenario MC-34').selectOption(recovery);
+    await expect(hub).toContainText('Escenario sincronizado con servidor simulado.');
+    await page.locator('[data-module="pilot"]').click();
+    await expect(pilot).toContainText('FAULT_LOCKED');
+    await pilot.getByLabel('Supervisión simulada presente').check();
+    await pilot.getByRole('button', { name: 'Recuperar' }).click();
+    await expect(pilot).toContainText('DISARMED');
+  });
+}
+
+for (const [module, disconnect, reconnect] of [
+  ['hub', 'Desconectar HUB', 'Conectar HUB'],
+  ['sense', 'Cambiar conexión del sensor', 'Cambiar conexión del sensor'],
+] as const) {
+  test(`manual ${module} disconnection inhibits PILOT and reconnection permits recovery`, async ({
+    page,
+  }) => {
+    await page.locator('[data-module="pilot"]').click();
+    const pilot = page.locator('mc35-pilot');
+    await expect(pilot).toContainText('DISARMED');
+    await pilot.getByLabel('Supervisión simulada presente').check();
+    await pilot.getByRole('button', { name: 'Preparar' }).click();
+    await expect(pilot).toContainText('READY');
+    await pilot.getByRole('button', { name: 'Activar simulación' }).click();
+    await expect(pilot).toContainText('SUPERVISED_ACTIVE');
+    await page.locator(`[data-module="${module}"]`).click();
+    const instrument = page.locator('mc34-demo');
+    await instrument.getByRole('button', { name: disconnect }).click();
+    await expect(instrument).toContainText('Control sincronizado con servidor simulado.');
+    await expect(instrument.locator('[data-state]').first()).toHaveAttribute(
+      'data-state',
+      'disconnected',
+    );
+    await page.locator('[data-module="pilot"]').click();
+    await expect(pilot).toContainText('FAULT_LOCKED');
+    await pilot.getByRole('button', { name: 'Recuperar' }).click();
+    await expect(pilot).toContainText('Comando rechazado');
+    await page.locator(`[data-module="${module}"]`).click();
+    await instrument.getByRole('button', { name: reconnect }).click();
+    await expect(instrument.locator('[data-state]').first()).not.toHaveAttribute(
+      'data-state',
+      'disconnected',
+    );
+    await page.locator('[data-module="sense"]').click();
+    await instrument.getByLabel('Velocidad simulada (m/s)').fill('3');
+    await instrument.getByRole('button', { name: 'Enviar medición' }).click();
+    await expect(instrument.locator('[data-state]').first()).toHaveAttribute(
+      'data-state',
+      'normal',
+    );
+    await page.locator('[data-module="pilot"]').click();
+    await expect(pilot).toContainText('FAULT_LOCKED');
+    await pilot.getByLabel('Supervisión simulada presente').check();
+    await pilot.getByRole('button', { name: 'Recuperar' }).click();
+    await expect(pilot).toContainText('DISARMED');
+  });
+}
+
+test('PILOT supervises a simulated heading, inhibits commands on stop and recovers', async ({
+  page,
+}) => {
+  await page.locator('[data-module="pilot"]').click();
+  const pilot = page.locator('mc35-pilot');
+  await expect(pilot).toContainText('DISARMED');
+  await pilot.getByRole('button', { name: 'Preparar' }).click();
+  await expect(pilot).toContainText('Comando rechazado');
+  await pilot.getByLabel('Supervisión simulada presente').check();
+  await expect(pilot.getByRole('button', { name: 'Preparar' })).toBeEnabled();
+  await pilot.getByRole('button', { name: 'Preparar' }).click();
+  await expect(pilot).toContainText('READY');
+  await pilot.getByRole('button', { name: 'Activar simulación' }).click();
+  await expect(pilot).toContainText('SUPERVISED_ACTIVE');
+  await pilot.getByLabel('Rumbo objetivo').fill('180');
+  await pilot.getByRole('button', { name: 'Fijar objetivo' }).click();
+  await expect(pilot).toContainText('Objetivo: 180');
+  await pilot.getByRole('button', { name: 'Avanzar simulación' }).click();
+  const stopResponse = page.waitForResponse(
+    (response) =>
+      response.url().endsWith('/__preview/mc35-pilot') &&
+      response.request().postDataJSON()?.payload?.type === 'stop',
+  );
+  await pilot.getByRole('button', { name: 'Parada de software' }).click();
+  expect((await (await stopResponse).json()).safetyContract).toBe('MC32_SIMULATED_STOP');
+  await expect(pilot).toContainText('STOPPED');
+  await pilot.getByRole('button', { name: 'Fijar objetivo' }).click();
+  await expect(pilot).toContainText('Comando rechazado');
+  const resetResponse = page.waitForResponse(
+    (response) =>
+      response.url().endsWith('/__preview/mc35-pilot') &&
+      response.request().postDataJSON()?.payload?.type === 'recover',
+  );
+  await pilot.getByRole('button', { name: 'Recuperar' }).click();
+  expect((await (await resetResponse).json()).safetyContract).toBe('MC32_SIMULATED_RESET');
+  await expect(pilot).toContainText('DISARMED');
+});
+
+test('FLEET switches organizations and applies simulated billing events', async ({ page }) => {
+  await page.locator('[data-module="fleet"]').click();
+  const workspace = page.locator('mc35-workspace');
+  await workspace.getByRole('button', { name: 'Iniciar sesión simulada' }).click();
+  await expect(workspace).toContainText('DEMO-VESSEL-01');
+  await workspace.getByRole('button', { name: 'Inspeccionar DEMO-VESSEL-02' }).click();
+  await expect(page.locator('.vessel')).toContainText('DEMO-VESSEL-02');
+  await workspace.getByRole('button', { name: 'Simular fallo de pago' }).click();
+  await expect(workspace).toContainText('PAYMENT_FAILED');
+  await workspace.getByRole('button', { name: 'Simular pago correcto' }).click();
+  await expect(workspace).toContainText('SIMULATED_PAID');
+  await workspace.getByLabel('Organización simulada').selectOption('SIM-ORG-B');
+  await expect(workspace).toContainText('DEMO-VESSEL-03');
+  await expect(workspace).not.toContainText('DEMO-VESSEL-01');
+  await workspace.getByRole('button', { name: 'Inspeccionar DEMO-VESSEL-03' }).click();
+  await expect(page.locator('.vessel')).toContainText('DEMO-VESSEL-03');
+});
+
+test('a PILOT fault changes the shared vessel status in FLEET', async ({ page }) => {
+  await page.locator('[data-module="pilot"]').click();
+  const pilot = page.locator('mc35-pilot');
+  await expect(pilot).toContainText('DISARMED');
+  await pilot.getByLabel('Supervisión simulada presente').check();
+  await pilot.getByRole('button', { name: 'Preparar' }).click();
+  await expect(pilot).toContainText('READY');
+  await pilot.getByRole('button', { name: 'Activar simulación' }).click();
+  await expect(pilot).toContainText('SUPERVISED_ACTIVE');
+  await pilot.getByLabel('Escenario determinista').selectOption('PILOT_GNSS_LOSS');
+  await pilot.getByRole('button', { name: 'Ejecutar escenario' }).click();
+  await expect(pilot).toContainText('FAULT_LOCKED');
+  await page.locator('[data-module="watch"]').click();
+  await expect(page.getByTestId('watch-pilot-status')).toContainText('FAULT_LOCKED');
+  await expect(page.getByTestId('watch-pilot-alert').last()).toContainText('pendiente');
+  await page
+    .getByRole('button', { name: /Reconocer alerta PILOT/ })
+    .last()
+    .click();
+  await expect(page.getByTestId('watch-pilot-alert').last()).toContainText('reconocida');
+  await page.locator('[data-module="fleet"]').click();
+  const workspace = page.locator('mc35-workspace');
+  await workspace.getByRole('button', { name: 'Iniciar sesión simulada' }).click();
+  await expect(workspace.getByRole('row').filter({ hasText: 'DEMO-VESSEL-01' })).toContainText(
+    'DEGRADED',
+  );
+  await workspace.getByRole('button', { name: 'Inspeccionar DEMO-VESSEL-01' }).click();
+  await expect(workspace).toContainText('PILOT-ALERT-');
+  await expect(workspace).toContainText('reconocida');
+  await workspace.getByRole('button', { name: 'Inspeccionar DEMO-VESSEL-02' }).click();
+  await expect(page.locator('.vessel')).toContainText('DEMO-VESSEL-02');
+  await workspace.getByRole('button', { name: 'Inspeccionar DEMO-VESSEL-01' }).click();
+  await expect(page.locator('.vessel')).toContainText('DEMO-VESSEL-01');
+  await expect(workspace).toContainText('PILOT-ALERT-');
+  await page.locator('[data-module="pilot"]').click();
+  await expect(page.locator('mc35-pilot')).toContainText('FAULT_LOCKED');
+  await page.locator('mc35-pilot').getByLabel('Supervisión simulada presente').check();
+  await page.locator('mc35-pilot').getByRole('button', { name: 'Recuperar' }).click();
+  await expect(page.locator('mc35-pilot')).toContainText('DISARMED');
+  await page.locator('[data-module="watch"]').click();
+  await expect(page.getByTestId('watch-pilot-alert').last()).toContainText('recuperada');
+});
+
+test('nine-family journey follows one vessel through fault, recovery and professional intake', async ({
+  page,
+}) => {
+  for (const module of ['nav', 'ais', 'weather', 'hub', 'sense', 'display', 'watch']) {
+    const tab = page.locator(`[data-module="${module}"]`);
+    await tab.click();
+    await expect(tab).toHaveAttribute('aria-pressed', 'true');
+    await expect(page.locator('.vessel')).toContainText('DEMO-VESSEL-01');
+  }
+  await page.locator('[data-module="pilot"]').click();
+  const pilot = page.locator('mc35-pilot');
+  await expect(pilot).toContainText('DISARMED');
+  await pilot.getByLabel('Supervisión simulada presente').check();
+  await pilot.getByRole('button', { name: 'Preparar' }).click();
+  await expect(pilot).toContainText('READY');
+  await pilot.getByRole('button', { name: 'Activar simulación' }).click();
+  await expect(pilot).toContainText('SUPERVISED_ACTIVE');
+  await pilot.getByLabel('Escenario determinista').selectOption('PILOT_GNSS_LOSS');
+  await pilot.getByRole('button', { name: 'Ejecutar escenario' }).click();
+  await expect(pilot).toContainText('FAULT_LOCKED');
+  await page.locator('[data-module="watch"]').click();
+  await expect(page.getByTestId('watch-pilot-status')).toContainText('FAULT_LOCKED');
+  await page.locator('[data-module="fleet"]').click();
+  const workspace = page.locator('mc35-workspace');
+  await workspace.getByRole('button', { name: 'Iniciar sesión simulada' }).click();
+  await expect(workspace.getByRole('row').filter({ hasText: 'DEMO-VESSEL-01' })).toContainText(
+    'DEGRADED',
+  );
+  await page.locator('[data-module="pilot"]').click();
+  await expect(pilot).toContainText('FAULT_LOCKED');
+  await pilot.getByLabel('Supervisión simulada presente').check();
+  await pilot.getByLabel('Fallo simulado').selectOption('gnss');
+  await pilot.getByLabel('Fallo simulado').selectOption('');
+  await pilot.getByRole('button', { name: 'Recuperar' }).click();
+  await expect(pilot).toContainText('DISARMED');
+  await page.locator('[data-module="professional"]').click();
+  await workspace
+    .getByLabel('Necesidades de la embarcación')
+    .fill('Solicitud de instalación simulada');
+  await workspace.getByRole('button', { name: 'Crear solicitud simulada' }).click();
+  await expect(workspace).toContainText('LEAD-');
+  await expect(workspace).toContainText('Disponibilidad comercial según MC-25');
+  await expect(workspace).toContainText('NOT_ORDERABLE');
+  await workspace.getByText('Cuestionario de compatibilidad (contrato MC-24)').click();
+  await expect(workspace.getByLabel(/GQ-01/)).toBeVisible();
+  await expect(workspace).toContainText('tipo de embarcación es');
+  await page.getByRole('button', { name: 'English' }).click();
+  await expect(workspace).toContainText('Vessel type and intended use');
+  await page.getByRole('button', { name: 'Español' }).click();
+  await workspace.getByRole('button', { name: 'Evaluar compatibilidad' }).click();
+  await expect(workspace).toContainText('INSUFFICIENT_INFORMATION');
+  await workspace.getByRole('button', { name: 'Solicitar transición' }).click();
+  await workspace.getByLabel('Estado solicitado').selectOption('DRAFT');
+  await workspace.getByRole('button', { name: 'Solicitar transición' }).click();
+  await expect(workspace).toContainText('Workflow: DRAFT');
+  await workspace.getByRole('button', { name: 'Revisar borrador' }).click();
+  await expect(workspace).toContainText('Synthetic draft revised');
+});
+
+test('professional intake uses compatibility triage, transitions, draft and audit history', async ({
+  page,
+}) => {
+  await page.locator('[data-module="professional"]').click();
+  const workspace = page.locator('mc35-workspace');
+  await workspace.getByRole('button', { name: 'Iniciar sesión simulada' }).click();
+  await workspace
+    .getByLabel('Necesidades de la embarcación')
+    .fill('Instalación sintética de navegación');
+  await workspace.getByRole('button', { name: 'Crear solicitud simulada' }).click();
+  await expect(workspace).toContainText('LEAD-');
+  await workspace.getByRole('button', { name: 'Evaluar compatibilidad' }).click();
+  await expect(workspace).toContainText('INSUFFICIENT_INFORMATION');
+  await workspace.getByLabel('Estado solicitado').selectOption('CONDITIONAL_APPROVAL');
+  await workspace.getByRole('button', { name: 'Solicitar transición' }).click();
+  await expect(workspace).toContainText('Operación rechazada');
+  await workspace.getByLabel('Estado solicitado').selectOption('ASSESSMENT_REQUESTED');
+  await workspace.getByRole('button', { name: 'Solicitar transición' }).click();
+  await expect(workspace).toContainText('ASSESSMENT_REQUESTED');
+  await workspace.getByLabel('Estado solicitado').selectOption('DRAFT');
+  await workspace.getByRole('button', { name: 'Solicitar transición' }).click();
+  await expect(workspace).toContainText('Workflow: DRAFT');
+  await workspace.getByRole('button', { name: 'Revisar borrador' }).click();
+  await expect(workspace).toContainText('Synthetic draft revised');
+  await workspace.getByLabel('Seguimiento').fill('Contactar en una semana');
+  await workspace.getByRole('button', { name: 'Registrar actividad' }).click();
+  await expect(workspace).toContainText('Follow-up: Contactar en una semana');
+});
+
+test('HTTP rejects a foreign vessel, foreign billing and the rotated session', async ({
+  request,
+}) => {
+  const snapshot = await (await request.get('/__preview/mc33-snapshot')).json();
+  const post = async (data: object) =>
+    (
+      await request.post('/__preview/mc35', {
+        headers: { Origin: 'http://127.0.0.1:4319' },
+        data,
+      })
+    ).json();
+  const started = await post({ action: 'start', session: snapshot.position.session });
+  expect(started.token).toBeTruthy();
+  const oldToken = started.token;
+  const context = { token: oldToken, orgId: 'SIM-ORG-A' };
+  const selected = await post({ ...context, action: 'select-vessel', vesselId: 'DEMO-VESSEL-02' });
+  expect(selected.snapshot.position.vessel).toBe('DEMO-VESSEL-02');
+  const oldPilot = await request.post('/__preview/mc35-pilot', {
+    headers: { Origin: 'http://127.0.0.1:4319' },
+    data: { action: 'read', session: snapshot.position.session, vessel: 'DEMO-VESSEL-01' },
+  });
+  expect(oldPilot.status()).toBe(403);
+  expect((await post({ ...context, action: 'vessel', vesselId: 'DEMO-VESSEL-01' })).vessel.id).toBe(
+    'DEMO-VESSEL-01',
+  );
+  expect(await post({ ...context, action: 'vessel', vesselId: 'DEMO-VESSEL-03' })).toEqual({
+    error: 'NOT_FOUND_OR_FORBIDDEN',
+  });
+  expect(await post({ token: oldToken, orgId: 'SIM-ORG-B', action: 'billing' })).toEqual({
+    error: 'NOT_FOUND_OR_FORBIDDEN',
+  });
+  const switched = await post({ ...context, action: 'switch', target: 'SIM-ORG-B' });
+  expect(switched.token).toBeTruthy();
+  const invalidatedPilot = await request.post('/__preview/mc35-pilot', {
+    headers: { Origin: 'http://127.0.0.1:4319' },
+    data: { action: 'read', session: selected.snapshot.position.session, vessel: 'DEMO-VESSEL-02' },
+  });
+  expect(invalidatedPilot.status()).toBe(403);
+  const next = await post({
+    token: switched.token,
+    orgId: 'SIM-ORG-B',
+    action: 'select-vessel',
+    vesselId: 'DEMO-VESSEL-03',
+  });
+  expect(next.snapshot.position.vessel).toBe('DEMO-VESSEL-03');
+  expect(await post({ ...context, action: 'billing' })).toEqual({
+    error: 'NOT_FOUND_OR_FORBIDDEN',
+  });
+  expect(
+    (await post({ token: switched.token, orgId: 'SIM-ORG-B', action: 'billing' })).subscription
+      .synthetic,
+  ).toBe(true);
+});
+
+for (const width of [320, 390, 768, 1440]) {
+  test(`MC35 controls are accessible without overflow at ${width}px`, async ({
+    page,
+  }, testInfo) => {
+    await page.setViewportSize({ width, height: 900 });
+    for (const module of ['pilot', 'fleet', 'professional']) {
+      await page.locator(`[data-module="${module}"]`).click();
+      if (module === 'pilot') {
+        const pilot = page.locator('mc35-pilot');
+        await expect(pilot.getByLabel('Supervisión simulada presente')).toBeVisible();
+        for (const button of await pilot.getByRole('button').all()) {
+          const box = await button.boundingBox();
+          expect(box && box.height >= 44 && box.width >= 44, 'PILOT touch target').toBe(true);
+        }
+      }
+      if (module === 'fleet')
+        await page.getByRole('button', { name: 'Iniciar sesión simulada' }).click();
+      await expect(page.locator(`[data-module="${module}"]`)).toHaveAttribute(
+        'aria-pressed',
+        'true',
+      );
+      expect(
+        await page.evaluate(
+          () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
+        ),
+        `${module} overflow`,
+      ).toBeLessThanOrEqual(1);
+      const results = await new AxeBuilder({ page }).analyze();
+      expect(results.violations, `${module} accessibility at ${width}px`).toEqual([]);
+      await page.screenshot({
+        path: testInfo.outputPath(`${module}-${width}.png`),
+        fullPage: true,
+      });
+    }
+  });
+}
+
+test('MC35 navigation and key controls work in English and Spanish', async ({ page }) => {
+  await page.locator('[data-module="pilot"]').focus();
+  await page.keyboard.press('Enter');
+  await expect(page.getByLabel('Supervisión simulada presente')).toBeVisible();
+  await page.getByRole('button', { name: 'English' }).click();
+  await expect(page.getByLabel('Simulated supervision present')).toBeVisible();
+  await page.locator('[data-module="fleet"]').click();
+  await expect(page.getByRole('button', { name: 'Start simulated session' })).toBeVisible();
+  await page.getByRole('button', { name: 'Español' }).click();
+  await expect(page.getByRole('button', { name: 'Iniciar sesión simulada' })).toBeVisible();
+});

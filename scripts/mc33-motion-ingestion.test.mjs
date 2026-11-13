@@ -58,3 +58,29 @@ test('shared MC-32 contract feeds only authorized synthetic observations and rec
     ingestion.close();
   }
 });
+
+test('MC-32 grants are restricted to the selected synthetic device', async () => {
+  const marine = process.env.MC32_OPEN_MARINE_PATH ?? resolve('../open-marine-mc32');
+  const contract = await import(
+    pathToFileURL(resolve(marine, 'marine-data-contract/dist/index.js'))
+  );
+  const now = () => Date.parse('2026-01-01T12:00:01.000Z');
+  const stamp = new Date(now() - 1).toISOString();
+  const first = createMc33MotionIngestion(contract, now, 'DEMO-VESSEL-01');
+  const second = createMc33MotionIngestion(contract, now, 'DEMO-VESSEL-02');
+  try {
+    const sample = mc33MotionSample('heading', 'one', Math.PI, stamp, 'DEMO-VESSEL-02');
+    assert.equal(first.submit(sample), 'IDENTITY_MISMATCH');
+    assert.equal(first.read().heading, null);
+    assert.equal(
+      first.submit(mc33MotionSample('heading', 'own', Math.PI / 2, stamp, 'DEMO-VESSEL-01')),
+      'ADMITTED',
+    );
+    assert.equal(first.read().heading.value, 90);
+    assert.equal(second.submit(sample), 'ADMITTED');
+    assert.equal(second.read().provenance.deviceId, 'DEMO-VESSEL-02');
+  } finally {
+    first.close();
+    second.close();
+  }
+});
