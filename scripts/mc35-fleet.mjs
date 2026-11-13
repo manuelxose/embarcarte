@@ -1,5 +1,6 @@
 // Server-only synthetic fleet boundary. No production identities, payments or vessel control.
 import { randomBytes } from 'node:crypto';
+import { createMc35Billing } from './mc35-billing.mjs';
 
 export function createMc35Fleet({
   now = Date.now,
@@ -31,19 +32,7 @@ export function createMc35Fleet({
       },
     ],
   ]);
-  const subscriptions = new Map(
-    [...organizations.keys()].map((id) => [
-      id,
-      {
-        plan: 'SIM-DEMO',
-        status: 'ACTIVE',
-        periodEnd: now() + 30 * 86400000,
-        version: 0,
-        invoices: [],
-        events: [],
-      },
-    ]),
-  );
+  const subscriptions = createMc35Billing(organizations.keys(), now);
   const sessions = new Map();
   const linkedPreviewSessions = new Set();
   const assignments = Object.fromEntries(
@@ -85,11 +74,6 @@ export function createMc35Fleet({
   const allowedVessel = (ctx, vesselId) =>
     ctx.org.vessels.includes(vesselId) &&
     (ctx.role === 'admin' || (assignments[ctx.session.user] || []).includes(vesselId));
-  const billing = (sub) => ({
-    ...clone(sub),
-    entitlement: sub.status === 'ACTIVE' && sub.periodEnd > now() ? 'ACTIVE' : 'INACTIVE',
-    synthetic: true,
-  });
   return {
     previewContext(token, orgId) {
       const ctx = context(token, orgId);
@@ -191,6 +175,8 @@ export function createMc35Fleet({
     vessels(token, orgId, status) {
       const ctx = context(token, orgId);
       if (!ctx) return denied();
+      if (subscriptions.read(orgId).entitlement !== 'ACTIVE')
+        return { error: 'ENTITLEMENT_INACTIVE' };
       const vessels = ctx.org.vessels
         .filter((id) => allowedVessel(ctx, id))
         .map((id) => {
@@ -209,6 +195,8 @@ export function createMc35Fleet({
     vessel(token, orgId, vesselId) {
       const ctx = context(token, orgId);
       if (!ctx || !allowedVessel(ctx, vesselId)) return denied();
+      if (subscriptions.read(orgId).entitlement !== 'ACTIVE')
+        return { error: 'ENTITLEMENT_INACTIVE' };
       const telemetry = readTelemetry(vesselId, {
         token,
         orgId,
@@ -221,45 +209,11 @@ export function createMc35Fleet({
     },
     billing(token, orgId) {
       if (!context(token, orgId, ['admin'])) return denied();
-      return { subscription: billing(subscriptions.get(orgId)) };
+      return { subscription: subscriptions.read(orgId) };
     },
     changeBilling(token, orgId, input) {
       if (!context(token, orgId, ['admin'])) return denied();
-      if (!input || typeof input !== 'object' || Array.isArray(input))
-        return { error: 'INVALID_EVENT' };
-      const { eventId, type, version, plan } = input;
-      const sub = subscriptions.get(orgId);
-      if (typeof eventId !== 'string' || !/^[A-Za-z0-9_-]{1,80}$/.test(eventId))
-        return { error: 'INVALID_EVENT' };
-      if (sub.events.some((e) => e.id === eventId)) return { error: 'DUPLICATE_EVENT' };
-      if (version !== sub.version) return { error: 'VERSION_CONFLICT' };
-      if (!['PAYMENT_SUCCESS', 'PAYMENT_FAILURE', 'CANCEL', 'CHANGE_PLAN'].includes(type))
-        return { error: 'INVALID_EVENT' };
-      if (type === 'CHANGE_PLAN' && !['SIM-DEMO', 'SIM-EXTENDED'].includes(plan))
-        return { error: 'INVALID_PLAN' };
-      if (sub.status === 'CANCELLED') return { error: 'INVALID_STATE' };
-      if (type === 'PAYMENT_SUCCESS') {
-        sub.status = 'ACTIVE';
-        sub.periodEnd = Math.max(now(), sub.periodEnd) + 30 * 86400000;
-        sub.invoices.push({
-          id: `SIM-INVOICE-${eventId}`,
-          amount: 0,
-          currency: 'SIMULATED',
-          status: 'SIMULATED_PAID',
-        });
-      } else if (type === 'PAYMENT_FAILURE') {
-        sub.status = 'PAYMENT_FAILED';
-        sub.invoices.push({
-          id: `SIM-INVOICE-${eventId}`,
-          amount: 0,
-          currency: 'SIMULATED',
-          status: 'SIMULATED_FAILED',
-        });
-      } else if (type === 'CANCEL') sub.status = 'CANCELLED';
-      else sub.plan = plan;
-      sub.version++;
-      sub.events.push({ id: eventId, type, at: now() });
-      return { subscription: billing(sub) };
+      return subscriptions.change(orgId, input);
     },
   };
 }

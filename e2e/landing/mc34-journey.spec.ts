@@ -5,6 +5,10 @@ test('vessel journey transfers measurements, degrades and recovers, and delivers
 }) => {
   await page.goto('/internal/demo');
   await expect(page.locator('[data-session-ready="true"]')).toBeVisible();
+  await page.locator('[data-module="fleet"]').click();
+  await page.locator('#mc35-credential').fill('test-only-admin-credential');
+  await page.getByRole('button', { name: 'Iniciar sesión simulada' }).click();
+  await expect(page.locator('#mc35-org')).toBeVisible();
   await page.locator('[data-module="hub"]').click();
   await expect(page.locator('mc34-demo')).toContainText('SIM-SENSE');
   await expect(page.locator('mc34-demo')).toContainText('Aceptadas / rechazadas: 1 / 0');

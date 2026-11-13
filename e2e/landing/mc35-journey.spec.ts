@@ -1,9 +1,19 @@
 import { expect, test } from '@playwright/test';
 import AxeBuilder from '@axe-core/playwright';
 
-test.beforeEach(async ({ page }) => {
+test.beforeEach(async ({ page }, testInfo) => {
   await page.goto('/internal/demo');
   await expect(page.locator('[data-session-ready="true"]')).toBeVisible();
+  if (
+    /offline interval|named PILOT scenarios|GNSS loss locks|PILOT supervises|PILOT fault changes|nine-family journey|MC34 .*PILOT|manual .*connection permits recovery|controls are accessible|navigation and key controls/.test(
+      testInfo.title,
+    )
+  ) {
+    await page.locator('[data-module="fleet"]').click();
+    await page.locator('#mc35-credential').fill('test-only-admin-credential');
+    await page.getByRole('button', { name: 'Iniciar sesión simulada' }).click();
+    await expect(page.locator('#mc35-org')).toBeVisible();
+  }
 });
 
 test('switching an active preview to an owner profile stops it before removing authority', async ({
@@ -11,8 +21,15 @@ test('switching an active preview to an owner profile stops it before removing a
 }) => {
   const headers = { Origin: 'http://127.0.0.1:4319' };
   const snapshot = await (await request.get('/__preview/mc33-snapshot')).json();
-  const session = snapshot.position.session,
-    vessel = snapshot.position.vessel;
+  let session = snapshot.position.session;
+  const vessel = snapshot.position.vessel;
+  const login = await (
+    await request.post('/__preview/mc35', {
+      headers,
+      data: { action: 'start', session, credential: 'test-only-admin-credential' },
+    })
+  ).json();
+  expect(login.token).toBeTruthy();
   const pilot = (action: string, payload: unknown) =>
     request.post('/__preview/mc35-pilot', { headers, data: { action, session, vessel, payload } });
   expect((await pilot('simulation', { supervisor: true, fault: '' })).ok()).toBe(true);
@@ -20,11 +37,24 @@ test('switching an active preview to an owner profile stops it before removing a
     expect(
       (await (await pilot('command', { id: type, type, issuedAt: Date.now() })).json()).accepted,
     ).toBe(true);
+  const logout = await (
+    await request.post('/__preview/mc35', {
+      headers,
+      data: { action: 'logout', token: login.token, orgId: 'SIM-ORG-A' },
+    })
+  ).json();
+  expect(logout.loggedOut).toBe(true);
+  session = logout.snapshot.position.session;
   expect(
     (
       await request.post('/__preview/mc35', {
         headers,
-        data: { action: 'start', session, actor: 'owner' },
+        data: {
+          action: 'start',
+          session,
+          actor: 'owner',
+          credential: 'test-only-owner-credential',
+        },
       })
     ).ok(),
   ).toBe(true);
@@ -40,7 +70,7 @@ test('switching an active preview to an owner profile stops it before removing a
     (
       await request.post('/__preview/mc35', {
         headers,
-        data: { action: 'start', session: adminSession },
+        data: { action: 'start', session: adminSession, credential: 'test-only-admin-credential' },
       })
     ).ok(),
   ).toBe(true);
@@ -144,6 +174,15 @@ test('only one session controls a simulated vessel at a time', async ({ request 
   const first = (await (await request.get('/__preview/mc33-snapshot')).json()).position.session;
   const second = (await (await request.get('/__preview/mc33-snapshot')).json()).position.session;
   const vessel = 'DEMO-VESSEL-01';
+  for (const session of [first, second])
+    expect(
+      (
+        await request.post('/__preview/mc35', {
+          headers,
+          data: { action: 'start', session, credential: 'test-only-admin-credential' },
+        })
+      ).ok(),
+    ).toBe(true);
   const post = (session: string, action: string, payload: unknown) =>
     request.post('/__preview/mc35-pilot', { headers, data: { session, vessel, action, payload } });
   await post(first, 'simulation', { supervisor: true, fault: '' });
@@ -191,7 +230,13 @@ test('alert history and acknowledgement cannot cross organizations', async ({ re
   const session = snapshot.position.session,
     vessel = snapshot.position.vessel;
   const post = (url: string, data: unknown) => request.post(url, { headers, data });
-  const started = await (await post('/__preview/mc35', { action: 'start', session })).json();
+  const started = await (
+    await post('/__preview/mc35', {
+      action: 'start',
+      session,
+      credential: 'test-only-admin-credential',
+    })
+  ).json();
   await post('/__preview/mc35-pilot', {
     action: 'simulation',
     session,
@@ -312,7 +357,11 @@ test('changing vessel stops an active simulation and restores its lock on return
     expect(response.ok()).toBe(true);
     return response.json();
   };
-  const { token } = await post('/__preview/mc35', { action: 'start', session });
+  const { token } = await post('/__preview/mc35', {
+    action: 'start',
+    session,
+    credential: 'test-only-admin-credential',
+  });
   await post('/__preview/mc35-pilot', {
     action: 'simulation',
     session,
@@ -376,9 +425,16 @@ test('changing vessel stops an active simulation and restores its lock on return
 
 test('viewer cannot acknowledge a protected PILOT alert', async ({ request }) => {
   const snapshot = await (await request.get('/__preview/mc33-snapshot')).json();
-  const session = snapshot.position.session,
-    vessel = snapshot.position.vessel;
+  let session = snapshot.position.session;
+  const vessel = snapshot.position.vessel;
   const headers = { Origin: 'http://127.0.0.1:4319' };
+  const login = await (
+    await request.post('/__preview/mc35', {
+      headers,
+      data: { action: 'start', session, credential: 'test-only-admin-credential' },
+    })
+  ).json();
+  expect(login.token).toBeTruthy();
   const pilot = (action: string, payload: unknown) =>
     request.post('/__preview/mc35-pilot', { headers, data: { action, session, vessel, payload } });
   await pilot('simulation', { supervisor: true, fault: '' });
@@ -390,9 +446,16 @@ test('viewer cannot acknowledge a protected PILOT alert', async ({ request }) =>
     request.post('/__preview/mc35-alerts', { headers, data: { action: 'read', session, vessel } });
   const alert = (await (await read()).json()).alerts[0];
   expect(alert.acknowledged).toBe(false);
+  const logout = await (
+    await request.post('/__preview/mc35', {
+      headers,
+      data: { action: 'logout', token: login.token, orgId: 'SIM-ORG-A' },
+    })
+  ).json();
+  session = logout.snapshot.position.session;
   const start = await request.post('/__preview/mc35', {
     headers,
-    data: { action: 'start', session, actor: 'owner' },
+    data: { action: 'start', session, actor: 'owner', credential: 'test-only-owner-credential' },
   });
   expect(start.ok()).toBe(true);
   const denied = await request.post('/__preview/mc35-alerts', {
@@ -407,7 +470,7 @@ test('viewer cannot acknowledge a protected PILOT alert', async ({ request }) =>
     (
       await request.post('/__preview/mc35', {
         headers,
-        data: { action: 'start', session: adminSession },
+        data: { action: 'start', session: adminSession, credential: 'test-only-admin-credential' },
       })
     ).ok(),
   ).toBe(true);
@@ -432,6 +495,14 @@ test('concurrent recovery is accepted only once through the MC32 safety boundary
   const snapshot = await (await request.get('/__preview/mc33-snapshot')).json();
   const session = snapshot.position.session;
   const vessel = snapshot.position.vessel;
+  expect(
+    (
+      await request.post('/__preview/mc35', {
+        headers: { Origin: 'http://127.0.0.1:4319' },
+        data: { action: 'start', session, credential: 'test-only-admin-credential' },
+      })
+    ).ok(),
+  ).toBe(true);
   const post = async (action: string, payload: unknown) => {
     const response = await request.post('/__preview/mc35-pilot', {
       headers: { Origin: 'http://127.0.0.1:4319' },
@@ -462,6 +533,9 @@ test('fictional owner can request assessment but cannot steer or access billing'
   await page.locator('[data-module="professional"]').click();
   const workspace = page.locator('mc35-workspace');
   await workspace.getByLabel('Perfil ficticio').selectOption('owner');
+  await workspace
+    .locator('#mc35-credential')
+    .fill(`test-only-${await workspace.locator('#mc35-actor').inputValue()}-credential`);
   await workspace.getByRole('button', { name: 'Iniciar sesión simulada' }).click();
   await expect(workspace).toContainText('Canal profesional');
   await workspace.getByLabel('Necesidades de la embarcación').fill('Solicitud sintética');
@@ -480,6 +554,7 @@ test('coordinator assigns an owner request only to the selected fictional profes
   await page.locator('[data-module="professional"]').click();
   const owner = page.locator('mc35-workspace');
   await owner.getByLabel('Perfil ficticio').selectOption('owner');
+  await owner.locator('#mc35-credential').fill('test-only-owner-credential');
   await owner.getByRole('button', { name: 'Iniciar sesión simulada' }).click();
   await owner.getByLabel('Necesidades de la embarcación').fill('Instalación sintética');
   await owner.getByRole('button', { name: 'Crear solicitud simulada' }).click();
@@ -497,6 +572,7 @@ test('coordinator assigns an owner request only to the selected fictional profes
   await coordinatorPage.locator('[data-module="professional"]').click();
   const coordinator = coordinatorPage.locator('mc35-workspace');
   await coordinator.getByLabel('Perfil ficticio').selectOption('coordinator');
+  await coordinator.locator('#mc35-credential').fill('test-only-coordinator-credential');
   await coordinator.getByRole('button', { name: 'Iniciar sesión simulada' }).click();
   await coordinator.getByRole('button', { name: new RegExp(id) }).click();
   await coordinator.getByRole('button', { name: 'Asignar profesional' }).click();
@@ -507,6 +583,7 @@ test('coordinator assigns an owner request only to the selected fictional profes
   await installerPage.locator('[data-module="professional"]').click();
   const installer = installerPage.locator('mc35-workspace');
   await installer.getByLabel('Perfil ficticio').selectOption('installer');
+  await installer.locator('#mc35-credential').fill('test-only-installer-credential');
   await installer.getByRole('button', { name: 'Iniciar sesión simulada' }).click();
   await installer.getByRole('button', { name: new RegExp(id) }).click();
   await installer.getByLabel('Estado solicitado').selectOption('DRAFT');
@@ -672,6 +749,7 @@ test('PILOT supervises a simulated heading, inhibits commands on stop and recove
 test('FLEET switches organizations and applies simulated billing events', async ({ page }) => {
   await page.locator('[data-module="fleet"]').click();
   const workspace = page.locator('mc35-workspace');
+  await workspace.locator('#mc35-credential').fill('test-only-admin-credential');
   await workspace.getByRole('button', { name: 'Iniciar sesión simulada' }).click();
   await expect(workspace).toContainText('DEMO-VESSEL-01');
   await workspace.getByRole('button', { name: 'Inspeccionar DEMO-VESSEL-02' }).click();
@@ -709,7 +787,6 @@ test('a PILOT fault changes the shared vessel status in FLEET', async ({ page })
   await expect(page.getByTestId('watch-pilot-alert').last()).toContainText('reconocida');
   await page.locator('[data-module="fleet"]').click();
   const workspace = page.locator('mc35-workspace');
-  await workspace.getByRole('button', { name: 'Iniciar sesión simulada' }).click();
   await expect(workspace.getByRole('row').filter({ hasText: 'DEMO-VESSEL-01' })).toContainText(
     'DEGRADED',
   );
@@ -754,7 +831,6 @@ test('nine-family journey follows one vessel through fault, recovery and profess
   await expect(page.getByTestId('watch-pilot-status')).toContainText('FAULT_LOCKED');
   await page.locator('[data-module="fleet"]').click();
   const workspace = page.locator('mc35-workspace');
-  await workspace.getByRole('button', { name: 'Iniciar sesión simulada' }).click();
   await expect(workspace.getByRole('row').filter({ hasText: 'DEMO-VESSEL-01' })).toContainText(
     'DEGRADED',
   );
@@ -794,6 +870,7 @@ test('professional intake uses compatibility triage, transitions, draft and audi
 }) => {
   await page.locator('[data-module="professional"]').click();
   const workspace = page.locator('mc35-workspace');
+  await workspace.locator('#mc35-credential').fill('test-only-admin-credential');
   await workspace.getByRole('button', { name: 'Iniciar sesión simulada' }).click();
   await workspace
     .getByLabel('Necesidades de la embarcación')
@@ -811,10 +888,23 @@ test('professional intake uses compatibility triage, transitions, draft and audi
   await workspace.getByLabel('Estado solicitado').selectOption('DRAFT');
   await workspace.getByRole('button', { name: 'Solicitar transición' }).click();
   await expect(workspace).toContainText('Workflow: DRAFT');
+  await workspace.locator('#mc35-candidate-NAV').selectOption('SKU-CAND-NAV-PRO');
   await workspace.getByRole('button', { name: 'Revisar borrador' }).click();
   await expect(workspace).toContainText('Synthetic draft revised');
+  await expect(workspace).toContainText('SKU-CAND-NAV-PRO');
+  await expect(workspace).toContainText('CONDITIONAL · NOT_ORDERABLE · INSUFFICIENT_INFORMATION');
   await workspace.getByLabel('Seguimiento').fill('Contactar en una semana');
   await workspace.getByRole('button', { name: 'Registrar actividad' }).click();
+  await expect(workspace).toContainText('Follow-up: Contactar en una semana');
+  const leadId = (await workspace.locator('h3').filter({ hasText: 'LEAD-' }).textContent())?.match(
+    /LEAD-\d+/,
+  )?.[0];
+  expect(leadId).toBeTruthy();
+  await page.reload();
+  await page.locator('[data-module="professional"]').click();
+  await workspace.locator('#mc35-credential').fill('test-only-admin-credential');
+  await workspace.getByRole('button', { name: 'Iniciar sesión simulada' }).click();
+  await workspace.getByRole('button', { name: new RegExp(leadId!) }).click();
   await expect(workspace).toContainText('Follow-up: Contactar en una semana');
 });
 
@@ -829,7 +919,11 @@ test('HTTP rejects a foreign vessel, foreign billing and the rotated session', a
         data,
       })
     ).json();
-  const started = await post({ action: 'start', session: snapshot.position.session });
+  const started = await post({
+    action: 'start',
+    session: snapshot.position.session,
+    credential: 'test-only-admin-credential',
+  });
   expect(started.token).toBeTruthy();
   const oldToken = started.token;
   const context = { token: oldToken, orgId: 'SIM-ORG-A' };
@@ -887,8 +981,10 @@ for (const width of [320, 390, 768, 1440]) {
           expect(box && box.height >= 44 && box.width >= 44, 'PILOT touch target').toBe(true);
         }
       }
-      if (module === 'fleet')
+      if (module === 'fleet' && (await page.locator('#mc35-credential').isVisible())) {
+        await page.locator('#mc35-credential').fill('test-only-admin-credential');
         await page.getByRole('button', { name: 'Iniciar sesión simulada' }).click();
+      }
       await expect(page.locator(`[data-module="${module}"]`)).toHaveAttribute(
         'aria-pressed',
         'true',
@@ -916,7 +1012,7 @@ test('MC35 navigation and key controls work in English and Spanish', async ({ pa
   await page.getByRole('button', { name: 'English' }).click();
   await expect(page.getByLabel('Simulated supervision present')).toBeVisible();
   await page.locator('[data-module="fleet"]').click();
-  await expect(page.getByRole('button', { name: 'Start simulated session' })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Log out' })).toBeVisible();
   await page.getByRole('button', { name: 'Español' }).click();
-  await expect(page.getByRole('button', { name: 'Iniciar sesión simulada' })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Cerrar sesión' })).toBeVisible();
 });

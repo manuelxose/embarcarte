@@ -24,7 +24,7 @@ import express from 'express';
 import { join, resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { readFile } from 'node:fs/promises';
-import { randomUUID } from 'node:crypto';
+import { createHash, randomUUID, timingSafeEqual } from 'node:crypto';
 import { CATALOG_PREVIEW_ROUTES } from '../../src/app/marea-catalog/models/catalog-identity';
 import { CONFIGURATOR_PREVIEW_ROUTES } from '../../src/app/marea-catalog/models/configurator-identity';
 import { GOVERNANCE_PREVIEW_ROUTES } from '../../src/app/marea-catalog/models/governance-identity';
@@ -218,7 +218,7 @@ async function mc35() {
 async function canOperate(session: string, vessel: string): Promise<boolean> {
   const binding = mc35PilotPermissions.get(session);
   return (
-    !binding ||
+    !!binding &&
     Boolean(
       (await mc35()).fleet.authorize(binding.token, binding.orgId, {
         roles: ['admin', 'operator'],
@@ -230,7 +230,7 @@ async function canOperate(session: string, vessel: string): Promise<boolean> {
 async function canView(session: string, vessel: string): Promise<boolean> {
   const binding = mc35PilotPermissions.get(session);
   return (
-    !binding ||
+    !!binding &&
     Boolean((await mc35()).fleet.authorize(binding.token, binding.orgId, { vesselId: vessel }))
   );
 }
@@ -264,12 +264,12 @@ async function mc35Pilot() {
         },
       },
       telemetry: ({ session, vessel }: { session: string; vessel: string }) => {
-        const sample = mc35Telemetry.get(vessel);
-        if (!sample) return null;
+        const snapshot = mc35Snapshots.get(session);
+        if (!snapshot || snapshot.position.vessel !== vessel) return null;
         const health = sharedHealth.read(session, vessel).health;
         const nav = navigation.read(session, vessel);
         return {
-          heading: sample.motion.heading.value,
+          heading: snapshot.motion.data.heading.value,
           health: {
             gnss: nav.gnss,
             headingFresh: nav.headingFresh,
@@ -376,6 +376,12 @@ async function createSnapshot(vessel = 'DEMO-VESSEL-01') {
   if (!registry.issue(data.position.session, vessel)) throw new Error('SESSION_LIMIT');
   (await mc35Navigation()).install(data.position.session, vessel, data);
   mc35Snapshots.set(data.position.session, data);
+  if (!(await mc35Pilot()).heartbeat(data.position.session, vessel, 0, Date.now()).accepted)
+    throw new Error('WATCHDOG_UNAVAILABLE');
+  return data;
+}
+
+function publishSnapshot(data: any): void {
   mc35Telemetry.set(data.position.vessel, {
     status: 'CURRENT',
     position: data.position.data,
@@ -383,9 +389,6 @@ async function createSnapshot(vessel = 'DEMO-VESSEL-01') {
     observedAt: data.position.timestamp,
     source: 'MC33_SYNTHETIC_SNAPSHOT',
   });
-  if (!(await mc35Pilot()).heartbeat(data.position.session, vessel, 0, Date.now()).accepted)
-    throw new Error('WATCHDOG_UNAVAILABLE');
-  return data;
 }
 
 // The unauthenticated bootstrap exposes only the fixed synthetic vessel.
@@ -397,7 +400,22 @@ app.get('/__preview/mc33-snapshot', async (_req, res) => {
   }
 });
 
-// The bootstrap identity and all data are synthetic; the MC-33 preview capability is required.
+// Persona credentials are supplied out of band to the demo operator, never shipped to the browser.
+function validDemoCredential(actor: string, credential: unknown): boolean {
+  let credentials: Record<string, unknown>;
+  try {
+    credentials = JSON.parse(process.env['MAREA_MC35_DEMO_CREDENTIALS'] ?? '{}');
+  } catch {
+    return false;
+  }
+  const expected = credentials?.[actor];
+  if (typeof expected !== 'string' || expected.length < 16 || typeof credential !== 'string')
+    return false;
+  if (Object.values(credentials).filter((value) => value === expected).length !== 1) return false;
+  const hash = (value: string) => createHash('sha256').update(value).digest();
+  return timingSafeEqual(hash(expected), hash(credential));
+}
+
 app.post('/__preview/mc35', express.json({ limit: '8kb', strict: true }), async (req, res) => {
   if (req.headers.origin !== `http://${req.headers.host}` || !req.is('application/json')) {
     res.status(403).json({ error: 'INVALID_ORIGIN' });
@@ -429,6 +447,10 @@ app.post('/__preview/mc35', express.json({ limit: '8kb', strict: true }), async 
         res.status(400).json({ error: 'INVALID_DEMO_ACTOR' });
         return;
       }
+      if (!validDemoCredential(actor, body.credential)) {
+        res.status(401).json({ error: 'INVALID_DEMO_CREDENTIAL' });
+        return;
+      }
       if (actor === 'owner')
         await stopBeforeContextChange({ session: body.session, vessel: 'DEMO-VESSEL-01' });
       const issued = fleet.issueSession(actors[actor], 'SIM-ORG-A');
@@ -440,11 +462,26 @@ app.post('/__preview/mc35', express.json({ limit: '8kb', strict: true }), async 
         res.status(403).json({ error: 'INVALID_SESSION' });
         return;
       }
-      result = issued;
+      result = { ...issued, snapshot: mc35Snapshots.get(body.session) };
       mc35PilotPermissions.set(body.session, { token: issued.token, orgId: 'SIM-ORG-A' });
+      publishSnapshot(mc35Snapshots.get(body.session));
       if (actor === 'owner') releaseControl(body.session, 'DEMO-VESSEL-01');
       (await mc35Alerts()).bind(body.session, 'DEMO-VESSEL-01', 'SIM-ORG-A');
       await restorePilotAlert(body.session, 'DEMO-VESSEL-01', 'SIM-ORG-A');
+    } else if (body.action === 'logout') {
+      const context = fleet.previewContext(body.token, body.orgId);
+      if (!fleet.authorize(body.token, body.orgId)) {
+        res.status(404).json({ error: 'NOT_FOUND_OR_FORBIDDEN' });
+        return;
+      }
+      await stopBeforeContextChange(context);
+      fleet.endSession(body.token);
+      if (context) {
+        (await previewSessions()).revoke(context.session);
+        mc35Snapshots.delete(context.session);
+        mc35PilotPermissions.delete(context.session);
+      }
+      result = { loggedOut: true, snapshot: await createSnapshot() };
     } else if (body.action === 'switch') {
       const organizations = fleet.organizations(body.token, body.orgId);
       if (!organizations.organizations?.includes(body.target)) {
@@ -488,6 +525,7 @@ app.post('/__preview/mc35', express.json({ limit: '8kb', strict: true }), async 
         mc35PilotPermissions.delete(binding.previousSession);
       }
       mc35PilotPermissions.set(snapshot.position.session, { token: body.token, orgId: body.orgId });
+      publishSnapshot(snapshot);
       (await mc35Alerts()).bind(snapshot.position.session, body.vesselId, body.orgId);
       await restorePilotAlert(snapshot.position.session, body.vesselId, body.orgId);
       result = { snapshot };

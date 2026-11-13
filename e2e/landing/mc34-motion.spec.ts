@@ -19,6 +19,17 @@ test('synthetic server admission accepts only same-origin speed input', async ({
       await request.post(endpoint, { headers, data: { value: 3, session: 'a'.repeat(64) } })
     ).status(),
   ).toBe(401);
+  expect((await request.post(endpoint, { headers, data: { value: 3, session } })).status()).toBe(
+    403,
+  );
+  expect(
+    (
+      await request.post('/__preview/mc35', {
+        headers,
+        data: { action: 'start', session, credential: 'test-only-admin-credential' },
+      })
+    ).ok(),
+  ).toBe(true);
   expect((await request.post(endpoint, { headers, data: { value: -1, session } })).status()).toBe(
     422,
   );

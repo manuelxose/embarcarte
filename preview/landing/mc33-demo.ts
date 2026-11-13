@@ -107,13 +107,25 @@ import { Mc35Workspace } from './mc35-workspace';
         @if (navigationSync) {
           <p role="status">{{ navigationSync }}</p>
         }
+        @if (!demoAuthenticated && module !== 'fleet' && module !== 'professional') {
+          <p role="status">
+            {{
+              locale === 'es'
+                ? 'Para usar las operaciones protegidas, inicia sesión en FLEET.'
+                : 'To use protected operations, sign in to FLEET.'
+            }}
+            <button type="button" (click)="module = 'fleet'">FLEET</button>
+          </p>
+        }
         <div [hidden]="module !== 'fleet' && module !== 'professional'">
           <mc35-workspace
             [module]="module === 'professional' ? 'professional' : 'fleet'"
+            [active]="module === 'fleet' || module === 'professional'"
             [locale]="locale"
             [session]="state.demoSession"
             [vessel]="state.vessel"
             (vesselChange)="selectFleetVessel($event)"
+            (authenticated)="demoAuthenticated = $event"
           />
         </div>
         @if (!state.sessionReady) {
@@ -346,6 +358,7 @@ export class Mc33Demo {
     INCOMPATIBLE_CONTRACT: 'Contrato incompatible',
   };
   state = new Mc33State();
+  demoAuthenticated = false;
   offlineReady = false;
   private refreshRevision = 0;
   private fleetContext = false;

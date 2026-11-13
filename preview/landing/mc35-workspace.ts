@@ -8,6 +8,8 @@ import {
   inject,
 } from '@angular/core';
 import { CONFIGURATOR_QUESTIONS } from '../../src/app/marea-catalog/data/configurator.generated';
+import { BUNDLES } from '../../src/app/marea-catalog/data/bundle-comparison';
+import { GOVERNANCE_SNAPSHOT } from '../../src/app/marea-catalog/governance/governance-facts';
 import { MC35_QUESTION_ES } from './mc35-question-es';
 
 type Vessel = { id: string; status: string };
@@ -26,8 +28,16 @@ type Lead = {
   stage: string;
   families: string[];
   readiness: { family: string; orderability: string; missing: string[] }[];
-  configuration: { outcome: string } | null;
-  lines: { family: string; syntheticUnits: number }[];
+  configuration: { outcome: string; bundleId: string } | null;
+  lines: { family: string; syntheticUnits: number; candidateId?: string }[];
+  lineGovernance: {
+    identityKind: string;
+    orderability: string;
+    compatibility: string;
+    quoteState: string;
+    missing: string[];
+    unresolved: string[];
+  }[];
   history: string[];
 };
 
@@ -55,6 +65,16 @@ type Lead = {
         <option value="coordinator">{{ locale === 'es' ? 'Coordinador' : 'Coordinator' }}</option>
         <option value="owner">{{ locale === 'es' ? 'Propietario' : 'Owner' }}</option>
       </select>
+      <label for="mc35-credential">{{
+        locale === 'es' ? 'Credencial de demo' : 'Demo credential'
+      }}</label>
+      <input
+        id="mc35-credential"
+        type="password"
+        autocomplete="off"
+        [value]="credential"
+        (input)="credential = $any($event.target).value"
+      />
       <p>
         {{
           locale === 'es'
@@ -66,6 +86,9 @@ type Lead = {
         {{ locale === 'es' ? 'Iniciar sesión simulada' : 'Start simulated session' }}
       </button>
     } @else {
+      <button type="button" (click)="logout()" [disabled]="busy">
+        {{ locale === 'es' ? 'Cerrar sesión' : 'Log out' }}
+      </button>
       <label for="mc35-org">{{
         locale === 'es' ? 'Organización simulada' : 'Simulated organization'
       }}</label>
@@ -366,14 +389,38 @@ type Lead = {
             [value]="units"
             (input)="units = +$any($event.target).value"
           />
+          @for (family of current.families; track family) {
+            <label [for]="'mc35-candidate-' + family"
+              >{{ family }} —
+              {{ locale === 'es' ? 'SKU candidato (interno)' : 'Candidate SKU (internal)' }}</label
+            >
+            <select
+              [id]="'mc35-candidate-' + family"
+              [value]="candidates[family] || ''"
+              (change)="candidates[family] = $any($event.target).value"
+            >
+              <option value="">{{ locale === 'es' ? 'Solo familia' : 'Family only' }}</option>
+              @for (
+                candidate of candidateOptions(family, current.configuration?.bundleId);
+                track candidate.skuCandidateId
+              ) {
+                <option [value]="candidate.skuCandidateId">{{ candidate.skuCandidateId }}</option>
+              }
+            </select>
+          }
           <button type="button" (click)="revise()">
             {{ locale === 'es' ? 'Revisar borrador' : 'Revise draft' }}
           </button>
           <ul>
-            @for (line of current.lines; track line.family) {
+            @for (line of current.lines; track line.family; let i = $index) {
               <li>
                 {{ line.family }} · {{ line.syntheticUnits }}
                 {{ locale === 'es' ? 'unidades sintéticas' : 'synthetic units' }}
+                {{ line.candidateId || '' }} · {{ current.lineGovernance[i].quoteState }} ·
+                {{ current.lineGovernance[i].orderability }} ·
+                {{ current.lineGovernance[i].compatibility }}
+                <span>{{ current.lineGovernance[i].missing.join(', ') }}</span>
+                <span>{{ current.lineGovernance[i].unresolved.join(', ') }}</span>
               </li>
             }
           </ul>
@@ -491,12 +538,15 @@ export class Mc35Workspace implements OnChanges {
   readonly questionEs = MC35_QUESTION_ES;
   @Input() locale: 'es' | 'en' = 'es';
   @Input() module: 'fleet' | 'professional' = 'fleet';
+  @Input() active = false;
   @Input() session = '';
   @Input() vessel = '';
   @Output() readonly vesselChange = new EventEmitter<unknown | null>();
+  @Output() readonly authenticated = new EventEmitter<boolean>();
   private readonly cdr = inject(ChangeDetectorRef);
   token = '';
   actor = 'admin';
+  credential = '';
   orgId = 'SIM-ORG-A';
   organizations: string[] = [];
   vessels: Vessel[] = [];
@@ -516,6 +566,7 @@ export class Mc35Workspace implements OnChanges {
   requirements = '';
   note = '';
   units = 1;
+  candidates: Record<string, string> = {};
   bundle = 'START';
   stage = 'ASSESSMENT_REQUESTED';
   selectedFamilies: string[] = ['NAV'];
@@ -537,9 +588,18 @@ export class Mc35Workspace implements OnChanges {
   private sequence = 0;
   ngOnChanges(): void {
     if (!this.leadVessel) this.leadVessel = this.vessel;
+    if (this.active && this.token) void this.refresh();
   }
   get applicableQuestions() {
     return CONFIGURATOR_QUESTIONS.filter((q) => !q.appliesTo || q.appliesTo.includes(this.bundle));
+  }
+  candidateOptions(family: string, bundleId?: string) {
+    const bundle = BUNDLES.find((item) => item.bundleId === bundleId);
+    return GOVERNANCE_SNAPSHOT.skuCandidates.filter(
+      (candidate) =>
+        candidate.familyId === family &&
+        bundle?.lines.some((line) => line.editionId === candidate.editionId),
+    );
   }
   date(value: number): string {
     return new Date(value).toISOString().slice(0, 10);
@@ -579,10 +639,32 @@ export class Mc35Workspace implements OnChanges {
     }
   }
   async start(): Promise<void> {
-    const result = await this.call('start', { session: this.session, actor: this.actor });
+    const result = await this.call('start', {
+      session: this.session,
+      actor: this.actor,
+      credential: this.credential,
+    });
     if (result?.token) {
+      this.credential = '';
       this.token = result.token;
+      this.authenticated.emit(true);
+      this.vesselChange.emit(result.snapshot);
       await this.refresh();
+    }
+  }
+  async logout(): Promise<void> {
+    const result = await this.call('logout');
+    if (result?.loggedOut) {
+      this.token = '';
+      this.authenticated.emit(false);
+      this.orgId = 'SIM-ORG-A';
+      this.organizations = [];
+      this.vessels = [];
+      this.subscription = null;
+      this.lead = null;
+      this.leads = [];
+      this.selectedVessel = null;
+      this.vesselChange.emit(result.snapshot ?? null);
     }
   }
   async refresh(): Promise<void> {
@@ -686,7 +768,11 @@ export class Mc35Workspace implements OnChanges {
   }
   revise(): Promise<void> {
     return this.editLead('lead-revise', {
-      lines: this.lead?.families.map((family) => ({ family, syntheticUnits: this.units })),
+      lines: this.lead?.families.map((family) => ({
+        family,
+        syntheticUnits: this.units,
+        ...(this.candidates[family] ? { candidateId: this.candidates[family] } : {}),
+      })),
     });
   }
   activity(): Promise<void> {

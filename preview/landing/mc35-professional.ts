@@ -9,6 +9,8 @@ import type {
 } from '../../src/app/marea-catalog/data/configurator-engine';
 import { triageFor } from '../../src/app/marea-catalog/data/configurator-triage';
 import { evaluateFamilyReadiness } from '../../src/app/marea-catalog/governance/sku-readiness';
+import { governLine } from './mc35-governance';
+import type { GovernedLine } from './mc35-governance';
 
 type Role = 'admin' | 'operator' | 'viewer';
 type Authorize = (
@@ -28,7 +30,8 @@ type Lead = {
   readiness: { family: string; orderability: string; missing: readonly string[] }[];
   stage: Stage;
   configuration: ConfiguratorResult | null;
-  lines: { family: string; syntheticUnits: number }[];
+  lines: GovernedLine[];
+  lineGovernance: NonNullable<ReturnType<typeof governLine>>[];
   history: string[];
 };
 
@@ -141,6 +144,7 @@ export class Mc35Professional {
       stage: 'INTAKE',
       configuration: null,
       lines: [],
+      lineGovernance: [],
       history: [
         'Synthetic lead created',
         `Audit: ${actor.user} (${actor.role}); operation ${operation}`,
@@ -245,7 +249,7 @@ export class Mc35Professional {
     orgId: string,
     id: string,
     operation: string,
-    lines: { family: string; syntheticUnits: number }[],
+    lines: GovernedLine[],
   ): string {
     return this.change(token, orgId, id, operation, (lead) => {
       if (
@@ -255,7 +259,9 @@ export class Mc35Professional {
         lines.some(
           (line) =>
             !line ||
-            Object.keys(line).sort().join(',') !== 'family,syntheticUnits' ||
+            !['family,syntheticUnits', 'candidateId,family,syntheticUnits'].includes(
+              Object.keys(line).sort().join(','),
+            ) ||
             !lead.families.includes(line.family) ||
             !Number.isSafeInteger(line.syntheticUnits) ||
             line.syntheticUnits < 0 ||
@@ -264,9 +270,13 @@ export class Mc35Professional {
       )
         return false;
       if (new Set(lines.map((line) => line.family)).size !== lines.length) return false;
+      if (!lead.configuration) return false;
+      const decisions = lines.map((line) => governLine(line, lead.configuration!));
+      if (decisions.some((decision) => !decision)) return false;
       lead.lines = structuredClone(lines);
+      lead.lineGovernance = decisions as NonNullable<ReturnType<typeof governLine>>[];
       lead.history.push(
-        `Synthetic draft revised; no SKU, approved price or order: ${JSON.stringify(lines)}`,
+        `Synthetic draft revised; no approved price or order: ${JSON.stringify(lines)}`,
       );
       return true;
     });

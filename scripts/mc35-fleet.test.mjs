@@ -65,6 +65,24 @@ test('revoked and replayed sessions cannot read protected data', () => {
   assert.deepEqual(fleet.vessels(another, 'SIM-ORG-A'), denied);
 });
 
+test('expired or unauthorized sessions cannot change billing and a new session recovers', () => {
+  const { fleet, admin, operator, advance } = setup();
+  const before = fleet.billing(admin, 'SIM-ORG-A').subscription;
+  const event = { eventId: 'denied', type: 'CANCEL', version: before.version };
+  assert.deepEqual(fleet.changeBilling(operator, 'SIM-ORG-A', event), denied);
+  assert.deepEqual(fleet.changeBilling('forged', 'SIM-ORG-A', event), denied);
+  assert.deepEqual(fleet.changeBilling(admin, 'SIM-ORG-B', event), denied);
+  assert.deepEqual(fleet.billing(admin, 'SIM-ORG-A').subscription, before);
+  advance(1800000);
+  assert.deepEqual(fleet.changeBilling(admin, 'SIM-ORG-A', event), denied);
+  const replacement = fleet.issueSession('SIM-ADMIN', 'SIM-ORG-A').token;
+  assert.deepEqual(fleet.billing(replacement, 'SIM-ORG-A').subscription, before);
+  assert.equal(
+    fleet.changeBilling(replacement, 'SIM-ORG-A', event).subscription.status,
+    'CANCELLED',
+  );
+});
+
 test('organization switch requires membership and invalidates the previous session', () => {
   const { fleet, admin, operator } = setup();
   assert.deepEqual(fleet.switchOrganization(operator, 'SIM-ORG-A', 'SIM-ORG-B'), denied);
@@ -166,6 +184,7 @@ test('billing failure, idempotency, recovery, cancellation and optimistic concur
   const failed = fleet.changeBilling(admin, 'SIM-ORG-A', event).subscription;
   assert.equal(failed.entitlement, 'INACTIVE');
   assert.equal(failed.invoices[0].status, 'SIMULATED_FAILED');
+  assert.equal(failed.invoices[0].accountingState, 'POSTED');
   assert.equal(fleet.changeBilling(admin, 'SIM-ORG-A', event).error, 'DUPLICATE_EVENT');
   assert.equal(
     fleet.changeBilling(admin, 'SIM-ORG-A', {
@@ -181,8 +200,10 @@ test('billing failure, idempotency, recovery, cancellation and optimistic concur
     version: 1,
   }).subscription;
   assert.equal(recovered.entitlement, 'ACTIVE');
-  assert.equal(recovered.invoices.length, 2);
-  assert.equal(recovered.invoices[1].status, 'SIMULATED_PAID');
+  assert.equal(recovered.invoices.length, 1);
+  assert.equal(recovered.invoices[0].invoiceId, failed.invoices[0].invoiceId);
+  assert.equal(recovered.invoices[0].status, 'SIMULATED_PAID');
+  assert.equal(recovered.invoices[0].accountingState, 'RECONCILED');
   assert.equal(fleet.billing(other, 'SIM-ORG-B').subscription.invoices.length, 0);
   const cancelled = fleet.changeBilling(admin, 'SIM-ORG-A', {
     eventId: 'cancel',
@@ -203,4 +224,87 @@ test('billing failure, idempotency, recovery, cancellation and optimistic concur
   const session = fresh.fleet.issueSession('SIM-ADMIN', 'SIM-ORG-A').token;
   assert.equal(fresh.fleet.billing(session, 'SIM-ORG-A').subscription.entitlement, 'INACTIVE');
   advance(1);
+});
+
+test('FLEET uses MC-26 synthetic organization grants and draft invoice contracts', () => {
+  const { fleet, admin, other, advance } = setup();
+  const initial = fleet.billing(admin, 'SIM-ORG-A').subscription;
+  assert.equal(initial.contract.state, 'TEST_ENTITLEMENT_GRANTED');
+  assert.equal(initial.contract.grant.scopeId, 'SIM-ORG-A');
+  assert.equal(initial.contract.synthetic, true);
+  assert.equal(initial.contract.realSubscription, false);
+  const input = { eventId: 'contract-1', type: 'PAYMENT_SUCCESS', version: 0 };
+  assert.equal(
+    fleet.changeBilling(admin, 'SIM-ORG-A', { ...input, contractVersion: 'unknown' }).error,
+    'INVALID_CONTRACT_VERSION',
+  );
+  assert.deepEqual(fleet.changeBilling(other, 'SIM-ORG-A', input), denied);
+  assert.deepEqual(fleet.billing(admin, 'SIM-ORG-A').subscription, initial);
+  const renewed = fleet.changeBilling(admin, 'SIM-ORG-A', input).subscription;
+  assert.equal(renewed.invoices[0].state, 'DRAFT');
+  assert.equal(renewed.invoices[0].accountingState, 'RECONCILED');
+  assert.equal(renewed.invoices[0].synthetic, true);
+  assert.deepEqual(renewed.invoices[0].amount, { amountMinor: 0, currency: 'EUR' });
+  assert.equal(renewed.invoices[0].legalIdentity, null);
+  assert.equal(
+    fleet.changeBilling(admin, 'SIM-ORG-A', { ...input, type: 'PAYMENT_FAILURE', version: 1 })
+      .error,
+    'DUPLICATE_EVENT',
+  );
+  assert.deepEqual(fleet.billing(admin, 'SIM-ORG-A').subscription, renewed);
+  assert.equal(fleet.billing(other, 'SIM-ORG-B').subscription.invoices.length, 0);
+  advance(61 * 86400000);
+  const renewedSession = fleet.issueSession('SIM-ADMIN', 'SIM-ORG-A').token;
+  const expired = fleet.billing(renewedSession, 'SIM-ORG-A').subscription;
+  assert.equal(expired.entitlement, 'INACTIVE');
+  assert.equal(expired.contract.state, 'TEST_ENTITLEMENT_EXPIRED');
+  assert.equal(expired.contract.grant.state, 'EXPIRED');
+  const recovered = fleet.changeBilling(renewedSession, 'SIM-ORG-A', {
+    eventId: 'renew',
+    type: 'PAYMENT_SUCCESS',
+    version: 1,
+  }).subscription;
+  assert.equal(recovered.entitlement, 'ACTIVE');
+  assert.equal(recovered.contract.state, 'TEST_ENTITLEMENT_GRANTED');
+});
+
+test('inactive entitlement blocks fleet telemetry until a permitted synthetic recovery', () => {
+  let reads = 0;
+  const fleet = createMc35Fleet({
+    readTelemetry: () => {
+      reads++;
+      return { status: 'CURRENT' };
+    },
+  });
+  const admin = fleet.issueSession('SIM-ADMIN', 'SIM-ORG-A').token;
+  const other = fleet.issueSession('SIM-OTHER', 'SIM-ORG-B').token;
+  assert.equal(
+    fleet.vessel(admin, 'SIM-ORG-A', 'DEMO-VESSEL-01').vessel.telemetry.status,
+    'CURRENT',
+  );
+  assert.equal(reads, 1);
+  fleet.changeBilling(admin, 'SIM-ORG-A', {
+    eventId: 'failed',
+    type: 'PAYMENT_FAILURE',
+    version: 0,
+  });
+  assert.deepEqual(fleet.vessels(admin, 'SIM-ORG-A'), { error: 'ENTITLEMENT_INACTIVE' });
+  assert.deepEqual(fleet.vessel(admin, 'SIM-ORG-A', 'DEMO-VESSEL-01'), {
+    error: 'ENTITLEMENT_INACTIVE',
+  });
+  assert.deepEqual(fleet.vessel(other, 'SIM-ORG-A', 'DEMO-VESSEL-01'), denied);
+  assert.equal(reads, 1);
+  assert.equal(
+    fleet.changeBilling(admin, 'SIM-ORG-A', {
+      eventId: 'recover',
+      type: 'PAYMENT_SUCCESS',
+      version: 1,
+    }).subscription.entitlement,
+    'ACTIVE',
+  );
+  assert.equal(
+    fleet.vessel(admin, 'SIM-ORG-A', 'DEMO-VESSEL-01').vessel.telemetry.status,
+    'CURRENT',
+  );
+  assert.equal(reads, 2);
 });

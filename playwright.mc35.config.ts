@@ -15,7 +15,17 @@ export default defineConfig({
   webServer: {
     command: 'node dist/marea-landing-preview/server/server.mjs',
     url: 'http://127.0.0.1:4319/__preview/health',
-    env: { MAREA_LANDING_PREVIEW_PORT: '4319' },
+    env: {
+      MAREA_LANDING_PREVIEW_PORT: '4319',
+      MAREA_MC35_DEMO_CREDENTIALS: JSON.stringify({
+        admin: 'test-only-admin-credential',
+        installer: 'test-only-installer-credential',
+        integrator: 'test-only-integrator-credential',
+        distributor: 'test-only-distributor-credential',
+        coordinator: 'test-only-coordinator-credential',
+        owner: 'test-only-owner-credential',
+      }),
+    },
     timeout: 120_000,
     reuseExistingServer: false,
   },

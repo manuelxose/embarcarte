@@ -3,6 +3,46 @@ import assert from 'node:assert/strict';
 import { Mc35Professional } from '../preview/landing/mc35-professional.ts';
 import { createMc35Fleet } from './mc35-fleet.mjs';
 
+test('forged, expired and rotated identities cannot mutate billing or professional history', () => {
+  let now = 1_000_000_000;
+  const fleet = createMc35Fleet({ now: () => now });
+  const workspace = new Mc35Professional(
+    fleet.authorize.bind(fleet),
+    fleet.canAssignProfessional.bind(fleet),
+  );
+  const org = 'SIM-ORG-A';
+  const admin = fleet.issueSession('SIM-ADMIN', org).token;
+  const owner = fleet.issueSession('SIM-OWNER', org).token;
+  const lead = workspace.create(owner, org, 'DEMO-VESSEL-01', 'Synthetic request', ['NAV'], 'create');
+  assert.equal(lead.status, 'OK');
+  const beforeLead = workspace.read(owner, org, lead.id);
+  const beforeBilling = fleet.billing(admin, org).subscription;
+  const event = { eventId: 'unauthorized', type: 'PAYMENT_FAILURE', version: beforeBilling.version };
+  assert.equal(fleet.authorize(owner, org, { roles: ['admin'], role: 'admin' }), null);
+  assert.deepEqual(fleet.changeBilling(owner, org, event), { error: 'NOT_FOUND_OR_FORBIDDEN' });
+  assert.deepEqual(fleet.changeBilling('forged', org, event), { error: 'NOT_FOUND_OR_FORBIDDEN' });
+  assert.equal(workspace.assign(owner, org, lead.id, 'forged-role', 'SIM-INSTALLER'), 'UNAUTHORIZED');
+  assert.equal(workspace.read('forged', org, lead.id), null);
+  assert.deepEqual(workspace.read(owner, org, lead.id), beforeLead);
+  assert.deepEqual(fleet.billing(admin, org).subscription, beforeBilling);
+  const next = fleet.switchOrganization(admin, org, 'SIM-ORG-B').token;
+  assert.deepEqual(fleet.changeBilling(admin, org, event), { error: 'NOT_FOUND_OR_FORBIDDEN' });
+  assert.deepEqual(fleet.changeBilling(next, org, event), { error: 'NOT_FOUND_OR_FORBIDDEN' });
+  assert.equal(workspace.read(next, org, lead.id), null);
+  const restored = fleet.issueSession('SIM-ADMIN', org).token;
+  assert.deepEqual(fleet.billing(restored, org).subscription, beforeBilling);
+  assert.equal(workspace.assign(restored, org, lead.id, 'legitimate', 'SIM-INSTALLER'), 'OK');
+  const afterAssignment = workspace.read(owner, org, lead.id);
+  now += 1_800_000;
+  assert.deepEqual(fleet.changeBilling(restored, org, event), { error: 'NOT_FOUND_OR_FORBIDDEN' });
+  assert.equal(workspace.read(restored, org, lead.id), null);
+  assert.equal(workspace.assign(restored, org, lead.id, 'expired', 'SIM-INSTALLER'), 'UNAUTHORIZED');
+  const renewed = fleet.issueSession('SIM-ADMIN', org).token;
+  assert.deepEqual(fleet.billing(renewed, org).subscription, beforeBilling);
+  assert.deepEqual(workspace.read(renewed, org, lead.id), afterAssignment);
+  assert.equal(fleet.changeBilling(renewed, org, event).subscription.entitlement, 'INACTIVE');
+});
+
 test('fictional professional profiles retain role and ownership boundaries', () => {
   const fleet = createMc35Fleet();
   const workspace = new Mc35Professional(
@@ -139,6 +179,34 @@ test('unknown compatibility inputs and claimed prices fail closed without mutati
     w.revise('owner', 'A', id, 'valid-lines', [{ family: 'NAV', syntheticUnits: 5 }]),
     'OK',
   );
+});
+
+test('MC-25 candidates are governed against family and bundle and stay conditional', () => {
+  const { workspace: w } = fixture();
+  const id = w.create('owner', 'A', 'v1', 'Demo', ['NAV'], 'create-governed').id;
+  assert.equal(w.assess('owner', 'A', id, 'assess-governed', 'START', {}, []), 'OK');
+  assert.equal(w.advance('owner', 'A', id, 'request-governed', 'ASSESSMENT_REQUESTED'), 'OK');
+  assert.equal(w.advance('owner', 'A', id, 'draft-governed', 'DRAFT'), 'OK');
+  const before = w.read('owner', 'A', id);
+  for (const candidateId of ['SKU-CAND-FAKE', 'SKU-CAND-HUB-STANDARD', 'SKU-CAND-NAV-ESSENTIAL']) {
+    assert.equal(
+      w.revise('owner', 'A', id, candidateId, [{ family: 'NAV', syntheticUnits: 1, candidateId }]),
+      'INVALID',
+    );
+    assert.deepEqual(w.read('owner', 'A', id), before);
+  }
+  assert.equal(
+    w.revise('owner', 'A', id, 'valid-candidate', [
+      { family: 'NAV', syntheticUnits: 1, candidateId: 'SKU-CAND-NAV-PRO' },
+    ]),
+    'OK',
+  );
+  const decision = w.read('owner', 'A', id).lineGovernance[0];
+  assert.equal(decision.identityKind, 'CANDIDATE_COMMERCIAL_SKU');
+  assert.equal(decision.orderability, 'NOT_ORDERABLE');
+  assert.equal(decision.quoteState, 'CONDITIONAL');
+  assert.equal(decision.compatibility, 'INSUFFICIENT_INFORMATION');
+  assert.ok(decision.missing.length > 0 && decision.unresolved.length > 0);
 });
 
 test('authorization, access revocation and unsupported compatibility fail closed', () => {
