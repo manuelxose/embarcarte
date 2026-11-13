@@ -810,6 +810,48 @@ test('a PILOT fault changes the shared vessel status in FLEET', async ({ page })
 test('nine-family journey follows one vessel through fault, recovery and professional intake', async ({
   page,
 }) => {
+  await page.locator('[data-module="fleet"]').click();
+  const workspace = page.locator('mc35-workspace');
+  await expect(workspace).toContainText('SIM-DEMO');
+  const billingRequest = page.waitForRequest(
+    (request) =>
+      request.url().endsWith('/__preview/mc35') &&
+      request.method() === 'POST' &&
+      request.postDataJSON()?.action === 'billing-event',
+  );
+  await workspace.getByRole('button', { name: 'Simular pago correcto' }).click();
+  const billing = (await billingRequest).postDataJSON();
+  await expect(workspace).toContainText('SIMULATED_PAID');
+  const headers = { Origin: 'http://127.0.0.1:4319' };
+  const readBilling = async () =>
+    (
+      await page.request.post('/__preview/mc35', {
+        headers,
+        data: { action: 'billing', token: billing.token, orgId: billing.orgId },
+      })
+    ).json();
+  const beforeReplay = await readBilling();
+  expect(beforeReplay.subscription.contractVersion).toBe('mc26-test/1');
+  expect(beforeReplay.subscription.contract.grant.scopeId).toBe(billing.orgId);
+  expect(beforeReplay.subscription.invoices.length).toBeGreaterThan(0);
+  const replay = await page.request.post('/__preview/mc35', { headers, data: billing });
+  expect((await replay.json()).error).toBe('DUPLICATE_EVENT');
+  const conflicting = await page.request.post('/__preview/mc35', {
+    headers,
+    data: { ...billing, event: { ...billing.event, type: 'CANCEL' } },
+  });
+  expect((await conflicting.json()).error).toBe('DUPLICATE_EVENT');
+  expect(await readBilling()).toEqual(beforeReplay);
+  const foreign = await page.request.post('/__preview/mc35', {
+    headers,
+    data: {
+      action: 'vessel',
+      token: billing.token,
+      orgId: billing.orgId,
+      vesselId: 'DEMO-VESSEL-03',
+    },
+  });
+  expect(await foreign.json()).toEqual({ error: 'NOT_FOUND_OR_FORBIDDEN' });
   for (const module of ['nav', 'ais', 'weather', 'hub', 'sense', 'display', 'watch']) {
     const tab = page.locator(`[data-module="${module}"]`);
     await tab.click();
@@ -830,7 +872,6 @@ test('nine-family journey follows one vessel through fault, recovery and profess
   await page.locator('[data-module="watch"]').click();
   await expect(page.getByTestId('watch-pilot-status')).toContainText('FAULT_LOCKED');
   await page.locator('[data-module="fleet"]').click();
-  const workspace = page.locator('mc35-workspace');
   await expect(workspace.getByRole('row').filter({ hasText: 'DEMO-VESSEL-01' })).toContainText(
     'DEGRADED',
   );
@@ -857,12 +898,55 @@ test('nine-family journey follows one vessel through fault, recovery and profess
   await page.getByRole('button', { name: 'Español' }).click();
   await workspace.getByRole('button', { name: 'Evaluar compatibilidad' }).click();
   await expect(workspace).toContainText('INSUFFICIENT_INFORMATION');
+  await workspace.getByLabel('Estado solicitado').selectOption('CONDITIONAL_APPROVAL');
+  await workspace.getByRole('button', { name: 'Solicitar transición' }).click();
+  await expect(workspace).toContainText('Operación rechazada');
+  await workspace.getByLabel('Estado solicitado').selectOption('ASSESSMENT_REQUESTED');
   await workspace.getByRole('button', { name: 'Solicitar transición' }).click();
   await workspace.getByLabel('Estado solicitado').selectOption('DRAFT');
   await workspace.getByRole('button', { name: 'Solicitar transición' }).click();
   await expect(workspace).toContainText('Workflow: DRAFT');
+  await workspace.locator('#mc35-candidate-NAV').selectOption('SKU-CAND-NAV-PRO');
   await workspace.getByRole('button', { name: 'Revisar borrador' }).click();
   await expect(workspace).toContainText('Synthetic draft revised');
+  await expect(workspace).toContainText('CONDITIONAL · NOT_ORDERABLE · INSUFFICIENT_INFORMATION');
+  const leadId = (await workspace.locator('h3').filter({ hasText: 'LEAD-' }).textContent())?.match(
+    /LEAD-\d+/,
+  )?.[0];
+  expect(leadId).toBeTruthy();
+  const leadRequest = async (data: object) =>
+    (
+      await page.request.post('/__preview/mc35', {
+        headers,
+        data: { token: billing.token, orgId: billing.orgId, id: leadId, ...data },
+      })
+    ).json();
+  const leadBeforeForgery = await leadRequest({ action: 'lead-read' });
+  expect(
+    await leadRequest({
+      action: 'lead-revise',
+      operation: 'forged-readiness',
+      lines: [
+        {
+          family: 'NAV',
+          syntheticUnits: 1,
+          candidateId: 'SKU-CAND-NAV-PRO',
+          orderability: 'ORDERABLE',
+        },
+      ],
+    }),
+  ).toBe('INVALID');
+  expect(await leadRequest({ action: 'lead-read' })).toEqual(leadBeforeForgery);
+  await page.reload();
+  await page.locator('[data-module="professional"]').click();
+  await workspace.locator('#mc35-credential').fill('test-only-admin-credential');
+  await workspace.getByRole('button', { name: 'Iniciar sesión simulada' }).click();
+  await workspace.getByRole('button', { name: new RegExp(leadId!) }).click();
+  await expect(workspace).toContainText('SKU-CAND-NAV-PRO');
+  await page.locator('[data-module="fleet"]').click();
+  await expect(workspace).toContainText('SIMULATED_PAID');
+  await workspace.getByRole('button', { name: 'Inspeccionar DEMO-VESSEL-01' }).click();
+  await expect(workspace).toContainText('PILOT-ALERT-');
 });
 
 test('professional intake uses compatibility triage, transitions, draft and audit history', async ({

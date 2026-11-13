@@ -387,6 +387,7 @@ function publishSnapshot(data: any): void {
     position: data.position.data,
     motion: data.motion.data,
     observedAt: data.position.timestamp,
+    receivedAt: Date.now(),
     source: 'MC33_SYNTHETIC_SNAPSHOT',
   });
 }

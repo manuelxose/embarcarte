@@ -12,8 +12,8 @@ const CONTRACT = 'mc26-test/1';
 
 export function createMc35Billing(orgIds, now = Date.now) {
   const subscriptions = new Map();
-  const grant = (orgId, plan, version) => {
-    const record = createTestSubscription(`MC26-TESTONLY-${orgId}-${version}`, plan);
+  const grant = (orgId, plan) => {
+    const record = createTestSubscription(`MC26-TESTONLY-${orgId}`, plan);
     return createEntitlementGrant(record, {
       basis: 'SYNTHETIC_TEST',
       synthetic: true,
@@ -29,7 +29,7 @@ export function createMc35Billing(orgIds, now = Date.now) {
       periodEnd: now() + PERIOD,
       version: 0,
       contractVersion: CONTRACT,
-      contract: grant(orgId, 'SIM-DEMO', 0),
+      contract: grant(orgId, 'SIM-DEMO'),
       invoices: [],
       events: [],
     });
@@ -62,6 +62,12 @@ export function createMc35Billing(orgIds, now = Date.now) {
     },
     change(orgId, input) {
       if (!input || typeof input !== 'object' || Array.isArray(input))
+        return { error: 'INVALID_EVENT' };
+      if (
+        Object.keys(input).some(
+          (key) => !['eventId', 'type', 'version', 'plan', 'contractVersion'].includes(key),
+        )
+      )
         return { error: 'INVALID_EVENT' };
       const { eventId, type, version, plan, contractVersion } = input;
       const sub = subscriptions.get(orgId);
@@ -103,7 +109,7 @@ export function createMc35Billing(orgIds, now = Date.now) {
         sub.status = type === 'PAYMENT_SUCCESS' ? 'ACTIVE' : 'PAYMENT_FAILED';
         if (type === 'PAYMENT_SUCCESS') {
           sub.periodEnd = Math.max(now(), sub.periodEnd) + PERIOD;
-          sub.contract = grant(orgId, sub.plan, sub.version + 1);
+          sub.contract = grant(orgId, sub.plan);
         } else sub.contract = expired(sub.contract);
       } else if (type === 'CANCEL') {
         if (sub.contract.state === 'TEST_ENTITLEMENT_GRANTED') {
@@ -117,7 +123,7 @@ export function createMc35Billing(orgIds, now = Date.now) {
         sub.status = 'CANCELLED';
       } else {
         sub.plan = plan;
-        sub.contract = grant(orgId, plan, sub.version + 1);
+        sub.contract = grant(orgId, plan);
       }
       sub.version++;
       sub.events.push({ id: eventId, type, at: now() });

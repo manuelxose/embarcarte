@@ -235,12 +235,21 @@ test('FLEET uses MC-26 synthetic organization grants and draft invoice contracts
   assert.equal(initial.contract.realSubscription, false);
   const input = { eventId: 'contract-1', type: 'PAYMENT_SUCCESS', version: 0 };
   assert.equal(
+    fleet.changeBilling(admin, 'SIM-ORG-A', { ...input, status: 'CANCELLED' }).error,
+    'INVALID_EVENT',
+  );
+  assert.equal(
+    fleet.changeBilling(admin, 'SIM-ORG-A', { ...input, entitlement: 'ACTIVE' }).error,
+    'INVALID_EVENT',
+  );
+  assert.equal(
     fleet.changeBilling(admin, 'SIM-ORG-A', { ...input, contractVersion: 'unknown' }).error,
     'INVALID_CONTRACT_VERSION',
   );
   assert.deepEqual(fleet.changeBilling(other, 'SIM-ORG-A', input), denied);
   assert.deepEqual(fleet.billing(admin, 'SIM-ORG-A').subscription, initial);
   const renewed = fleet.changeBilling(admin, 'SIM-ORG-A', input).subscription;
+  assert.equal(renewed.contract.subscriptionId, initial.contract.subscriptionId);
   assert.equal(renewed.invoices[0].state, 'DRAFT');
   assert.equal(renewed.invoices[0].accountingState, 'RECONCILED');
   assert.equal(renewed.invoices[0].synthetic, true);
@@ -266,6 +275,7 @@ test('FLEET uses MC-26 synthetic organization grants and draft invoice contracts
   }).subscription;
   assert.equal(recovered.entitlement, 'ACTIVE');
   assert.equal(recovered.contract.state, 'TEST_ENTITLEMENT_GRANTED');
+  assert.equal(recovered.contract.subscriptionId, initial.contract.subscriptionId);
 });
 
 test('inactive entitlement blocks fleet telemetry until a permitted synthetic recovery', () => {
