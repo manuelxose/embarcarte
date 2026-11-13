@@ -44,8 +44,18 @@ import { Mc35Workspace } from './mc35-workspace';
           </button>
         </header>
         <div class="vessel">
-          <strong>{{ state.vessel }}</strong
-          ><span
+          <strong>{{ state.vessel }}</strong>
+          @if (demoContext; as context) {
+            <span
+              >{{ locale === 'es' ? 'Organización simulada' : 'Simulated organization' }}:
+              {{ context.orgId }}</span
+            >
+            <span
+              >{{ locale === 'es' ? 'Perfil ficticio' : 'Fictional profile' }}:
+              {{ actorLabels[context.actor][locale] }}</span
+            >
+          }
+          <span
             >{{ locale === 'es' ? 'Sesión demo' : 'Demo session' }}: {{ state.sessionLabel }}</span
           ><span>DEMO · {{ state.clock }}</span
           ><span>{{
@@ -126,6 +136,7 @@ import { Mc35Workspace } from './mc35-workspace';
             [vessel]="state.vessel"
             (vesselChange)="selectFleetVessel($event)"
             (authenticated)="demoAuthenticated = $event"
+            (contextChange)="demoContext = $event"
           />
         </div>
         @if (!state.sessionReady) {
@@ -359,6 +370,15 @@ export class Mc33Demo {
   };
   state = new Mc33State();
   demoAuthenticated = false;
+  demoContext: { actor: string; orgId: string } | null = null;
+  readonly actorLabels: Record<string, { es: string; en: string }> = {
+    admin: { es: 'Administrador demo', en: 'Demo administrator' },
+    installer: { es: 'Instalador', en: 'Installer' },
+    integrator: { es: 'Integrador', en: 'Integrator' },
+    distributor: { es: 'Distribuidor', en: 'Distributor' },
+    coordinator: { es: 'Coordinador', en: 'Coordinator' },
+    owner: { es: 'Propietario', en: 'Owner' },
+  };
   offlineReady = false;
   private refreshRevision = 0;
   private fleetContext = false;

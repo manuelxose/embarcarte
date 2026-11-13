@@ -6,6 +6,7 @@
     "start": "ng serve embarcarte",
     "build": "ng build embarcarte",
     "typecheck": "node node_modules/typescript/bin/tsc --noEmit -p tsconfig.app.json && node node_modules/typescript/bin/tsc --noEmit -p preview/landing/tsconfig.json",
+    "verify:mc36": "node scripts/verify-mc36.mjs",
     "test:mc35": "node --import ./scripts/marea-landing-ts-register.mjs --disable-warning=MODULE_TYPELESS_PACKAGE_JSON --test scripts/mc35-*.test.mjs",
     "test:mc35:e2e": "npm run build:landing:preview && playwright test -c playwright.mc35.config.ts",
     "test:mc34": "node --import ./scripts/marea-landing-ts-register.mjs --disable-warning=MODULE_TYPELESS_PACKAGE_JSON --test scripts/mc34-*.test.mjs",

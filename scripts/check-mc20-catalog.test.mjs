@@ -322,6 +322,22 @@ test('MC-33 prefix scope accepts demo files but rejects unrelated preview change
   ]);
 });
 
+test('MC-36 release artifacts are exact paths, not broad scope prefixes', () => {
+  const source = readFileSync(resolve(root, 'scripts/check-mc20-catalog.mjs'), 'utf8');
+  const exact = source.split('const integrationExact = [')[1].split('\n  ];')[0];
+  const approved = [...exact.matchAll(/^\s*'([^']+)',\s*$/gm)].map((match) => match[1]);
+  const artifacts = [
+    'docs/marea/MC36-DEMO-FINAL-ACEPTACION.md',
+    'docs/marea/MC36-DEMO-LOCAL.md',
+    'scripts/mc36-demo.ps1',
+    'scripts/verify-mc36.mjs',
+  ];
+  assert.deepEqual(scopeProblems(artifacts, [], approved), []);
+  assert.deepEqual(scopeProblems(['scripts/mc36-unrelated.mjs'], [], approved), [
+    'scripts/mc36-unrelated.mjs',
+  ]);
+});
+
 test('the scope guard rejects either end of an unauthorized rename', () => {
   assert.deepEqual(
     scopeProblems(

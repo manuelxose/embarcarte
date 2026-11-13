@@ -813,6 +813,11 @@ test('nine-family journey follows one vessel through fault, recovery and profess
   await page.locator('[data-module="fleet"]').click();
   const workspace = page.locator('mc35-workspace');
   await expect(workspace).toContainText('SIM-DEMO');
+  await workspace.getByLabel('Organización simulada').selectOption('SIM-ORG-B');
+  await expect(workspace).toContainText('DEMO-VESSEL-03');
+  await workspace.getByLabel('Organización simulada').selectOption('SIM-ORG-A');
+  await workspace.getByRole('button', { name: 'Inspeccionar DEMO-VESSEL-01' }).click();
+  await expect(page.locator('.vessel')).toContainText('DEMO-VESSEL-01');
   const billingRequest = page.waitForRequest(
     (request) =>
       request.url().endsWith('/__preview/mc35') &&
@@ -852,6 +857,65 @@ test('nine-family journey follows one vessel through fault, recovery and profess
     },
   });
   expect(await foreign.json()).toEqual({ error: 'NOT_FOUND_OR_FORBIDDEN' });
+  await page.locator('[data-module="nav"]').click();
+  const nav = page.locator('mc33-nav');
+  await nav.locator('[name="waypoint-name"]').fill('Ruta demo');
+  await nav.locator('[name="waypoint-lat"]').fill('42.25');
+  await nav.locator('[name="waypoint-lon"]').fill('-8.71');
+  await nav.getByRole('button', { name: 'Añadir a la ruta' }).click();
+  await nav.getByRole('button', { name: 'Guardar ruta' }).click();
+  await page.locator('[data-module="ais"]').click();
+  await page.locator('[data-target-id="SIM-101"]').click();
+  await page.locator('[data-module="nav"]').click();
+  await expect(nav).toContainText('SIM-101');
+  await expect(nav).toContainText('Ruta demo');
+  await page.locator('[data-module="weather"]').click();
+  await page
+    .getByTestId('weather-panel')
+    .getByRole('button', { name: 'Periodo siguiente' })
+    .click();
+  await expect(page.getByTestId('weather-panel')).toContainText('2 / 4');
+  await page.locator('[data-scenario]').selectOption('GNSS_LOSS');
+  await page.locator('[data-module="nav"]').click();
+  await expect(nav).toContainText('Posición no disponible');
+  await page.locator('[data-scenario]').selectOption('AIS_STALE');
+  await page.locator('[data-module="ais"]').click();
+  await expect(page.locator('[data-target-id="SIM-101"]')).toContainText('Dato antiguo');
+  await page.locator('[data-scenario]').selectOption('WEATHER_EXPIRED');
+  await page.locator('[data-module="weather"]').click();
+  await expect(page.getByTestId('weather-panel')).toContainText('Caducada');
+  await page.locator('[data-scenario]').selectOption('NORMAL_OPERATION');
+  await expect(page.getByTestId('weather-panel')).toContainText('Simulación actual');
+  await page.locator('[data-module="sense"]').click();
+  await page.getByLabel('Velocidad simulada (m/s)').fill('6');
+  await page.getByRole('button', { name: 'Enviar medición' }).click();
+  await page.locator('[data-module="hub"]').click();
+  await expect(page.locator('mc34-demo')).toContainText('Aceptadas / rechazadas: 2 / 0');
+  await page.locator('[data-module="display"]').click();
+  await expect(page.getByTestId('display-panel')).toContainText('6 m/s');
+  await page.locator('[data-module="watch"]').click();
+  await expect(page.locator('mc34-demo')).toContainText('Última medición monitorizada: 6 m/s');
+  await page.getByRole('button', { name: 'Reconocer', exact: true }).click();
+  await page.getByRole('button', { name: 'Simular fallo de entrega' }).click();
+  await expect(page.locator('mc34-demo [data-delivery="failed"]')).toBeVisible();
+  await page.getByRole('button', { name: 'Desconectar monitor' }).click();
+  await expect(page.locator('mc34-demo [data-state="unavailable"]')).toBeVisible();
+  await page.getByRole('button', { name: 'Conectar monitor' }).click();
+  await page.getByRole('button', { name: 'Reintentar entrega local' }).click();
+  await expect(page.locator('mc34-demo [data-delivery="delivered"]')).toBeVisible();
+  await page.locator('[data-module="hub"]').click();
+  await page.getByRole('button', { name: 'Desconectar fuente' }).click();
+  await page.locator('[data-module="display"]').click();
+  await expect(page.getByTestId('display-panel')).not.toContainText('6 m/s');
+  await page.locator('[data-module="watch"]').click();
+  await expect(page.locator('mc34-demo [data-state="unavailable"]')).toBeVisible();
+  await page.locator('[data-module="hub"]').click();
+  await page.getByRole('button', { name: 'Conectar fuente' }).click();
+  await page.locator('[data-module="sense"]').click();
+  await page.getByLabel('Velocidad simulada (m/s)').fill('3');
+  await page.getByRole('button', { name: 'Enviar medición' }).click();
+  await page.locator('[data-module="display"]').click();
+  await expect(page.getByTestId('display-panel')).toContainText('3 m/s');
   for (const module of ['nav', 'ais', 'weather', 'hub', 'sense', 'display', 'watch']) {
     const tab = page.locator(`[data-module="${module}"]`);
     await tab.click();
@@ -866,8 +930,17 @@ test('nine-family journey follows one vessel through fault, recovery and profess
   await expect(pilot).toContainText('READY');
   await pilot.getByRole('button', { name: 'Activar simulación' }).click();
   await expect(pilot).toContainText('SUPERVISED_ACTIVE');
+  await pilot.getByLabel('Rumbo objetivo').fill('180');
+  await pilot.getByRole('button', { name: 'Fijar objetivo' }).click();
+  await expect(pilot).toContainText('Objetivo: 180');
   await pilot.getByLabel('Escenario determinista').selectOption('PILOT_GNSS_LOSS');
   await pilot.getByRole('button', { name: 'Ejecutar escenario' }).click();
+  await expect(pilot).toContainText('FAULT_LOCKED');
+  await pilot.getByRole('button', { name: 'Fijar objetivo' }).click();
+  await expect(pilot).toContainText('Comando rechazado');
+  await pilot.getByLabel('Fallo simulado').selectOption('gnss');
+  await pilot.getByRole('button', { name: 'Recuperar' }).click();
+  await expect(pilot).toContainText('Comando rechazado');
   await expect(pilot).toContainText('FAULT_LOCKED');
   await page.locator('[data-module="watch"]').click();
   await expect(page.getByTestId('watch-pilot-status')).toContainText('FAULT_LOCKED');
@@ -1099,4 +1172,62 @@ test('MC35 navigation and key controls work in English and Spanish', async ({ pa
   await expect(page.getByRole('button', { name: 'Log out' })).toBeVisible();
   await page.getByRole('button', { name: 'Español' }).click();
   await expect(page.getByRole('button', { name: 'Cerrar sesión' })).toBeVisible();
+});
+
+test('shared demo context follows sign-in, organization switch and sign-out', async ({ page }) => {
+  const context = page.locator('.vessel');
+  await page.locator('[data-module="fleet"]').click();
+  await page.locator('#mc35-credential').fill('test-only-admin-credential');
+  await page.getByRole('button', { name: 'Iniciar sesión simulada' }).click();
+  await expect(context).toContainText('Organización simulada: SIM-ORG-A');
+  await expect(context).toContainText('Perfil ficticio: Administrador demo');
+  await page.locator('#mc35-org').selectOption('SIM-ORG-B');
+  await expect(context).toContainText('Organización simulada: SIM-ORG-B');
+  await page.locator('[data-module="nav"]').click();
+  await page.getByRole('button', { name: 'English' }).click();
+  await expect(context).toContainText('Simulated organization: SIM-ORG-B');
+  await expect(context).toContainText('Fictional profile: Demo administrator');
+  await page.locator('[data-module="fleet"]').click();
+  await page.getByRole('button', { name: 'Log out' }).click();
+  await expect(context).not.toContainText('Simulated organization:');
+  await expect(context).not.toContainText('Fictional profile:');
+});
+
+test('profile cannot change while sign-in is pending', async ({ page }) => {
+  await page.locator('[data-module="fleet"]').click();
+  await page.locator('#mc35-credential').fill('test-only-admin-credential');
+  let release!: () => void;
+  const pending = new Promise<void>((resolve) => (release = resolve));
+  let intercepted!: () => void;
+  const started = new Promise<void>((resolve) => (intercepted = resolve));
+  await page.route('**/__preview/mc35', async (route) => {
+    if (route.request().postDataJSON()?.action === 'start') {
+      intercepted();
+      await pending;
+    }
+    await route.continue();
+  });
+  await page.getByRole('button', { name: 'Iniciar sesión simulada' }).click();
+  await started;
+  await expect(page.locator('#mc35-actor')).toBeDisabled();
+  release();
+  await expect(page.locator('.vessel')).toContainText('Perfil ficticio: Administrador demo');
+});
+
+test('revoked demo context is cleared when the workspace checks it', async ({ page }) => {
+  await page.locator('[data-module="fleet"]').click();
+  await page.locator('#mc35-credential').fill('test-only-admin-credential');
+  await page.getByRole('button', { name: 'Iniciar sesión simulada' }).click();
+  await expect(page.locator('.vessel')).toContainText('Organización simulada: SIM-ORG-A');
+  await page.locator('[data-module="nav"]').click();
+  await page.route('**/__preview/mc35', async (route) => {
+    if (route.request().postDataJSON()?.action === 'organizations') {
+      await route.fulfill({ json: { error: 'NOT_FOUND_OR_FORBIDDEN' } });
+    } else {
+      await route.continue();
+    }
+  });
+  await page.locator('[data-module="fleet"]').click();
+  await expect(page.locator('.vessel')).not.toContainText('Organización simulada:');
+  await expect(page.locator('#mc35-credential')).toBeVisible();
 });

@@ -806,6 +806,10 @@ add('MC20-32', 'historical and integrated changes remain inside their authorized
     'scripts/mc30-relationships.test.mjs',
     'scripts/mc31-semantics.mjs',
     'scripts/mc31-semantics.test.mjs',
+    'docs/marea/MC36-DEMO-FINAL-ACEPTACION.md',
+    'docs/marea/MC36-DEMO-LOCAL.md',
+    'scripts/mc36-demo.ps1',
+    'scripts/verify-mc36.mjs',
   ];
   const outOfScope = [
     ...scopeProblems(historical, allowedPrefixes, allowedExact),

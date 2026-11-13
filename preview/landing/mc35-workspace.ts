@@ -55,7 +55,12 @@ type Lead = {
       <label for="mc35-actor">{{
         locale === 'es' ? 'Perfil ficticio' : 'Fictional profile'
       }}</label>
-      <select id="mc35-actor" [value]="actor" (change)="actor = $any($event.target).value">
+      <select
+        id="mc35-actor"
+        [value]="actor"
+        (change)="actor = $any($event.target).value"
+        [disabled]="busy"
+      >
         <option value="admin">
           {{ locale === 'es' ? 'Administrador demo' : 'Demo administrator' }}
         </option>
@@ -543,6 +548,7 @@ export class Mc35Workspace implements OnChanges {
   @Input() vessel = '';
   @Output() readonly vesselChange = new EventEmitter<unknown | null>();
   @Output() readonly authenticated = new EventEmitter<boolean>();
+  @Output() readonly contextChange = new EventEmitter<{ actor: string; orgId: string } | null>();
   private readonly cdr = inject(ChangeDetectorRef);
   token = '';
   actor = 'admin';
@@ -610,6 +616,8 @@ export class Mc35Workspace implements OnChanges {
   private async call(action: string, data: Record<string, unknown> = {}): Promise<any> {
     this.busy = true;
     this.message = '';
+    const token = this.token;
+    const orgId = this.orgId;
     try {
       const response = await fetch('/__preview/mc35', {
         method: 'POST',
@@ -623,6 +631,15 @@ export class Mc35Workspace implements OnChanges {
         (result?.status && result.status !== 'OK') ||
         (typeof result === 'string' && result !== 'OK')
       ) {
+        if (
+          action === 'organizations' &&
+          result?.error === 'NOT_FOUND_OR_FORBIDDEN' &&
+          token === this.token &&
+          orgId === this.orgId
+        ) {
+          this.clearSession();
+          this.vesselChange.emit(null);
+        }
         this.message = `${this.locale === 'es' ? 'Operación rechazada' : 'Operation rejected'}: ${result?.error || result?.status || result}`;
         return null;
       }
@@ -639,15 +656,18 @@ export class Mc35Workspace implements OnChanges {
     }
   }
   async start(): Promise<void> {
+    const actor = this.actor;
     const result = await this.call('start', {
       session: this.session,
-      actor: this.actor,
+      actor,
       credential: this.credential,
     });
     if (result?.token) {
       this.credential = '';
       this.token = result.token;
       this.authenticated.emit(true);
+      this.actor = actor;
+      this.contextChange.emit({ actor, orgId: this.orgId });
       this.vesselChange.emit(result.snapshot);
       await this.refresh();
     }
@@ -655,20 +675,25 @@ export class Mc35Workspace implements OnChanges {
   async logout(): Promise<void> {
     const result = await this.call('logout');
     if (result?.loggedOut) {
-      this.token = '';
-      this.authenticated.emit(false);
-      this.orgId = 'SIM-ORG-A';
-      this.organizations = [];
-      this.vessels = [];
-      this.subscription = null;
-      this.lead = null;
-      this.leads = [];
-      this.selectedVessel = null;
+      this.clearSession();
       this.vesselChange.emit(result.snapshot ?? null);
     }
   }
+  private clearSession(): void {
+    this.token = '';
+    this.authenticated.emit(false);
+    this.contextChange.emit(null);
+    this.orgId = 'SIM-ORG-A';
+    this.organizations = [];
+    this.vessels = [];
+    this.subscription = null;
+    this.lead = null;
+    this.leads = [];
+    this.selectedVessel = null;
+  }
   async refresh(): Promise<void> {
     const orgs = await this.call('organizations');
+    if (!orgs) return;
     const vessels = await this.call('vessels');
     const billing = await this.call('billing');
     const leads = await this.call('lead-list');
@@ -685,6 +710,7 @@ export class Mc35Workspace implements OnChanges {
     if (result?.token) {
       this.token = result.token;
       this.orgId = target;
+      this.contextChange.emit({ actor: this.actor, orgId: this.orgId });
       this.lead = null;
       this.selectedVessel = null;
       this.vesselChange.emit(null);
