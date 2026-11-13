@@ -90,6 +90,7 @@
     "check:mc25:data": "node scripts/build-mc25-governance-data.mjs --check",
     "test:mc25": "node --import ./scripts/marea-landing-ts-register.mjs --disable-warning=MODULE_TYPELESS_PACKAGE_JSON scripts/check-mc25-governance.mjs",
     "test:mc25:unit": "node --import ./scripts/marea-landing-ts-register.mjs --disable-warning=MODULE_TYPELESS_PACKAGE_JSON --test --test-isolation=none scripts/check-mc25-governance.test.mjs",
+    "test:mc23:git": "node --test scripts/mc35-git-reader.test.mjs",
     "test:mc26": "node --import ./scripts/marea-landing-ts-register.mjs --disable-warning=MODULE_TYPELESS_PACKAGE_JSON scripts/check-mc26-transactions.mjs",
     "test:mc26:unit": "node --import ./scripts/marea-landing-ts-register.mjs --disable-warning=MODULE_TYPELESS_PACKAGE_JSON --test --test-isolation=none scripts/check-mc26-transactions.test.mjs",
     "test:mc26:confined": "node scripts/test.mjs",

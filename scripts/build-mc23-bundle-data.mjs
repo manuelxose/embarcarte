@@ -13,6 +13,7 @@
 import { readFileSync, writeFileSync } from 'node:fs';
 import { dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { format, resolveConfig } from 'prettier';
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const CONTRACT = 'docs/marea/bundles/bundle-definitions.json';
@@ -110,7 +111,7 @@ const csBlocks = crossSell
   )
   .join('\n');
 
-const output = `/**
+const rawOutput = `/**
  * MC-23 bundle comparison domain model — GENERATED FROM THE MC-08 CONTRACT.
  *
  * Every value below is transcribed from
@@ -235,6 +236,10 @@ export const CROSS_SELL_RULES: readonly BundleCrossSellRule[] = [
 ${csBlocks}
 ];
 `;
+const output = await format(rawOutput, {
+  ...(await resolveConfig(resolve(root, OUT))),
+  filepath: resolve(root, OUT),
+});
 
 /**
  * Compare the committed module with a fresh transcription of the contract.
@@ -257,7 +262,8 @@ export function runConfined() {
 }
 
 // Only act as a CLI when executed directly, not when imported by the runner.
-const isCli = process.argv[1] !== undefined && resolve(process.argv[1]) === fileURLToPath(import.meta.url);
+const isCli =
+  process.argv[1] !== undefined && resolve(process.argv[1]) === fileURLToPath(import.meta.url);
 if (!isCli) {
   // Imported for the in-process check; nothing else to do.
 } else if (CHECK) {

@@ -34,7 +34,9 @@ function gitDirOf(worktree) {
   if (!marker.startsWith('gitdir:')) throw new Error(`unreadable .git link file in ${worktree}`);
   const gitDir = resolve(worktree, marker.slice('gitdir:'.length).trim());
   const common = resolve(gitDir, 'commondir');
-  const commonDir = existsSync(common) ? resolve(gitDir, readFileSync(common, 'utf8').trim()) : gitDir;
+  const commonDir = existsSync(common)
+    ? resolve(gitDir, readFileSync(common, 'utf8').trim())
+    : gitDir;
   // HEAD and index are PER-WORKTREE (in gitDir); objects and refs are SHARED (commonDir).
   return { gitDir, commonDir };
 }
@@ -58,8 +60,7 @@ export function resolveObject(repo, revision) {
     return null;
   };
   if (/^[0-9a-f]{4,40}$/iu.test(revision)) {
-    // Full hash: use it directly. Abbreviated hash: scan the loose object store
-    // for a unique prefix match, mirroring git's own disambiguation rule.
+    // Full hash: use it directly. Abbreviations must also resolve packed objects.
     if (revision.length === 40) return revision.toLowerCase();
     const matches = new Set();
     for (const base of [gitDir, commonDir]) {
@@ -70,6 +71,14 @@ export function resolveObject(repo, revision) {
         if (full.startsWith(revision.toLowerCase())) matches.add(full);
       }
     }
+    for (const base of [gitDir, commonDir]) {
+      for (const pack of packIndex(base)) {
+        for (let i = 0; i < pack.count; i += 1) {
+          const full = pack.names.subarray(i * 20, i * 20 + 20).toString('hex');
+          if (full.startsWith(revision.toLowerCase())) matches.add(full);
+        }
+      }
+    }
     return matches.size === 1 ? [...matches][0] : null;
   }
   // HEAD is per-worktree and may be a symref or a detached commit id.
@@ -78,7 +87,12 @@ export function resolveObject(repo, revision) {
     if (!existsSync(head)) return null;
     const content = readFileSync(head, 'utf8').trim();
     if (!content.startsWith('ref: ')) return content;
-    return candidate(content.slice(5).trim().replace(/^refs\//u, ''));
+    return candidate(
+      content
+        .slice(5)
+        .trim()
+        .replace(/^refs\//u, ''),
+    );
   }
   for (const name of [revision, `heads/${revision}`, `tags/${revision}`]) {
     const hash = candidate(name);
@@ -133,7 +147,8 @@ function packIndex(base) {
         else offsets[i] = value;
       }
       const largeStart = offset + count * 4;
-      for (const entry of large) offsets[entry.index] = Number(buf.readBigUInt64BE(largeStart + entry.value * 8));
+      for (const entry of large)
+        offsets[entry.index] = Number(buf.readBigUInt64BE(largeStart + entry.value * 8));
       found.push({ idxPath, packPath: idxPath.replace(/\.idx$/u, '.pack'), count, names, offsets });
     }
   }
@@ -203,18 +218,7 @@ function packEntry(packPath, entryOffset) {
 /** Locate the git/common dirs that own a packfile. */
 function packDirOf(packPath) {
   // <base>/objects/pack/<name>.pack
-  const objectsDir = packPath.replace(/[\\/]objects[\\/]pack[\\/][^\\/]+$/u, '');
-  const commonDir = resolve(objectsDir, '..');
-  let gitDir = commonDir;
-  for (const base of [commonDir, resolve(commonDir, '..')]) {
-    const candidate = join(base, '.git');
-    if (existsSync(candidate) && statSync(candidate).isDirectory()) {
-      gitDir = candidate;
-      break;
-    }
-  }
-  // A linked worktree resolves through its own .git file at lookup time; using
-  // the common dir is sufficient for object reads.
+  const commonDir = packPath.replace(/[\\/]objects[\\/]pack[\\/][^\\/]+$/u, '');
   return { gitDir: commonDir, commonDir };
 }
 
@@ -228,11 +232,10 @@ function bareObject(gitDir, commonDir, oid) {
       return { type, bytes: raw.subarray(nul + 1) };
     }
     const packed = readPackedObject(base, oid);
-    if (packed) return packed;
+    if (packed) return { type: packed.type, bytes: packed.body };
   }
   throw new Error(`delta base object ${oid} not found`);
 }
-
 
 /** Apply a Git delta instruction stream to a base object's bytes. */
 function applyDelta(baseBytes, delta) {
@@ -286,7 +289,6 @@ function applyDelta(baseBytes, delta) {
   return out;
 }
 
-
 /** Parse a commit object's tree id and parents. */
 function commitInfo(repo, oid) {
   const { body } = readObject(repo, oid);
@@ -321,7 +323,8 @@ function indexFiles(repo) {
   const index = join(gitDir, 'index');
   if (!existsSync(index)) return new Map();
   const buf = readFileSync(index);
-  if (buf.subarray(0, 4).toString('utf8') !== 'DIRC') throw new Error('unsupported index signature');
+  if (buf.subarray(0, 4).toString('utf8') !== 'DIRC')
+    throw new Error('unsupported index signature');
   const version = buf.readUInt32BE(4);
   if (version < 2 || version > 4) throw new Error(`unsupported index version ${version}`);
   const count = buf.readUInt32BE(8);
@@ -405,7 +408,8 @@ export function currentBranch(repo) {
 export function headCommit(repo) {
   const { gitDir } = gitDirOf(repo);
   const content = readFileSync(join(gitDir, 'HEAD'), 'utf8').trim();
-  if (content.startsWith('ref: ')) return resolveObject(repo, content.slice(5).replace(/^refs\//u, ''));
+  if (content.startsWith('ref: '))
+    return resolveObject(repo, content.slice(5).replace(/^refs\//u, ''));
   return content;
 }
 
@@ -448,7 +452,8 @@ function indexEntries(repo) {
   const index = join(gitDir, 'index');
   if (!existsSync(index)) return new Map();
   const buf = readFileSync(index);
-  if (buf.subarray(0, 4).toString('utf8') !== 'DIRC') throw new Error('unsupported index signature');
+  if (buf.subarray(0, 4).toString('utf8') !== 'DIRC')
+    throw new Error('unsupported index signature');
   const version = buf.readUInt32BE(4);
   if (version < 2 || version > 4) throw new Error(`unsupported index version ${version}`);
   const count = buf.readUInt32BE(8);
@@ -532,7 +537,13 @@ function ignoreMatcher(repo) {
     for (const raw of readFileSync(exclude, 'utf8').split('\n')) {
       const line = raw.trim();
       if (line === '' || line.startsWith('#')) continue;
-      sources.push({ prefix: '', pattern: line.replace(/^\//u, ''), dirOnly: line.endsWith('/'), negate: line.startsWith('!'), anchored: line.startsWith('/') });
+      sources.push({
+        prefix: '',
+        pattern: line.replace(/^\//u, ''),
+        dirOnly: line.endsWith('/'),
+        negate: line.startsWith('!'),
+        anchored: line.startsWith('/'),
+      });
     }
   }
   const globToRegExp = (glob) =>
@@ -551,9 +562,13 @@ function ignoreMatcher(repo) {
     let ignored = false;
     for (const rule of compiled) {
       if (rule.dirOnly && !isDir) continue;
-      const relative = rule.prefix && path.startsWith(rule.prefix) ? path.slice(rule.prefix.length) : path;
+      const relative =
+        rule.prefix && path.startsWith(rule.prefix) ? path.slice(rule.prefix.length) : path;
       if (rule.prefix && !path.startsWith(rule.prefix)) continue;
-      const matches = rule.anchored || rule.pattern.includes('/') ? rule.re.test(relative) : rule.re.test(relative.split('/').pop() ?? relative);
+      const matches =
+        rule.anchored || rule.pattern.includes('/')
+          ? rule.re.test(relative)
+          : rule.re.test(relative.split('/').pop() ?? relative);
       if (matches) ignored = !rule.negate;
     }
     return ignored;
@@ -599,7 +614,8 @@ export function gitSubset(repo, args) {
   const separator = rest.indexOf('--');
   const paths = separator >= 0 ? rest.slice(separator + 1) : [];
   const matchesPaths = (file) =>
-    paths.length === 0 || paths.some((p) => file === p || file.startsWith(p.endsWith('/') ? p : `${p}/`));
+    paths.length === 0 ||
+    paths.some((p) => file === p || file.startsWith(p.endsWith('/') ? p : `${p}/`));
 
   if (sub === 'diff' && rest[0] === '--name-only') {
     return diffNames(repo, rest[1]).filter(matchesPaths).join('\n');
