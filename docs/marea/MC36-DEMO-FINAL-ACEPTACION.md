@@ -36,22 +36,22 @@ El arranque local y el reinicio se describen en [MC36-DEMO-LOCAL.md](MC36-DEMO-L
 
 | Criterio                       | Estado          | Evidencia o trabajo pendiente                                                                                                   |
 | ------------------------------ | --------------- | ------------------------------------------------------------------------------------------------------------------------------- |
-| D1 Dependencias e hitos        | PARTIAL         | Base MC-35 y ascendencia MC-32–35 comprobadas; falta cerrar la ejecución completa en la revisión final.                         |
-| D2 Nueve familias              | PARTIAL         | Recorrido integrado ampliado y pruebas de dominio; falta cerrar todas las etapas y escenarios solicitados.                      |
-| D3 Canal profesional           | PARTIAL         | Recorrido integrado y controles MC-25 existentes; falta cierre de la suite completa.                                            |
-| D4 Contexto compartido         | PARTIAL         | Selección y cabecera verificadas en navegador; la revocación se detecta periódicamente, no de forma instantánea.                |
-| D5 Contrato MC-32              | PARTIAL         | 49 pruebas de contrato y preflight del puente ejecutados; falta cierre completo de integración en revisión final.               |
-| D6 Identidad y aislamiento     | PARTIAL         | Pruebas de identidad existentes y tres pruebas focalizadas de contexto; falta cierre adversarial completo.                      |
-| D7 Seguridad PILOT simulada    | PARTIAL         | Fallo, inhibición y recuperación ejercitados en navegador; no representa una función física.                                    |
-| D8 Gobernanza y facturación    | PARTIAL         | Validadores y pruebas unitarias MC-25/26 ejecutados; falta consolidar todos los resultados finales.                             |
-| D9 Recorrido integral          | PARTIAL         | El recorrido y su repetición tras reset supervisado pasan focalizados; falta la regresión final de la revisión.                 |
-| D10 Desconexión y recuperación | PARTIAL         | Se prueban offline, fallos y reset supervisado; falta la regresión final de la revisión.                                        |
-| D11 Interfaz adaptable         | PARTIAL         | Cuatro anchuras automatizadas y cuatro capturas representativas inspeccionadas; falta la regresión final de la revisión.        |
-| D12 Accesibilidad e i18n       | PARTIAL         | Paridad i18n y pruebas focalizadas; falta cierre completo de accesibilidad y navegación en revisión final.                      |
-| D13 Build y regresión          | PARTIAL         | `npm run verify:mc36` pasó sobre `d14435d9621f99c32d22bfd9437127b034019e96`; falta ejecutarlo sobre los cambios posteriores.    |
-| D14 Rendimiento y fiabilidad   | PARTIAL         | Demo, memoria e historial de 1.000 eventos medidos; falta consolidar la verificación final y sus límites.                       |
-| D15 Release local              | PARTIAL         | Supervisor, parada y dos recorridos tras reset probados; falta la regresión final de la revisión.                               |
-| D16 Documentación              | PARTIAL         | Existe guía local; esta matriz no acredita los criterios aún pendientes.                                                        |
+| D1 Dependencias e hitos        | PASS            | Linaje MC-32–35, base MC-35 y gates de la revisión verificada.                                                                  |
+| D2 Nueve familias              | PASS            | Recorrido integrado, dominio y regresiones MC-33–35 ejecutados.                                                                 |
+| D3 Canal profesional           | PASS            | Solicitud, compatibilidad, borrador condicional, historial y rechazo de promoción forjada.                                      |
+| D4 Contexto compartido         | PASS            | Organización, buque y perfil compartidos; revocación comprobada periódicamente, con latencia indicada.                          |
+| D5 Contrato MC-32              | PASS            | 49 pruebas y preflight del puente con huella fijada.                                                                            |
+| D6 Identidad y aislamiento     | PASS            | Pruebas de sesión, roles, organización, buque, facturación y datos ajenos.                                                      |
+| D7 Seguridad PILOT simulada    | PASS            | Supervisión, inhibición, fallo y recuperación en simulación; sin actuación física.                                              |
+| D8 Gobernanza y facturación    | PASS            | MC-25/26, replay, idempotencia y rechazo de candidatura no autorizada.                                                          |
+| D9 Recorrido integral          | PASS            | Mismo recorrido completo ejecutado dos veces con reset real del supervisor entre ambas.                                         |
+| D10 Desconexión y recuperación | PASS            | Pruebas de desconexión, offline, watchdog, sensores, GNSS y reinicio.                                                           |
+| D11 Interfaz adaptable         | PARTIAL         | Axe y desbordamiento en cuatro anchuras para los módulos; inspección visual manual limitada a capturas representativas.         |
+| D12 Accesibilidad e i18n       | PARTIAL         | Axe, teclado y ES/EN pasan; no se completó una revisión manual integral con lector de pantalla.                                 |
+| D13 Build y regresión          | PASS            | `npm run verify:mc36` terminó con código 0 sobre `e1990a3d034d3e3de93894bbef6a9200b557ee6a`.                                    |
+| D14 Rendimiento y fiabilidad   | PARTIAL         | Demo, memoria e historial de 1.000 eventos medidos; un fallo de inicio anterior no se reprodujo ni tuvo causa determinada.      |
+| D15 Release local              | PARTIAL         | Supervisor, parada y dos recorridos tras reset probados; no se reconstruyó Open Marine desde cero en otro equipo.               |
+| D16 Documentación              | PARTIAL         | Guía y matriz entregadas; no se localizó el contrato original MC-36 independiente para contrastar requisitos adicionales.       |
 | D17 Exclusiones                | PASS_DEMO_SCOPE | Hardware, navegación real, ensayos de mar, certificación, marca, acuerdos, pagos y lanzamiento están excluidos, no completados. |
 
 ## Verificaciones observadas
@@ -71,6 +71,8 @@ La ejecución completa posterior `npm run verify:mc36`, sobre `d14435d9621f99c32
 Para investigar el fallo intermitente previo, se repitió `npx playwright test -c playwright.mc33.config.ts` tres veces más: las tres ejecuciones terminaron con código 0. No se reprodujo el fallo, por lo que su causa sigue sin determinarse. Las suites MC-33 y MC-34 conservan ahora sus trazas en directorios separados.
 
 La ejecución `npm run verify:mc36` sobre `0fd1ead53631a4637ea424454df7f288a9ff905d` terminó con código 0, incluidas las pruebas del supervisor y el contexto compartido. Después se ampliaron las aserciones del recorrido y se localizaron estados de FLEET y el escenario de instrumentos; esas modificaciones requieren la verificación de la revisión posterior. `npm run test:mc36:repeat` pasó ejecutando todo el recorrido, reiniciando el supervisor y ejecutándolo de nuevo. Se revisaron capturas representativas a [320](../../evidence/mc36/nav-320.png), [390](../../evidence/mc36/display-390.png), [768](../../evidence/mc36/fleet-768.png) y [1440 px](../../evidence/mc36/pilot-1440.png); las suites automatizadas comprueban además los módulos a las cuatro anchuras.
+
+La ejecución final `npm run verify:mc36` sobre `e1990a3d034d3e3de93894bbef6a9200b557ee6a` terminó con código 0 y todas sus etapas PASS: MC-33 16/16, MC-34 12/12, MC-35 34/34, repetición integrada 1/1, catálogo 140/140, MC-25 15/15, MC-26 24/24 y E2E público 15/15. También pasaron TypeScript, builds, formato, reset, supervisor, dominios, MC-25/26, cadena confinada, comercio, i18n, SEO, backup, contratos MC-32 y auditoría de dependencias de producción. El resultado automático está en `.tmp/mc36/results.json`. La única modificación posterior es este informe.
 
 Medición de laboratorio de la demo interna: servidor local dedicado, Chromium headless, 1440 × 900 y cinco contextos nuevos sin limitación de red. El tiempo hasta sesión lista fue 1978, 358, 230, 239 y 299 ms; mediana 299 ms. Hubo 14 solicitudes y 2.080.104 bytes de recursos transferidos por carga. No es una medición de campo ni una comparación antes/después. Las capturas de FLEET a 320 y 1440 px se inspeccionaron sin recortes aparentes y con desbordamiento horizontal medido de 0 px.
 
@@ -100,4 +102,4 @@ rtk bypass node --expose-gc --input-type=module -e $code
 
 ## Veredicto
 
-`MC36_DEMO_ACCEPTANCE = PARTIAL` y `MAREA_DEMO_READY = false` mientras queden criterios sin evidencia completa. Queda pendiente la regresión de la revisión que incorpora la localización y el recorrido repetido; el contrato original MC-36 independiente no se ha localizado. La medición interna se limita al laboratorio descrito. No se presenta como preparada para producción.
+`MC36_DEMO_ACCEPTANCE = PARTIAL` y `MAREA_DEMO_READY = false`: la batería automática pasa, pero no se ha localizado el contrato original MC-36 independiente, no se ha completado la inspección manual integral con lector de pantalla ni la reconstrucción de Open Marine desde cero en otro equipo, y sigue sin causa determinada el fallo intermitente de inicio observado anteriormente. La medición interna se limita al laboratorio descrito. No se presenta como preparada para producción.
