@@ -6,7 +6,7 @@ test('deterministic failure scenarios and recovery are visible across instrument
   await page.goto('/internal/demo');
   await expect(page.locator('[data-session-ready="true"]')).toBeVisible();
   await page.locator('[data-module="hub"]').click();
-  const scenario = page.getByLabel('Escenario MC-34');
+  const scenario = page.getByLabel('Escenario de instrumentos');
   const state = page.locator('mc34-demo [data-state]');
   for (const [name, expected] of [
     ['NORMAL_OPERATION', 'normal'],

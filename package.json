@@ -9,7 +9,7 @@
     "verify:mc36": "node scripts/verify-mc36.mjs",
     "test:mc36:reset": "node --test scripts/mc36-reset.test.mjs",
     "test:mc36:supervisor": "node --test scripts/mc36-supervisor.test.mjs",
-    "test:mc36:repeat": "playwright test -c playwright.mc35.config.ts --grep \"nine-family journey\" && playwright test -c playwright.mc35.config.ts --grep \"nine-family journey\"",
+    "test:mc36:repeat": "playwright test -c playwright.mc35.config.ts --grep \"integrated journey repeats after supervisor reset\"",
     "test:mc35": "node --import ./scripts/marea-landing-ts-register.mjs --disable-warning=MODULE_TYPELESS_PACKAGE_JSON --test scripts/mc35-*.test.mjs",
     "test:mc35:e2e": "npm run build:landing:preview && playwright test -c playwright.mc35.config.ts",
     "test:mc34": "node --import ./scripts/marea-landing-ts-register.mjs --disable-warning=MODULE_TYPELESS_PACKAGE_JSON --test scripts/mc34-*.test.mjs",

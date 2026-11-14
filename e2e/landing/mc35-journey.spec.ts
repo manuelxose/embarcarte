@@ -1,4 +1,4 @@
-import { expect, test } from '@playwright/test';
+import { expect, test, type Page } from '@playwright/test';
 import AxeBuilder from '@axe-core/playwright';
 
 test.beforeEach(async ({ page }, testInfo) => {
@@ -642,7 +642,7 @@ for (const [fault, recovery] of [
     await expect(pilot).toContainText('SUPERVISED_ACTIVE');
     await page.locator('[data-module="hub"]').click();
     const hub = page.locator('mc34-demo');
-    await hub.getByLabel('Escenario MC-34').selectOption(fault);
+    await hub.getByLabel('Escenario de instrumentos').selectOption(fault);
     await expect(hub).toContainText('Escenario sincronizado con servidor simulado.');
     await page.locator('[data-module="pilot"]').click();
     await expect(pilot).toContainText('FAULT_LOCKED');
@@ -650,7 +650,7 @@ for (const [fault, recovery] of [
     await expect(pilot).toContainText('Comando rechazado');
     await expect(pilot).toContainText('FAULT_LOCKED');
     await page.locator('[data-module="hub"]').click();
-    await hub.getByLabel('Escenario MC-34').selectOption(recovery);
+    await hub.getByLabel('Escenario de instrumentos').selectOption(recovery);
     await expect(hub).toContainText('Escenario sincronizado con servidor simulado.');
     await page.locator('[data-module="pilot"]').click();
     await expect(pilot).toContainText('FAULT_LOCKED');
@@ -755,9 +755,10 @@ test('FLEET switches organizations and applies simulated billing events', async 
   await workspace.getByRole('button', { name: 'Inspeccionar DEMO-VESSEL-02' }).click();
   await expect(page.locator('.vessel')).toContainText('DEMO-VESSEL-02');
   await workspace.getByRole('button', { name: 'Simular fallo de pago' }).click();
-  await expect(workspace).toContainText('PAYMENT_FAILED');
+  await expect(workspace).toContainText('Estado de suscripción: Pago fallido');
+  await expect(workspace).toContainText('Derecho: Inactivo');
   await workspace.getByRole('button', { name: 'Simular pago correcto' }).click();
-  await expect(workspace).toContainText('SIMULATED_PAID');
+  await expect(workspace).toContainText('Pago simulado confirmado');
   await workspace.getByLabel('Organización simulada').selectOption('SIM-ORG-B');
   await expect(workspace).toContainText('DEMO-VESSEL-03');
   await expect(workspace).not.toContainText('DEMO-VESSEL-01');
@@ -788,7 +789,7 @@ test('a PILOT fault changes the shared vessel status in FLEET', async ({ page })
   await page.locator('[data-module="fleet"]').click();
   const workspace = page.locator('mc35-workspace');
   await expect(workspace.getByRole('row').filter({ hasText: 'DEMO-VESSEL-01' })).toContainText(
-    'DEGRADED',
+    'Degradado',
   );
   await workspace.getByRole('button', { name: 'Inspeccionar DEMO-VESSEL-01' }).click();
   await expect(workspace).toContainText('PILOT-ALERT-');
@@ -807,9 +808,7 @@ test('a PILOT fault changes the shared vessel status in FLEET', async ({ page })
   await expect(page.getByTestId('watch-pilot-alert').last()).toContainText('recuperada');
 });
 
-test('nine-family journey follows one vessel through fault, recovery and professional intake', async ({
-  page,
-}) => {
+async function integratedJourney(page: Page) {
   await page.locator('[data-module="fleet"]').click();
   const workspace = page.locator('mc35-workspace');
   await expect(workspace).toContainText('SIM-DEMO');
@@ -826,11 +825,11 @@ test('nine-family journey follows one vessel through fault, recovery and profess
   );
   await workspace.getByRole('button', { name: 'Simular pago correcto' }).click();
   const billing = (await billingRequest).postDataJSON();
-  await expect(workspace).toContainText('SIMULATED_PAID');
-  const headers = { Origin: 'http://127.0.0.1:4319' };
+  await expect(workspace).toContainText('Pago simulado confirmado');
+  const headers = { Origin: new URL(page.url()).origin };
   const readBilling = async () =>
     (
-      await page.request.post('/__preview/mc35', {
+      await page.request.post(`${headers.Origin}/__preview/mc35`, {
         headers,
         data: { action: 'billing', token: billing.token, orgId: billing.orgId },
       })
@@ -839,15 +838,18 @@ test('nine-family journey follows one vessel through fault, recovery and profess
   expect(beforeReplay.subscription.contractVersion).toBe('mc26-test/1');
   expect(beforeReplay.subscription.contract.grant.scopeId).toBe(billing.orgId);
   expect(beforeReplay.subscription.invoices.length).toBeGreaterThan(0);
-  const replay = await page.request.post('/__preview/mc35', { headers, data: billing });
+  const replay = await page.request.post(`${headers.Origin}/__preview/mc35`, {
+    headers,
+    data: billing,
+  });
   expect((await replay.json()).error).toBe('DUPLICATE_EVENT');
-  const conflicting = await page.request.post('/__preview/mc35', {
+  const conflicting = await page.request.post(`${headers.Origin}/__preview/mc35`, {
     headers,
     data: { ...billing, event: { ...billing.event, type: 'CANCEL' } },
   });
   expect((await conflicting.json()).error).toBe('DUPLICATE_EVENT');
   expect(await readBilling()).toEqual(beforeReplay);
-  const foreign = await page.request.post('/__preview/mc35', {
+  const foreign = await page.request.post(`${headers.Origin}/__preview/mc35`, {
     headers,
     data: {
       action: 'vessel',
@@ -859,6 +861,7 @@ test('nine-family journey follows one vessel through fault, recovery and profess
   expect(await foreign.json()).toEqual({ error: 'NOT_FOUND_OR_FORBIDDEN' });
   await page.locator('[data-module="nav"]').click();
   const nav = page.locator('mc33-nav');
+  await expect(nav).toContainText('Actual · simulación');
   await nav.locator('[name="waypoint-name"]').fill('Ruta demo');
   await nav.locator('[name="waypoint-lat"]').fill('42.25');
   await nav.locator('[name="waypoint-lon"]').fill('-8.71');
@@ -886,6 +889,8 @@ test('nine-family journey follows one vessel through fault, recovery and profess
   await expect(page.getByTestId('weather-panel')).toContainText('Caducada');
   await page.locator('[data-scenario]').selectOption('NORMAL_OPERATION');
   await expect(page.getByTestId('weather-panel')).toContainText('Simulación actual');
+  await page.locator('[data-module="nav"]').click();
+  await expect(nav).toContainText('Actual · simulación');
   await page.locator('[data-module="sense"]').click();
   await page.getByLabel('Velocidad simulada (m/s)').fill('6');
   await page.getByRole('button', { name: 'Enviar medición' }).click();
@@ -895,11 +900,15 @@ test('nine-family journey follows one vessel through fault, recovery and profess
   await expect(page.getByTestId('display-panel')).toContainText('6 m/s');
   await page.locator('[data-module="watch"]').click();
   await expect(page.locator('mc34-demo')).toContainText('Última medición monitorizada: 6 m/s');
+  const watchAlert = page.locator('mc34-demo p[data-acknowledged="false"]').first();
+  await expect(watchAlert).toBeVisible();
   await page.getByRole('button', { name: 'Reconocer', exact: true }).click();
+  await expect(page.locator('mc34-demo p[data-acknowledged="true"]').first()).toBeVisible();
   await page.getByRole('button', { name: 'Simular fallo de entrega' }).click();
   await expect(page.locator('mc34-demo [data-delivery="failed"]')).toBeVisible();
   await page.getByRole('button', { name: 'Desconectar monitor' }).click();
   await expect(page.locator('mc34-demo [data-state="unavailable"]')).toBeVisible();
+  await expect(page.locator('mc34-demo p[data-delivery="failed"]')).toBeVisible();
   await page.getByRole('button', { name: 'Conectar monitor' }).click();
   await page.getByRole('button', { name: 'Reintentar entrega local' }).click();
   await expect(page.locator('mc34-demo [data-delivery="delivered"]')).toBeVisible();
@@ -946,7 +955,7 @@ test('nine-family journey follows one vessel through fault, recovery and profess
   await expect(page.getByTestId('watch-pilot-status')).toContainText('FAULT_LOCKED');
   await page.locator('[data-module="fleet"]').click();
   await expect(workspace.getByRole('row').filter({ hasText: 'DEMO-VESSEL-01' })).toContainText(
-    'DEGRADED',
+    'Degradado',
   );
   await page.locator('[data-module="pilot"]').click();
   await expect(pilot).toContainText('FAULT_LOCKED');
@@ -989,12 +998,15 @@ test('nine-family journey follows one vessel through fault, recovery and profess
   expect(leadId).toBeTruthy();
   const leadRequest = async (data: object) =>
     (
-      await page.request.post('/__preview/mc35', {
+      await page.request.post(`${headers.Origin}/__preview/mc35`, {
         headers,
         data: { token: billing.token, orgId: billing.orgId, id: leadId, ...data },
       })
     ).json();
   const leadBeforeForgery = await leadRequest({ action: 'lead-read' });
+  expect(leadBeforeForgery.vesselId).toBe('DEMO-VESSEL-01');
+  expect(leadBeforeForgery.history.some((entry: string) => entry.startsWith('Audit: '))).toBe(true);
+  await expect(workspace.getByRole('heading', { name: /Historial/ })).toBeVisible();
   expect(
     await leadRequest({
       action: 'lead-revise',
@@ -1022,7 +1034,7 @@ test('nine-family journey follows one vessel through fault, recovery and profess
   await workspace.getByRole('button', { name: new RegExp(leadId!) }).click();
   await expect(workspace).toContainText('SKU-CAND-NAV-PRO');
   await page.locator('[data-module="fleet"]').click();
-  await expect(workspace).toContainText('SIMULATED_PAID');
+  await expect(workspace).toContainText('Pago simulado confirmado');
   await workspace.getByRole('button', { name: 'Inspeccionar DEMO-VESSEL-01' }).click();
   await expect(workspace).toContainText('PILOT-ALERT-');
   await workspace.getByRole('button', { name: 'Cerrar sesión' }).click();
@@ -1038,7 +1050,7 @@ test('nine-family journey follows one vessel through fault, recovery and profess
   expect(owner.token).toBeTruthy();
   await expect(workspace).toContainText('DEMO-VESSEL-01');
   await expect(workspace).not.toContainText('DEMO-VESSEL-02');
-  const ownerLead = await page.request.post('/__preview/mc35', {
+  const ownerLead = await page.request.post(`${headers.Origin}/__preview/mc35`, {
     headers,
     data: { action: 'lead-read', token: owner.token, orgId: 'SIM-ORG-A', id: leadId },
   });
@@ -1061,6 +1073,30 @@ test('nine-family journey follows one vessel through fault, recovery and profess
   await page.getByRole('button', { name: 'Enviar medición' }).click();
   await page.locator('[data-module="display"]').click();
   await expect(page.getByTestId('display-panel')).toContainText('6 m/s');
+}
+
+test('nine-family journey follows one vessel through fault, recovery and professional intake', async ({
+  page,
+}) => {
+  await integratedJourney(page);
+});
+
+test('integrated journey repeats after supervisor reset', async () => {
+  test.setTimeout(180_000);
+  const { createDemoSupervisor } = await import('../../scripts/mc36-supervisor.mjs');
+  const supervisor = await createDemoSupervisor({ headless: true });
+  try {
+    for (let cycle = 0; cycle < 2; cycle++) {
+      const { page } = await supervisor.reset();
+      await page.locator('[data-module="fleet"]').click();
+      await page.locator('#mc35-credential').fill('test-only-admin-credential');
+      await page.getByRole('button', { name: 'Iniciar sesión simulada' }).click();
+      await expect(page.locator('#mc35-org')).toBeVisible();
+      await integratedJourney(page);
+    }
+  } finally {
+    await supervisor.close();
+  }
 });
 
 test('professional intake uses compatibility triage, transitions, draft and audit history', async ({
@@ -1232,6 +1268,39 @@ test('shared demo context follows sign-in, organization switch and sign-out', as
   await page.getByRole('button', { name: 'Log out' }).click();
   await expect(context).not.toContainText('Simulated organization:');
   await expect(context).not.toContainText('Fictional profile:');
+});
+
+test('fleet status labels and instrument scenario are localized without changing values', async ({
+  page,
+}) => {
+  await page.locator('[data-module="fleet"]').click();
+  await page.locator('#mc35-credential').fill('test-only-admin-credential');
+  await page.getByRole('button', { name: 'Iniciar sesión simulada' }).click();
+  const workspace = page.locator('mc35-workspace');
+  await expect(workspace).toContainText('Estado de suscripción: Activo');
+  await expect(workspace).toContainText('Derecho: Activo');
+  await expect(workspace.getByRole('row').filter({ hasText: 'DEMO-VESSEL-01' })).toContainText(
+    'Actual',
+  );
+  await expect(workspace.locator('#mc35-filter option[value="UNAVAILABLE"]')).toHaveText(
+    'No disponible',
+  );
+  await workspace.locator('#mc35-filter').selectOption('UNAVAILABLE');
+  await expect(workspace.getByRole('row').filter({ hasText: 'DEMO-VESSEL-01' })).toHaveCount(0);
+  await page.getByRole('button', { name: 'English' }).click();
+  await expect(workspace).toContainText('Subscription status: Active');
+  await expect(workspace).toContainText('Entitlement: Active');
+  await expect(workspace.locator('#mc35-filter option[value="UNAVAILABLE"]')).toHaveText(
+    'Unavailable',
+  );
+  await workspace.locator('#mc35-filter').selectOption('CURRENT');
+  await expect(workspace.getByRole('row').filter({ hasText: 'DEMO-VESSEL-01' })).toContainText(
+    'Current',
+  );
+  await page.locator('[data-module="hub"]').click();
+  await expect(page.getByLabel('Instrument scenario')).toBeVisible();
+  await page.getByRole('button', { name: 'Español' }).click();
+  await expect(page.getByLabel('Escenario de instrumentos')).toBeVisible();
 });
 
 test('profile cannot change while sign-in is pending', async ({ page }) => {

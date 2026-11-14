@@ -22,7 +22,9 @@ import type { Position } from './mc33-state';
           : 'Local simulation: no hardware or real notifications.'
       }}
     </p>
-    <label for="mc34-scenario">{{ locale === 'es' ? 'Escenario MC-34' : 'MC-34 scenario' }}</label>
+    <label for="mc34-scenario">{{
+      locale === 'es' ? 'Escenario de instrumentos' : 'Instrument scenario'
+    }}</label>
     <select id="mc34-scenario" [value]="simulation.scenario" (change)="setScenario($event)">
       @for (scenario of scenarios; track scenario) {
         <option [value]="scenario">

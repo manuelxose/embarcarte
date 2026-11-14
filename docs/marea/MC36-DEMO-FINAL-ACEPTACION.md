@@ -15,7 +15,22 @@ La cabecera de la demo presenta organización y perfil sintéticos junto a la em
 
 La prueba integrada de Chromium amplía el recorrido previo de NAV, AIS, WEATHER, SENSE, HUB, DISPLAY, WATCH, PILOT, FLEET y canal profesional. Comprueba la propagación de medición, degradaciones y recuperación, aislamiento, facturación sintética y gobernanza. La información sintética no autoriza navegación ni transmisión AIS, actuación física o cobros reales.
 
-El arranque local y el reinicio por parada y nueva ejecución se describen en [MC36-DEMO-LOCAL.md](MC36-DEMO-LOCAL.md). El puente MC-32 conserva la comprobación de huellas; depende de la revisión compilada de Open Marine indicada allí. Los historiales viven en memoria y se pierden al reiniciar. No se ha demostrado un control único de reinicio desde la interfaz ni la repetición determinista de todos los dominios.
+| Familia o canal | Inventario de demo   | Evidencia principal                                                                              |
+| --------------- | -------------------- | ------------------------------------------------------------------------------------------------ |
+| NAV             | ACCEPTED_AND_WORKING | Ruta, posición y pérdida/recuperación GNSS en el viaje integrado.                                |
+| AIS             | ACCEPTED_AND_WORKING | Blanco sintético compartido con NAV y estado de dato antiguo. Recepción simulada únicamente.     |
+| WEATHER         | ACCEPTED_AND_WORKING | Periodos, caducidad y recuperación de previsión sintética identificada.                          |
+| SENSE           | ACCEPTED_AND_WORKING | Medición sintética admitida y desconexión de fuente.                                             |
+| HUB             | ACCEPTED_AND_WORKING | Admisión y distribución de la observación a DISPLAY y WATCH.                                     |
+| DISPLAY         | ACCEPTED_AND_WORKING | Medición admitida y retirada del valor tras desconexión.                                         |
+| WATCH           | ACCEPTED_AND_WORKING | Alerta, reconocimiento, fallo de entrega y recuperación.                                         |
+| PILOT           | ACCEPTED_AND_WORKING | Supervisión, objetivo, inhibición, fallo y recuperación simulados.                               |
+| FLEET           | ACCEPTED_AND_WORKING | Organización, embarcación, estado y facturación sintéticos con aislamiento.                      |
+| PROFESSIONAL    | ACCEPTED_AND_WORKING | Solicitud, compatibilidad MC-24, gobernanza MC-25, borrador condicional y rechazo de transición. |
+
+Estas clasificaciones se refieren exclusivamente a la demo verificada y no acreditan disponibilidad comercial ni uso a bordo.
+
+El arranque local y el reinicio se describen en [MC36-DEMO-LOCAL.md](MC36-DEMO-LOCAL.md). El supervisor ofrece un control de terminal que reinicia su propio servidor y contexto Chromium; no expone un endpoint de reset. El puente MC-32 conserva la comprobación de huellas y depende de la revisión compilada de Open Marine indicada allí. Los historiales viven en memoria y se pierden al reiniciar. Una prueba ejecuta el recorrido completo dos veces con un reinicio real del supervisor entre ellas; no es una parada física.
 
 ## Matriz del encargo
 
@@ -29,13 +44,13 @@ El arranque local y el reinicio por parada y nueva ejecución se describen en [M
 | D6 Identidad y aislamiento     | PARTIAL         | Pruebas de identidad existentes y tres pruebas focalizadas de contexto; falta cierre adversarial completo.                      |
 | D7 Seguridad PILOT simulada    | PARTIAL         | Fallo, inhibición y recuperación ejercitados en navegador; no representa una función física.                                    |
 | D8 Gobernanza y facturación    | PARTIAL         | Validadores y pruebas unitarias MC-25/26 ejecutados; falta consolidar todos los resultados finales.                             |
-| D9 Recorrido integral          | PARTIAL         | Recorrido ampliado pasa de forma focalizada; falta demostrar todos los pasos literales y repetición tras reinicio.              |
-| D10 Desconexión y recuperación | PARTIAL         | Se prueban fallos de sensores y GNSS; falta el cierre sistemático de offline y reinicio global.                                 |
-| D11 Interfaz adaptable         | PARTIAL         | Pruebas existentes de anchuras y accesibilidad; falta inspección visual final y capturas actuales.                              |
+| D9 Recorrido integral          | PARTIAL         | El recorrido y su repetición tras reset supervisado pasan focalizados; falta la regresión final de la revisión.                 |
+| D10 Desconexión y recuperación | PARTIAL         | Se prueban offline, fallos y reset supervisado; falta la regresión final de la revisión.                                        |
+| D11 Interfaz adaptable         | PARTIAL         | Cuatro anchuras automatizadas y cuatro capturas representativas inspeccionadas; falta la regresión final de la revisión.        |
 | D12 Accesibilidad e i18n       | PARTIAL         | Paridad i18n y pruebas focalizadas; falta cierre completo de accesibilidad y navegación en revisión final.                      |
 | D13 Build y regresión          | PARTIAL         | `npm run verify:mc36` pasó sobre `d14435d9621f99c32d22bfd9437127b034019e96`; falta ejecutarlo sobre los cambios posteriores.    |
-| D14 Rendimiento y fiabilidad   | PARTIAL         | Demo interna y memoria medidas brevemente en laboratorio; faltan pruebas de historiales largos.                                 |
-| D15 Release local              | PARTIAL         | Inicio, salud HTTP, login y parada probados; falta verificar repetición integral desde entorno limpio.                          |
+| D14 Rendimiento y fiabilidad   | PARTIAL         | Demo, memoria e historial de 1.000 eventos medidos; falta consolidar la verificación final y sus límites.                       |
+| D15 Release local              | PARTIAL         | Supervisor, parada y dos recorridos tras reset probados; falta la regresión final de la revisión.                               |
 | D16 Documentación              | PARTIAL         | Existe guía local; esta matriz no acredita los criterios aún pendientes.                                                        |
 | D17 Exclusiones                | PASS_DEMO_SCOPE | Hardware, navegación real, ensayos de mar, certificación, marca, acuerdos, pagos y lanzamiento están excluidos, no completados. |
 
@@ -55,10 +70,34 @@ La ejecución completa posterior `npm run verify:mc36`, sobre `d14435d9621f99c32
 
 Para investigar el fallo intermitente previo, se repitió `npx playwright test -c playwright.mc33.config.ts` tres veces más: las tres ejecuciones terminaron con código 0. No se reprodujo el fallo, por lo que su causa sigue sin determinarse. Las suites MC-33 y MC-34 conservan ahora sus trazas en directorios separados.
 
-Medición de laboratorio de la demo interna: servidor local dedicado, Chromium headless, 1440 × 900 y cinco contextos nuevos sin limitación de red. El tiempo hasta sesión lista fue 1978, 358, 230, 239 y 299 ms; mediana 299 ms. Hubo 14 solicitudes y 2.080.104 bytes de recursos transferidos por carga. No es una medición de campo ni una comparación antes/después. Las capturas de FLEET a 320 y 1440 px se inspeccionaron sin recortes aparentes y con desbordamiento horizontal medido de 0 px. Las capturas son temporales, no evidencia versionada.
+La ejecución `npm run verify:mc36` sobre `0fd1ead53631a4637ea424454df7f288a9ff905d` terminó con código 0, incluidas las pruebas del supervisor y el contexto compartido. Después se ampliaron las aserciones del recorrido y se localizaron estados de FLEET y el escenario de instrumentos; esas modificaciones requieren la verificación de la revisión posterior. `npm run test:mc36:repeat` pasó ejecutando todo el recorrido, reiniciando el supervisor y ejecutándolo de nuevo. Se revisaron capturas representativas a [320](../../evidence/mc36/nav-320.png), [390](../../evidence/mc36/display-390.png), [768](../../evidence/mc36/fleet-768.png) y [1440 px](../../evidence/mc36/pilot-1440.png); las suites automatizadas comprueban además los módulos a las cuatro anchuras.
 
-Otra medición local con Chromium headless, contexto autenticado y 150 cambios de módulo registró, tras recolección de basura, un heap JS de 5.927.000, 6.942.120, 7.176.932 y 7.328.556 bytes a los 0, 50, 100 y 150 cambios. Los nodos DOM fueron 580/689/689/689 y los listeners 64/88/88/88; mediana de clic 34,2 ms y p95 50,2 ms. Es una sola ejecución corta, no una medición de INP ni prueba de presencia o ausencia de fugas. Los historiales largos no se han medido.
+Medición de laboratorio de la demo interna: servidor local dedicado, Chromium headless, 1440 × 900 y cinco contextos nuevos sin limitación de red. El tiempo hasta sesión lista fue 1978, 358, 230, 239 y 299 ms; mediana 299 ms. Hubo 14 solicitudes y 2.080.104 bytes de recursos transferidos por carga. No es una medición de campo ni una comparación antes/después. Las capturas de FLEET a 320 y 1440 px se inspeccionaron sin recortes aparentes y con desbordamiento horizontal medido de 0 px.
+
+Otra medición local con Chromium headless, contexto autenticado y 150 cambios de módulo registró, tras recolección de basura, un heap JS de 5.927.000, 6.942.120, 7.176.932 y 7.328.556 bytes a los 0, 50, 100 y 150 cambios. Los nodos DOM fueron 580/689/689/689 y los listeners 64/88/88/88; mediana de clic 34,2 ms y p95 50,2 ms. Es una sola ejecución corta, no una medición de INP ni prueba de presencia o ausencia de fugas.
+
+En Node 24.18.0, una medición aislada del dominio de facturación procesó 1.000 cambios de plan sintéticos: los bloques hasta 100/500/1.000 eventos promediaron 0,063/0,284/0,622 ms por evento y las respuestas serializadas ocuparon 6.518/30.918/61.419 bytes. El historial se conserva en memoria, se busca linealmente para detectar duplicados y se copia al responder; el crecimiento es esperable y no demuestra una fuga. Las alertas PILOT tienen límite de 4.096 entradas por historial. La medición no incluye HTTP ni operación prolongada.
+
+Comando reproducible de esa medición, ejecutado en PowerShell desde el worktree:
+
+```powershell
+$code = @'
+import { createMc35Billing } from './scripts/mc35-billing.mjs';
+import { performance } from 'node:perf_hooks';
+const billing = createMc35Billing(['SIM-ORG-A'], () => 1767225600000);
+for (const [start, end] of [[0,100],[100,500],[500,1000]]) {
+  global.gc(); const memory = process.memoryUsage().heapUsed; const time = performance.now();
+  for (let i=start; i<end; i++) {
+    const result = billing.change('SIM-ORG-A', {eventId:`measure-${i}`, type:'CHANGE_PLAN', version:i, plan:i%2?'SIM-DEMO':'SIM-EXTENDED'});
+    if (result.error) throw new Error(`${i}: ${result.error}`);
+  }
+  const elapsed = performance.now()-time; global.gc(); const value=billing.read('SIM-ORG-A');
+  console.log(JSON.stringify({events:value.events.length,batch:end-start,elapsedMs:+elapsed.toFixed(1),averageMs:+(elapsed/(end-start)).toFixed(3),heapDeltaBytes:process.memoryUsage().heapUsed-memory,serializedBytes:Buffer.byteLength(JSON.stringify(value))}));
+}
+'@
+rtk bypass node --expose-gc --input-type=module -e $code
+```
 
 ## Veredicto
 
-`MC36_DEMO_ACCEPTANCE = PARTIAL` y `MAREA_DEMO_READY = false` mientras queden criterios sin evidencia completa. Se mantienen pendientes la aceptación integral, las capturas y revisión visual finales y la verificación del reinicio repetible de todos los dominios. La medición interna se limita al laboratorio descrito. No se presenta como preparada para producción.
+`MC36_DEMO_ACCEPTANCE = PARTIAL` y `MAREA_DEMO_READY = false` mientras queden criterios sin evidencia completa. Queda pendiente la regresión de la revisión que incorpora la localización y el recorrido repetido; el contrato original MC-36 independiente no se ha localizado. La medición interna se limita al laboratorio descrito. No se presenta como preparada para producción.

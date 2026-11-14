@@ -15,6 +15,19 @@ import { GOVERNANCE_SNAPSHOT } from '../../src/app/marea-catalog/governance/gove
 import { MC35_QUESTION_ES } from './mc35-question-es';
 
 type Vessel = { id: string; status: string };
+const VESSEL_STATUS_LABELS: Record<string, { es: string; en: string }> = {
+  CURRENT: { es: 'Actual', en: 'Current' },
+  DEGRADED: { es: 'Degradado', en: 'Degraded' },
+  UNAVAILABLE: { es: 'No disponible', en: 'Unavailable' },
+};
+const BILLING_STATUS_LABELS: Record<string, { es: string; en: string }> = {
+  ACTIVE: { es: 'Activo', en: 'Active' },
+  INACTIVE: { es: 'Inactivo', en: 'Inactive' },
+  PAYMENT_FAILED: { es: 'Pago fallido', en: 'Payment failed' },
+  CANCELLED: { es: 'Cancelado', en: 'Cancelled' },
+  SIMULATED_PAID: { es: 'Pago simulado confirmado', en: 'Simulated payment confirmed' },
+  SIMULATED_FAILED: { es: 'Pago simulado fallido', en: 'Simulated payment failed' },
+};
 type Subscription = {
   plan: string;
   status: string;
@@ -114,9 +127,9 @@ type Lead = {
         <label for="mc35-filter">{{ locale === 'es' ? 'Filtrar estado' : 'Filter status' }}</label>
         <select id="mc35-filter" (change)="filter = $any($event.target).value">
           <option value="">{{ locale === 'es' ? 'Todos' : 'All' }}</option>
-          <option value="CURRENT">CURRENT</option>
-          <option value="DEGRADED">DEGRADED</option>
-          <option value="UNAVAILABLE">UNAVAILABLE</option>
+          <option value="CURRENT">{{ vesselStatus('CURRENT') }}</option>
+          <option value="DEGRADED">{{ vesselStatus('DEGRADED') }}</option>
+          <option value="UNAVAILABLE">{{ vesselStatus('UNAVAILABLE') }}</option>
         </select>
         <table>
           <caption>
@@ -136,7 +149,7 @@ type Lead = {
               @if (!filter || filter === item.status) {
                 <tr>
                   <td>{{ item.id }}</td>
-                  <td>{{ item.status }}</td>
+                  <td>{{ vesselStatus(item.status) }}</td>
                   <td>
                     <button
                       type="button"
@@ -196,7 +209,10 @@ type Lead = {
             }}
           </h3>
           <p>
-            {{ sub.plan }} · {{ sub.status }} · {{ sub.entitlement }} ·
+            {{ sub.plan }} ·
+            {{ locale === 'es' ? 'Estado de suscripción' : 'Subscription status' }}:
+            {{ billingStatus(sub.status) }} · {{ locale === 'es' ? 'Derecho' : 'Entitlement' }}:
+            {{ billingStatus(sub.entitlement) }} ·
             {{ locale === 'es' ? 'Fin de periodo' : 'Period ends' }}: {{ date(sub.periodEnd) }}
           </p>
           <button type="button" (click)="billingEvent('PAYMENT_SUCCESS')">
@@ -215,7 +231,7 @@ type Lead = {
           </button>
           <ul>
             @for (invoice of sub.invoices; track invoice.id) {
-              <li>{{ invoice.id }} · {{ invoice.status }}</li>
+              <li>{{ invoice.id }} · {{ billingStatus(invoice.status) }}</li>
             } @empty {
               <li>{{ locale === 'es' ? 'Sin registros de facturación' : 'No billing records' }}</li>
             }
@@ -596,6 +612,12 @@ export class Mc35Workspace implements OnChanges {
     'FLEET',
   ];
   private sequence = 0;
+  vesselStatus(status: string): string {
+    return VESSEL_STATUS_LABELS[status]?.[this.locale] ?? status;
+  }
+  billingStatus(status: string): string {
+    return BILLING_STATUS_LABELS[status]?.[this.locale] ?? status;
+  }
   constructor() {
     afterNextRender(() => {
       const timer = setInterval(() => void this.checkContext(), 5000);
