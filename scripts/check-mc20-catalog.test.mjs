@@ -330,6 +330,7 @@ test('MC-36 release artifacts are exact paths, not broad scope prefixes', () => 
     'docs/marea/MC36-DEMO-FINAL-ACEPTACION.md',
     'docs/marea/MC36-DEMO-LOCAL.md',
     'scripts/mc36-demo.ps1',
+    'scripts/mc36-reset.test.mjs',
     'scripts/verify-mc36.mjs',
   ];
   assert.deepEqual(scopeProblems(artifacts, [], approved), []);

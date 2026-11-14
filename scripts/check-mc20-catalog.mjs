@@ -809,6 +809,7 @@ add('MC20-32', 'historical and integrated changes remain inside their authorized
     'docs/marea/MC36-DEMO-FINAL-ACEPTACION.md',
     'docs/marea/MC36-DEMO-LOCAL.md',
     'scripts/mc36-demo.ps1',
+    'scripts/mc36-reset.test.mjs',
     'scripts/verify-mc36.mjs',
   ];
   const outOfScope = [

@@ -47,6 +47,12 @@ Comercio, SEO y backup fallaron inicialmente porque el build SSR aún no existí
 
 La primera ejecución de `verify:mc36` terminó con código 1 por ese fallo del selector. Sus demás etapas pasaron, incluidas catálogo 140/140, MC-25 15/15, MC-26 24/24 y E2E público 15/15. La cadena confinada MC-26 rechazó inicialmente los nuevos archivos MC-36 en la regla histórica de alcance; se añadieron cuatro rutas exactas y una prueba que sigue rechazando rutas ajenas. Después, `test:mc20:unit` pasó 73/73 y `test:mc26:confined` sus 9 etapas.
 
+La segunda ejecución de `verify:mc36`, sobre `ed1553c325f1ab0c8f073ffe4e8a740d8e580038`, también terminó con código 1: MC-33 agotó una espera de inicio en una de 16 pruebas y MC-35 agotó el tiempo tras recargar en una de 31. Las demás etapas pasaron. La causa concreta del fallo de inicio MC-33 no quedó determinada; la traza fue sobrescrita por la siguiente suite. En MC-35 la captura mostraba NAV seleccionado tras el clic en PROFESSIONAL, compatible con un clic antes de hidratación; se añadió una espera y comprobación explícitas.
+
+La repetición posterior de `npx playwright test -c playwright.mc33.config.ts` pasó 16/16; la de `npx playwright test -c playwright.mc35.config.ts` pasó 31/31 con la espera añadida. Esto no determina la causa del fallo intermitente MC-33. `npm run test:mc36:reset` pasó dos ciclos con proceso dedicado y contexto nuevo: comprueba factura y ruta modificadas, una medición SENSE, alertas y fallo PILOT, rechazo de sesión y token anteriores, estado inicial y conservación de otro contexto. No prueba un botón de reinicio ni una parada física.
+
+Medición de laboratorio de la demo interna: servidor local dedicado, Chromium headless, 1440 × 900 y cinco contextos nuevos sin limitación de red. El tiempo hasta sesión lista fue 1978, 358, 230, 239 y 299 ms; mediana 299 ms. Hubo 14 solicitudes y 2.080.104 bytes de recursos transferidos por carga. No es una medición de campo ni una comparación antes/después; no se midió memoria. Las capturas de FLEET a 320 y 1440 px se inspeccionaron sin recortes aparentes y con desbordamiento horizontal medido de 0 px. Las capturas son temporales, no evidencia versionada.
+
 ## Veredicto
 
 `MC36_DEMO_ACCEPTANCE = PARTIAL` y `MAREA_DEMO_READY = false` mientras queden criterios sin evidencia completa. Se mantienen pendientes la aceptación integral, las capturas y revisión visual finales, el ciclo de reinicio repetible de todas las familias y la medición específica de la demo interna. No se presenta como preparada para producción.

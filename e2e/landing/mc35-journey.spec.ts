@@ -1011,7 +1011,12 @@ test('nine-family journey follows one vessel through fault, recovery and profess
   ).toBe('INVALID');
   expect(await leadRequest({ action: 'lead-read' })).toEqual(leadBeforeForgery);
   await page.reload();
+  await expect(page.locator('main')).toHaveAttribute('data-session-ready', 'true');
   await page.locator('[data-module="professional"]').click();
+  await expect(page.locator('[data-module="professional"]')).toHaveAttribute(
+    'aria-pressed',
+    'true',
+  );
   await workspace.locator('#mc35-credential').fill('test-only-admin-credential');
   await workspace.getByRole('button', { name: 'Iniciar sesión simulada' }).click();
   await workspace.getByRole('button', { name: new RegExp(leadId!) }).click();

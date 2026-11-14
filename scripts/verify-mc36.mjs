@@ -9,6 +9,7 @@ const checks = [
   'typecheck',
   'build',
   'build:landing:preview',
+  'test:mc36:reset',
   'format:check',
   'test:mc33',
   'test:mc34',

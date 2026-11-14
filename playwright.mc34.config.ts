@@ -3,6 +3,7 @@ import { defineConfig } from '@playwright/test';
 
 export default defineConfig({
   ...base,
+  outputDir: './test-results-mc34',
   testMatch: 'mc34-*.spec.ts',
   webServer: {
     command: 'node dist/marea-landing-preview/server/server.mjs',
