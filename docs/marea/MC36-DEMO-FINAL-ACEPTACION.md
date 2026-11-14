@@ -53,6 +53,8 @@ La repetición posterior de `npx playwright test -c playwright.mc33.config.ts` p
 
 La ejecución completa posterior `npm run verify:mc36`, sobre `d14435d9621f99c32d22bfd9437127b034019e96`, terminó con código 0: todas las etapas del ejecutor pasaron, incluidas MC-33 16/16, MC-34 12/12, MC-35 31/31, catálogo 140/140, MC-25 15/15, MC-26 24/24 y E2E público 15/15. El resultado legible por máquina y el resumen quedan en `.tmp/mc36/`, directorio local no versionado. Los cambios posteriores a esa revisión se limitan a este informe.
 
+Para investigar el fallo intermitente previo, se repitió `npx playwright test -c playwright.mc33.config.ts` tres veces más: las tres ejecuciones terminaron con código 0. No se reprodujo el fallo, por lo que su causa sigue sin determinarse. Las suites MC-33 y MC-34 conservan ahora sus trazas en directorios separados.
+
 Medición de laboratorio de la demo interna: servidor local dedicado, Chromium headless, 1440 × 900 y cinco contextos nuevos sin limitación de red. El tiempo hasta sesión lista fue 1978, 358, 230, 239 y 299 ms; mediana 299 ms. Hubo 14 solicitudes y 2.080.104 bytes de recursos transferidos por carga. No es una medición de campo ni una comparación antes/después; no se midió memoria. Las capturas de FLEET a 320 y 1440 px se inspeccionaron sin recortes aparentes y con desbordamiento horizontal medido de 0 px. Las capturas son temporales, no evidencia versionada.
 
 ## Veredicto
