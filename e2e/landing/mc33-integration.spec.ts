@@ -2,7 +2,9 @@ import { expect, test } from '@playwright/test';
 import AxeBuilder from '@axe-core/playwright';
 
 for (const width of [320, 390, 768, 1440]) {
-  test(`integrated modules are responsive and accessible at ${width}px`, async ({ page }) => {
+  test(`integrated modules are responsive and accessible at ${width}px`, async ({
+    page,
+  }, testInfo) => {
     await page.setViewportSize({ width, height: 900 });
     await page.goto('/internal/demo');
     await expect(page.locator('main')).toHaveAttribute('data-session-ready', 'true');
@@ -25,7 +27,10 @@ for (const width of [320, 390, 768, 1440]) {
       expect(overflow).toEqual([]);
       const results = await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa']).analyze();
       expect(results.violations.map((item) => item.id)).toEqual([]);
-      await page.screenshot({ path: `test-results/mc33-${width}-${module}.png`, fullPage: true });
+      await page.screenshot({
+        path: testInfo.outputPath(`${module}-${width}.png`),
+        fullPage: true,
+      });
     }
     await page.getByRole('button', { name: 'English' }).click();
     await expect(page.getByText('Simulated instruments')).toBeVisible();

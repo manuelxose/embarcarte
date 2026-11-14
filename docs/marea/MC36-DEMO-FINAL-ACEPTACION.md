@@ -11,7 +11,7 @@
 
 ## Cambios y límites
 
-La cabecera de la demo presenta organización y perfil sintéticos junto a la embarcación, usando el contexto autorizado existente. Al rechazar el servidor una comprobación inequívoca de sesión, se limpia ese contexto. La revocación se detecta al comprobar de nuevo el espacio de trabajo: mientras se permanezca en otro módulo, el texto puede quedar temporalmente desactualizado. Las autorizaciones siguen ejecutándose en servidor.
+La cabecera de la demo presenta organización y perfil sintéticos junto a la embarcación, usando el contexto autorizado existente. Una comprobación periódica limpia el contexto cuando el servidor rechaza la sesión y oculta la identidad mientras no puede comprobarse por un fallo de red. El intervalo es de cinco segundos más la latencia; los navegadores pueden retrasarlo en segundo plano. Las autorizaciones siguen ejecutándose en servidor.
 
 La prueba integrada de Chromium amplía el recorrido previo de NAV, AIS, WEATHER, SENSE, HUB, DISPLAY, WATCH, PILOT, FLEET y canal profesional. Comprueba la propagación de medición, degradaciones y recuperación, aislamiento, facturación sintética y gobernanza. La información sintética no autoriza navegación ni transmisión AIS, actuación física o cobros reales.
 
@@ -24,7 +24,7 @@ El arranque local y el reinicio por parada y nueva ejecución se describen en [M
 | D1 Dependencias e hitos        | PARTIAL         | Base MC-35 y ascendencia MC-32–35 comprobadas; falta cerrar la ejecución completa en la revisión final.                         |
 | D2 Nueve familias              | PARTIAL         | Recorrido integrado ampliado y pruebas de dominio; falta cerrar todas las etapas y escenarios solicitados.                      |
 | D3 Canal profesional           | PARTIAL         | Recorrido integrado y controles MC-25 existentes; falta cierre de la suite completa.                                            |
-| D4 Contexto compartido         | PARTIAL         | Selección y cabecera verificadas en navegador; la revocación no se refleja inmediatamente fuera del workspace.                  |
+| D4 Contexto compartido         | PARTIAL         | Selección y cabecera verificadas en navegador; la revocación se detecta periódicamente, no de forma instantánea.                |
 | D5 Contrato MC-32              | PARTIAL         | 49 pruebas de contrato y preflight del puente ejecutados; falta cierre completo de integración en revisión final.               |
 | D6 Identidad y aislamiento     | PARTIAL         | Pruebas de identidad existentes y tres pruebas focalizadas de contexto; falta cierre adversarial completo.                      |
 | D7 Seguridad PILOT simulada    | PARTIAL         | Fallo, inhibición y recuperación ejercitados en navegador; no representa una función física.                                    |
@@ -33,8 +33,8 @@ El arranque local y el reinicio por parada y nueva ejecución se describen en [M
 | D10 Desconexión y recuperación | PARTIAL         | Se prueban fallos de sensores y GNSS; falta el cierre sistemático de offline y reinicio global.                                 |
 | D11 Interfaz adaptable         | PARTIAL         | Pruebas existentes de anchuras y accesibilidad; falta inspección visual final y capturas actuales.                              |
 | D12 Accesibilidad e i18n       | PARTIAL         | Paridad i18n y pruebas focalizadas; falta cierre completo de accesibilidad y navegación en revisión final.                      |
-| D13 Build y regresión          | PASS            | `npm run verify:mc36` pasó sobre `d14435d9621f99c32d22bfd9437127b034019e96`, incluidos build, TypeScript, dominio y navegador.  |
-| D14 Rendimiento y fiabilidad   | PARTIAL         | Build SSR: 476,76 kB iniciales sin comprimir, 133,57 kB estimados transferidos; falta medición de la demo interna.              |
+| D13 Build y regresión          | PARTIAL         | `npm run verify:mc36` pasó sobre `d14435d9621f99c32d22bfd9437127b034019e96`; falta ejecutarlo sobre los cambios posteriores.    |
+| D14 Rendimiento y fiabilidad   | PARTIAL         | Demo interna y memoria medidas brevemente en laboratorio; faltan pruebas de historiales largos.                                 |
 | D15 Release local              | PARTIAL         | Inicio, salud HTTP, login y parada probados; falta verificar repetición integral desde entorno limpio.                          |
 | D16 Documentación              | PARTIAL         | Existe guía local; esta matriz no acredita los criterios aún pendientes.                                                        |
 | D17 Exclusiones                | PASS_DEMO_SCOPE | Hardware, navegación real, ensayos de mar, certificación, marca, acuerdos, pagos y lanzamiento están excluidos, no completados. |
@@ -51,12 +51,14 @@ La segunda ejecución de `verify:mc36`, sobre `ed1553c325f1ab0c8f073ffe4e8a740d8
 
 La repetición posterior de `npx playwright test -c playwright.mc33.config.ts` pasó 16/16; la de `npx playwright test -c playwright.mc35.config.ts` pasó 31/31 con la espera añadida. Esto no determina la causa del fallo intermitente MC-33. `npm run test:mc36:reset` pasó dos ciclos con proceso dedicado y contexto nuevo: comprueba factura y ruta modificadas, una medición SENSE, alertas y fallo PILOT, rechazo de sesión y token anteriores, estado inicial y conservación de otro contexto. No prueba un botón de reinicio ni una parada física.
 
-La ejecución completa posterior `npm run verify:mc36`, sobre `d14435d9621f99c32d22bfd9437127b034019e96`, terminó con código 0: todas las etapas del ejecutor pasaron, incluidas MC-33 16/16, MC-34 12/12, MC-35 31/31, catálogo 140/140, MC-25 15/15, MC-26 24/24 y E2E público 15/15. El resultado legible por máquina y el resumen quedan en `.tmp/mc36/`, directorio local no versionado. Los cambios posteriores a esa revisión se limitan a este informe.
+La ejecución completa posterior `npm run verify:mc36`, sobre `d14435d9621f99c32d22bfd9437127b034019e96`, terminó con código 0: todas las etapas del ejecutor pasaron, incluidas MC-33 16/16, MC-34 12/12, MC-35 31/31, catálogo 140/140, MC-25 15/15, MC-26 24/24 y E2E público 15/15. El resultado legible por máquina y el resumen quedan en `.tmp/mc36/`, directorio local no versionado. Hay cambios posteriores de código y pruebas que requieren una nueva ejecución.
 
 Para investigar el fallo intermitente previo, se repitió `npx playwright test -c playwright.mc33.config.ts` tres veces más: las tres ejecuciones terminaron con código 0. No se reprodujo el fallo, por lo que su causa sigue sin determinarse. Las suites MC-33 y MC-34 conservan ahora sus trazas en directorios separados.
 
-Medición de laboratorio de la demo interna: servidor local dedicado, Chromium headless, 1440 × 900 y cinco contextos nuevos sin limitación de red. El tiempo hasta sesión lista fue 1978, 358, 230, 239 y 299 ms; mediana 299 ms. Hubo 14 solicitudes y 2.080.104 bytes de recursos transferidos por carga. No es una medición de campo ni una comparación antes/después; no se midió memoria. Las capturas de FLEET a 320 y 1440 px se inspeccionaron sin recortes aparentes y con desbordamiento horizontal medido de 0 px. Las capturas son temporales, no evidencia versionada.
+Medición de laboratorio de la demo interna: servidor local dedicado, Chromium headless, 1440 × 900 y cinco contextos nuevos sin limitación de red. El tiempo hasta sesión lista fue 1978, 358, 230, 239 y 299 ms; mediana 299 ms. Hubo 14 solicitudes y 2.080.104 bytes de recursos transferidos por carga. No es una medición de campo ni una comparación antes/después. Las capturas de FLEET a 320 y 1440 px se inspeccionaron sin recortes aparentes y con desbordamiento horizontal medido de 0 px. Las capturas son temporales, no evidencia versionada.
+
+Otra medición local con Chromium headless, contexto autenticado y 150 cambios de módulo registró, tras recolección de basura, un heap JS de 5.927.000, 6.942.120, 7.176.932 y 7.328.556 bytes a los 0, 50, 100 y 150 cambios. Los nodos DOM fueron 580/689/689/689 y los listeners 64/88/88/88; mediana de clic 34,2 ms y p95 50,2 ms. Es una sola ejecución corta, no una medición de INP ni prueba de presencia o ausencia de fugas. Los historiales largos no se han medido.
 
 ## Veredicto
 
-`MC36_DEMO_ACCEPTANCE = PARTIAL` y `MAREA_DEMO_READY = false` mientras queden criterios sin evidencia completa. Se mantienen pendientes la aceptación integral, las capturas y revisión visual finales, el ciclo de reinicio repetible de todas las familias y la medición específica de la demo interna. No se presenta como preparada para producción.
+`MC36_DEMO_ACCEPTANCE = PARTIAL` y `MAREA_DEMO_READY = false` mientras queden criterios sin evidencia completa. Se mantienen pendientes la aceptación integral, las capturas y revisión visual finales y la verificación del reinicio repetible de todos los dominios. La medición interna se limita al laboratorio descrito. No se presenta como preparada para producción.

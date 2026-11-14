@@ -1025,6 +1025,42 @@ test('nine-family journey follows one vessel through fault, recovery and profess
   await expect(workspace).toContainText('SIMULATED_PAID');
   await workspace.getByRole('button', { name: 'Inspeccionar DEMO-VESSEL-01' }).click();
   await expect(workspace).toContainText('PILOT-ALERT-');
+  await workspace.getByRole('button', { name: 'Cerrar sesión' }).click();
+  await workspace.locator('#mc35-actor').selectOption('owner');
+  await workspace.locator('#mc35-credential').fill('test-only-owner-credential');
+  const ownerLogin = page.waitForResponse(
+    (response) =>
+      response.url().endsWith('/__preview/mc35') &&
+      response.request().postDataJSON()?.action === 'start',
+  );
+  await workspace.getByRole('button', { name: 'Iniciar sesión simulada' }).click();
+  const owner = await (await ownerLogin).json();
+  expect(owner.token).toBeTruthy();
+  await expect(workspace).toContainText('DEMO-VESSEL-01');
+  await expect(workspace).not.toContainText('DEMO-VESSEL-02');
+  const ownerLead = await page.request.post('/__preview/mc35', {
+    headers,
+    data: { action: 'lead-read', token: owner.token, orgId: 'SIM-ORG-A', id: leadId },
+  });
+  expect(await ownerLead.json()).toEqual({ error: 'NOT_FOUND_OR_FORBIDDEN' });
+  await page.locator('[data-module="professional"]').click();
+  await expect(workspace).not.toContainText(leadId!);
+  await workspace.getByRole('button', { name: 'Cerrar sesión' }).click();
+  await workspace.locator('#mc35-actor').selectOption('admin');
+  await workspace.locator('#mc35-credential').fill('test-only-admin-credential');
+  await workspace.getByRole('button', { name: 'Iniciar sesión simulada' }).click();
+  await page.locator('[data-scenario]').selectOption('NORMAL_OPERATION');
+  await page.locator('[data-module="nav"]').click();
+  await expect(page.locator('.vessel')).toContainText('DEMO-VESSEL-01');
+  await page.locator('[data-scenario]').selectOption('GNSS_LOSS');
+  await expect(nav).toContainText('Posición no disponible');
+  await page.locator('[data-scenario]').selectOption('GNSS_RECOVERY');
+  await expect(nav).not.toContainText('Posición no disponible');
+  await page.locator('[data-module="sense"]').click();
+  await page.getByLabel('Velocidad simulada (m/s)').fill('6');
+  await page.getByRole('button', { name: 'Enviar medición' }).click();
+  await page.locator('[data-module="display"]').click();
+  await expect(page.getByTestId('display-panel')).toContainText('6 m/s');
 });
 
 test('professional intake uses compatibility triage, transitions, draft and audit history', async ({
@@ -1219,7 +1255,7 @@ test('profile cannot change while sign-in is pending', async ({ page }) => {
   await expect(page.locator('.vessel')).toContainText('Perfil ficticio: Administrador demo');
 });
 
-test('revoked demo context is cleared when the workspace checks it', async ({ page }) => {
+test('revoked demo context is cleared while viewing another module', async ({ page }) => {
   await page.locator('[data-module="fleet"]').click();
   await page.locator('#mc35-credential').fill('test-only-admin-credential');
   await page.getByRole('button', { name: 'Iniciar sesión simulada' }).click();
@@ -1232,7 +1268,31 @@ test('revoked demo context is cleared when the workspace checks it', async ({ pa
       await route.continue();
     }
   });
+  await expect(page.locator('.vessel')).not.toContainText('Organización simulada:', {
+    timeout: 12000,
+  });
   await page.locator('[data-module="fleet"]').click();
-  await expect(page.locator('.vessel')).not.toContainText('Organización simulada:');
   await expect(page.locator('#mc35-credential')).toBeVisible();
+});
+
+test('unverified demo context is hidden during a network failure and restored', async ({
+  page,
+}) => {
+  await page.locator('[data-module="fleet"]').click();
+  await page.locator('#mc35-credential').fill('test-only-admin-credential');
+  await page.getByRole('button', { name: 'Iniciar sesión simulada' }).click();
+  await expect(page.locator('.vessel')).toContainText('Organización simulada: SIM-ORG-A');
+  await page.locator('[data-module="nav"]').click();
+  let fail = true;
+  await page.route('**/__preview/mc35', async (route) => {
+    if (fail && route.request().postDataJSON()?.action === 'organizations') await route.abort();
+    else await route.continue();
+  });
+  await expect(page.locator('.vessel')).not.toContainText('Organización simulada:', {
+    timeout: 12000,
+  });
+  fail = false;
+  await expect(page.locator('.vessel')).toContainText('Organización simulada: SIM-ORG-A', {
+    timeout: 12000,
+  });
 });

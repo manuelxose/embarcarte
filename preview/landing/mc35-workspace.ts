@@ -1,6 +1,8 @@
 import {
+  afterNextRender,
   ChangeDetectorRef,
   Component,
+  DestroyRef,
   EventEmitter,
   Input,
   OnChanges,
@@ -550,6 +552,8 @@ export class Mc35Workspace implements OnChanges {
   @Output() readonly authenticated = new EventEmitter<boolean>();
   @Output() readonly contextChange = new EventEmitter<{ actor: string; orgId: string } | null>();
   private readonly cdr = inject(ChangeDetectorRef);
+  private readonly destroyRef = inject(DestroyRef);
+  private checkingContext = false;
   token = '';
   actor = 'admin';
   credential = '';
@@ -592,6 +596,43 @@ export class Mc35Workspace implements OnChanges {
     'FLEET',
   ];
   private sequence = 0;
+  constructor() {
+    afterNextRender(() => {
+      const timer = setInterval(() => void this.checkContext(), 5000);
+      this.destroyRef.onDestroy(() => clearInterval(timer));
+    });
+  }
+  private async checkContext(): Promise<void> {
+    if (!this.token || this.busy || this.checkingContext) return;
+    const token = this.token;
+    const orgId = this.orgId;
+    this.checkingContext = true;
+    try {
+      const response = await fetch('/__preview/mc35', {
+        method: 'POST',
+        signal: AbortSignal.timeout(2500),
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ action: 'organizations', token, orgId }),
+      });
+      const result = await response.json();
+      if (this.destroyRef.destroyed || this.busy || token !== this.token || orgId !== this.orgId)
+        return;
+      if (result?.error === 'NOT_FOUND_OR_FORBIDDEN') {
+        this.clearSession();
+        this.vesselChange.emit(null);
+      } else if (response.ok && Array.isArray(result?.organizations)) {
+        this.contextChange.emit({ actor: this.actor, orgId });
+      } else {
+        this.contextChange.emit(null);
+      }
+    } catch {
+      if (!this.destroyRef.destroyed && !this.busy && token === this.token && orgId === this.orgId)
+        this.contextChange.emit(null);
+    } finally {
+      this.checkingContext = false;
+      if (!this.destroyRef.destroyed) this.cdr.markForCheck();
+    }
+  }
   ngOnChanges(): void {
     if (!this.leadVessel) this.leadVessel = this.vessel;
     if (this.active && this.token) void this.refresh();
