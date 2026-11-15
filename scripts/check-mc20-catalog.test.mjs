@@ -345,6 +345,31 @@ test('MC-36 release artifacts are exact paths, not broad scope prefixes', () => 
   ]);
 });
 
+test('MC-19 authorized integration paths are scoped to its internal module and evidence', () => {
+  const source = readFileSync(resolve(root, 'scripts/check-mc20-catalog.mjs'), 'utf8');
+  const prefixes = source
+    .split('...scopeProblems(\n      integrated,\n      [')[1]
+    .split('\n      ],')[0]
+    .match(/'([^']+)'/g)
+    .map((entry) => entry.slice(1, -1));
+  assert.deepEqual(
+    scopeProblems(
+      [
+        'docs/marea/segments/MC19-DELIVERY-RECORD.md',
+        'e2e/segments/content.spec.ts',
+        'src/app/marea-segments/segment-page.ts',
+        'scripts/check-mc19-implementation.mjs',
+      ],
+      prefixes,
+      [],
+    ),
+    [],
+  );
+  assert.deepEqual(scopeProblems(['src/app/marea-segments-private/leak.ts'], prefixes, []), [
+    'src/app/marea-segments-private/leak.ts',
+  ]);
+});
+
 test('the scope guard rejects either end of an unauthorized rename', () => {
   assert.deepEqual(
     scopeProblems(
