@@ -1817,6 +1817,18 @@ no merge, no deployment.
 
 **Status effect.** MC-20 base verified; MC-19 remains an independent unmerged draft.
 
+## D-090 - 2026-11-15 - Integrate the completed MC-19 internal scope into the MC-36 roadmap branch
+
+**Context.** The MC-01-to-MC-36 audit found that the integrated MC-36 tree retained MC-01 through MC-18 and MC-20 through MC-36, but omitted MC-19's separately completed internal implementation. MC-19 OPTION A was explicitly authorized and independently reviewed on `feature/marea-mc19-internal-audience-pages`; it contains no enquiry flow, lead capture, public route, price or purchase. D-081 records the valid 2026-11-04 decision to start MC-20 independently from MC-18 so that its implementation could be reviewed separately.
+
+**Decision.** Preserve D-081 as historical scope and branch evidence. Integrate the completed MC-19 pages, datasets, validators and E2E coverage into the final local roadmap branch, register MC-19 as `PARTIAL`, and expose its six locale routes only through the existing loopback SSR preview. Do not add MC-19 to the public application or weaken its safety and publication constraints.
+
+**Rationale.** The roadmap owner requires the delivered MC-01 through MC-36 work in one integrated checkout. MC-19's authorized work is an input that the later roadmap omitted; integrating it now corrects the omission while retaining MC-20's original independent development history.
+
+**Evidence.** `docs/marea/segments/MC19-DELIVERY-RECORD.md`; original scope and implementation branches; `npm run test:mc19:unit` (43/43); `npm run test:mc19:e2e` (21/22 before public production build, then the missing production-isolation check passed after `npm run build`); MC-36 baseline had 139 commits after MC-18. Integrated-branch scope validator needs integration-specific criteria because its original branch name and exclusive-scope checks are intentionally branch-local.
+
+**Status effect.** MC-19 internal implementation is present in the MC-36 tree; enquiry flows, publication, legal/commercial/privacy approvals remain out of scope or blocked. MC-36 acceptance remains PARTIAL.
+
 ## D-082 - 2026-11-04 - MC-20 implements one generated bilingual catalogue inside the internal preview
 
 **Context.** MC-20 must present NAV, HUB and AIS as a complete internal catalogue without creating a second commerce data source, a CMS, a backend or a public route. The three families differ materially: NAV is software, HUB is hardware with unselected hardware, AIS is a receive-only receiver with an unresolved GPL-3.0 decoder licence.

@@ -1,0 +1,409 @@
+{
+  "contractId": "MC19-IMPLEMENTATION-INVENTORY",
+  "contractVersion": "1.0.0",
+  "milestone": "MC-19",
+  "generatedBy": "scripts/build-mc19-segments-data.mjs",
+  "publicationStatus": "NOT_AUTHORIZED",
+  "files": [
+    {
+      "path": "e2e/segments/accessibility.spec.ts",
+      "bytes": 3612,
+      "sha256": "5425f6e8446277e84b94125f6d4a64c93dd0ec3d73af6214cfe24b20613f1178"
+    },
+    {
+      "path": "e2e/segments/content.spec.ts",
+      "bytes": 4676,
+      "sha256": "74deaf2e1052679e43848619808644221558a7d7cdab44b9e652db26d4667b50"
+    },
+    {
+      "path": "e2e/segments/helpers.ts",
+      "bytes": 5052,
+      "sha256": "aa0399bf591c6569cc2da1bbc1795a593f858a6b0733d5e1ff72f528e01125b9"
+    },
+    {
+      "path": "e2e/segments/production-isolation.spec.ts",
+      "bytes": 4491,
+      "sha256": "f43dc453bfe69451b23cf22538cfa2e913a6dcae83ba61e73e8c0b331915339f"
+    },
+    {
+      "path": "e2e/segments/responsive.spec.ts",
+      "bytes": 2211,
+      "sha256": "5125c0bfc63667c0e00965d038f8db30b318a87f61e62339267b63efce6c7fb5"
+    },
+    {
+      "path": "e2e/segments/ssr-hydration.spec.ts",
+      "bytes": 3665,
+      "sha256": "1499939fdb9bf3ecf89c6aec17fefade147c5a532d0f5e54d5ed9475ef686131"
+    },
+    {
+      "path": "playwright.segments.config.ts",
+      "bytes": 1479,
+      "sha256": "c9b420dd11d506e11d96b80fb9cb798ae19e212d27488eed00939e5b09148848"
+    },
+    {
+      "path": "preview/landing/app.config.server.ts",
+      "bytes": 427,
+      "sha256": "482ef5248235809d6ca7a16eaff22159e5fd5176d1a9d1a3e7382cb5e4fc570d"
+    },
+    {
+      "path": "preview/landing/app.config.ts",
+      "bytes": 576,
+      "sha256": "bbbd95d224df6c0f86b1447b06e026dd92156977bc5ed6f7d771fc97939b4d8e"
+    },
+    {
+      "path": "preview/landing/app.routes.server.ts",
+      "bytes": 2621,
+      "sha256": "b8ed156f5c67a9f090bdaf9a94af81bf0ef7133bd0f4ce04eb5991a1624e0ad5"
+    },
+    {
+      "path": "preview/landing/app.routes.ts",
+      "bytes": 3487,
+      "sha256": "1ba5d696ee86dd1c4fb3e78974d3d542ba5f8575ef276e3dedb6a6f6480b2d0c"
+    },
+    {
+      "path": "preview/landing/asset-preview.ts",
+      "bytes": 23892,
+      "sha256": "5e6c2b759c685812d92210f5dcdbb6038d71ae335471e0714e576d630c217e78"
+    },
+    {
+      "path": "preview/landing/bundle-preview.ts",
+      "bytes": 4270,
+      "sha256": "94999334fa10ca709cf99fc85a34cd3397d6ccddbcbec94c5e9783bd426fe8c6"
+    },
+    {
+      "path": "preview/landing/catalog-preview.ts",
+      "bytes": 2581,
+      "sha256": "1c3731149c64d73e0ef9ddd8ef38af99383e003b914a0db754202798a8eeb25c"
+    },
+    {
+      "path": "preview/landing/configurator-preview.ts",
+      "bytes": 4352,
+      "sha256": "394aedc9e6e529884002cffe5efd6419d504a5fef6e4805c1ed021ea6b088328"
+    },
+    {
+      "path": "preview/landing/governance-preview.ts",
+      "bytes": 4275,
+      "sha256": "fdd2eb45bbdc432bcafe8049c860c287ecd5e1b05153467e06909dc5b90b7639"
+    },
+    {
+      "path": "preview/landing/index.html",
+      "bytes": 688,
+      "sha256": "a8e742edc585272b8f1f34073e431bfe0ce3cb6a1634a6f92c6b9d743cdf2b05"
+    },
+    {
+      "path": "preview/landing/landing-preview.ts",
+      "bytes": 2171,
+      "sha256": "0b2d07122113bf82e86ed71185f606600dd33ca9929109b5d1ef1cbcaa87f746"
+    },
+    {
+      "path": "preview/landing/main.server.ts",
+      "bytes": 310,
+      "sha256": "34e40d45f45d3e42da89dac87f7b27b4298a2db5318720cc17a855b219c38bd4"
+    },
+    {
+      "path": "preview/landing/main.ts",
+      "bytes": 321,
+      "sha256": "793efe413a0e2e1176251c5d95a1ba1698ec05e92e5219fb71bd4d7e2693b9f6"
+    },
+    {
+      "path": "preview/landing/mc33-ais.ts",
+      "bytes": 6103,
+      "sha256": "56ea4de17f36ce9c029bab82709ca34efaf4ce9fd7983945efaca2fe683ea49c"
+    },
+    {
+      "path": "preview/landing/mc33-demo.ts",
+      "bytes": 18495,
+      "sha256": "0c0c4a74aad4978dde0aa2c13fde85a63a1a61ab730dfaaee593e4531035da5e"
+    },
+    {
+      "path": "preview/landing/mc33-nav-model.ts",
+      "bytes": 957,
+      "sha256": "3dcfc76b80d8b9929d5536ae7731eb3b7e2c5983c0f8cbffa6d25e607b7c6b99"
+    },
+    {
+      "path": "preview/landing/mc33-nav.ts",
+      "bytes": 15389,
+      "sha256": "9953e35550107f99791289de137830c1f62f6021c44f024e83cccaeb9a5dac74"
+    },
+    {
+      "path": "preview/landing/mc33-offline.ts",
+      "bytes": 1580,
+      "sha256": "dd37678f72a5dc73cae79709363be817346a6568953fb7f7b4a3b8dd5ae3bbac"
+    },
+    {
+      "path": "preview/landing/mc33-state.ts",
+      "bytes": 13974,
+      "sha256": "2373884839ae42889b2ba7feb8fbc6ad4d68377c27c05cba507e3d13317a55e4"
+    },
+    {
+      "path": "preview/landing/mc33-validation.ts",
+      "bytes": 5163,
+      "sha256": "dbd7d6cab29fad3c70013b8272ef308b0b7a87b895e33d3f0c39c46710b7e5d1"
+    },
+    {
+      "path": "preview/landing/mc33-weather.ts",
+      "bytes": 7595,
+      "sha256": "84aca9423b4a8365a51e86c25b9495944f06241de9112e4a0eda42565f9e58ed"
+    },
+    {
+      "path": "preview/landing/mc34-demo.ts",
+      "bytes": 21112,
+      "sha256": "43542ac1d07b715fae77c902d8787f7f3735a2048e954500f0fcbcb342a42e27"
+    },
+    {
+      "path": "preview/landing/mc34-display.ts",
+      "bytes": 9163,
+      "sha256": "1a8ca55c73d51f57239a734270823aaa7a44b036df70d9ab61c670b4bdf9c624"
+    },
+    {
+      "path": "preview/landing/mc34-hub.ts",
+      "bytes": 4377,
+      "sha256": "ba45454282ce3a8bda5c6d8f43ef90500511f7863b9fa73820d95a4d69edcd6d"
+    },
+    {
+      "path": "preview/landing/mc34-isolation.ts",
+      "bytes": 1070,
+      "sha256": "03f16b83bca3ef99ab41b4efede87768660b787e1c1b3354e98ab83134cbaf26"
+    },
+    {
+      "path": "preview/landing/mc34-scenarios.ts",
+      "bytes": 4370,
+      "sha256": "be005af2ef5885ca4c9f3586d85e93ddfb383766182a0d429ddccbfe9b3859a7"
+    },
+    {
+      "path": "preview/landing/mc34-watch.ts",
+      "bytes": 5593,
+      "sha256": "a00c6d20231cf28cf45f82c2ae94ec8162ced450791a3e015baea78c51d62574"
+    },
+    {
+      "path": "preview/landing/mc35-governance.ts",
+      "bytes": 1607,
+      "sha256": "cd11f0c7d81ce8bfd049917eb71cc1254992764fb17a4189f2deed6c8564655b"
+    },
+    {
+      "path": "preview/landing/mc35-navigation-health.ts",
+      "bytes": 3543,
+      "sha256": "16ffd4b0f2a0239bf4f332a4168b8a9feb6c17152c7195ac50114c119301706d"
+    },
+    {
+      "path": "preview/landing/mc35-pilot-model.ts",
+      "bytes": 5322,
+      "sha256": "9e7e6329122b9451d1a03310e204f704a1826f0b76134218286fcaf63a4be375"
+    },
+    {
+      "path": "preview/landing/mc35-pilot-scenarios.ts",
+      "bytes": 3308,
+      "sha256": "18eb5002178b1a8606e6611f2b3cdf30cf4f24f6cbcc581baab77fd9b07e9ac8"
+    },
+    {
+      "path": "preview/landing/mc35-pilot.ts",
+      "bytes": 10084,
+      "sha256": "545a16db3a0dbbcd6fa6deee54dfdd7b297346ddd4a524788cfd7e0eb564d99a"
+    },
+    {
+      "path": "preview/landing/mc35-professional.ts",
+      "bytes": 9501,
+      "sha256": "aba12000aa0a3001a2a72e640797c89f850a6ff9776f6e16798824759968868a"
+    },
+    {
+      "path": "preview/landing/mc35-question-es.ts",
+      "bytes": 3893,
+      "sha256": "09d1a008a517a88ff45f870bc0c01a60984a77785814767b029c3c8809e406fb"
+    },
+    {
+      "path": "preview/landing/mc35-workspace.ts",
+      "bytes": 31011,
+      "sha256": "d37aa8cacf66432e8c7799bb981e055b07b1c74c2231a69a79060d18ce919e9b"
+    },
+    {
+      "path": "preview/landing/payments-preview.ts",
+      "bytes": 4387,
+      "sha256": "9a3e5f1e20d9dce281c28eb46ba1d9b33152c9f2f1a6eb10c930c763bb03ee8f"
+    },
+    {
+      "path": "preview/landing/preview-not-found.ts",
+      "bytes": 1000,
+      "sha256": "ad270a81327f4b2dc377e67f49b889d45d1fc52eb157c18d487a1a37e3273583"
+    },
+    {
+      "path": "preview/landing/preview-shell.ts",
+      "bytes": 538,
+      "sha256": "9e517eaf53b711fe5c5f4fe545ef3750b46d511234cf29e1f7df5869714190c5"
+    },
+    {
+      "path": "preview/landing/segment-preview.ts",
+      "bytes": 2652,
+      "sha256": "ba9eec8e1ada93aa45eae06472fb88410298c07cb474e5ac83842ef89cb75c9c"
+    },
+    {
+      "path": "preview/landing/server.ts",
+      "bytes": 36490,
+      "sha256": "fd44cd8d48bdecc1ff069a374988ac3d3500ec923db9ad23169aca7de167c7cc"
+    },
+    {
+      "path": "preview/landing/styles.css",
+      "bytes": 2239,
+      "sha256": "e62d770a02d1518c2654fc34ee8420637d3ce1bba2832fef3c00d818c97a92f1"
+    },
+    {
+      "path": "preview/landing/tsconfig.json",
+      "bytes": 362,
+      "sha256": "ff61b275b5b145a119cdcfe06a7aa713abca0848264be23781d15fff97ce68db"
+    },
+    {
+      "path": "scripts/build-mc19-segments-data.mjs",
+      "bytes": 4813,
+      "sha256": "3e757b9f80782bfcb461d97a53e6bed1d84f86ec9297f2e4018393d294f4220e"
+    },
+    {
+      "path": "scripts/check-mc19-implementation.mjs",
+      "bytes": 36091,
+      "sha256": "24e94b85b0202d27b12586fb6fc0d63bff875f03ed63eef85c14d7680f8b8abb"
+    },
+    {
+      "path": "scripts/check-mc19-implementation.test.mjs",
+      "bytes": 17313,
+      "sha256": "1dbcb1aa346fb651ef345bad2544c6e2318e1e385efe1f7376ced7fd481c1aa7"
+    },
+    {
+      "path": "scripts/mc19-segments-projection.mjs",
+      "bytes": 5894,
+      "sha256": "994607e1dce0c1a78a29dbe85f2b0c28de249e59dd6187da4c56964a77cc3350"
+    },
+    {
+      "path": "src/app/marea-segments/components/segment-heading.ts",
+      "bytes": 1688,
+      "sha256": "f19f73854259d1224559186ad6d150ee3305b1512559982c6ba7d7779ee90550"
+    },
+    {
+      "path": "src/app/marea-segments/content/blocks.ts",
+      "bytes": 1794,
+      "sha256": "d9cb84ead056d366587ba54a72d953314d05f7eff986c00c50ca8c40fa6bcc01"
+    },
+    {
+      "path": "src/app/marea-segments/content/content.types.ts",
+      "bytes": 8489,
+      "sha256": "deddd3ad52c6da58e2fe75366fc76e116fe82a706ad4c7d0c557f0d764319487"
+    },
+    {
+      "path": "src/app/marea-segments/content/evidence.ts",
+      "bytes": 6389,
+      "sha256": "caf0a7bb69ce5d9ac61bf2eb0892f4fd0b8cc1dce5c4e2b63c19248c1b019192"
+    },
+    {
+      "path": "src/app/marea-segments/content/factories.ts",
+      "bytes": 3231,
+      "sha256": "a76b9931ef79e65a247efde7cdcd4ad4117990696920174cf068e37d26ebb191"
+    },
+    {
+      "path": "src/app/marea-segments/content/index.ts",
+      "bytes": 757,
+      "sha256": "9846fda701cccde442acd41b8a67ccd39ca6963b6866991f212555733adf5b30"
+    },
+    {
+      "path": "src/app/marea-segments/content/installers.ts",
+      "bytes": 28508,
+      "sha256": "0fd30c04fd122f96292fcac15263ce97821d8a69505324df7f124671f676beb8"
+    },
+    {
+      "path": "src/app/marea-segments/content/professionals.ts",
+      "bytes": 29240,
+      "sha256": "529b2e5585100d345642ebf517ccfe3dd3e0d67466b5fe8d4ea3deb2e1fb0777"
+    },
+    {
+      "path": "src/app/marea-segments/content/shared.ts",
+      "bytes": 10546,
+      "sha256": "82a163bb57f087be40705a7c0275ebe033c44fe96f3291abc1676cefd4b42fc8"
+    },
+    {
+      "path": "src/app/marea-segments/content/shipowners.ts",
+      "bytes": 29818,
+      "sha256": "dd9815f41e1250220edee06cba42c94923fbb7354ab413591d9d29fe114fd006"
+    },
+    {
+      "path": "src/app/marea-segments/data/segments-domain.ts",
+      "bytes": 3086,
+      "sha256": "d61be54423405ffc4be2aeff4c29831ab01bf4a055d147ce7e3ef876dd713c26"
+    },
+    {
+      "path": "src/app/marea-segments/models/segment-identity.ts",
+      "bytes": 5690,
+      "sha256": "4a52c322ed774950ee046486e97b46a6520a771252dca9421b0e33186f692084"
+    },
+    {
+      "path": "src/app/marea-segments/sections/section-capabilities.ts",
+      "bytes": 5899,
+      "sha256": "d7efe436b06bb2c3a5e4f76c6a1677d494bc8de8578600b5cb4738c64f8daae1"
+    },
+    {
+      "path": "src/app/marea-segments/sections/section-closing.ts",
+      "bytes": 4289,
+      "sha256": "50a120ffac24f212f8175314ffce9f55e792ce99134fcebbce85af13d8d3807b"
+    },
+    {
+      "path": "src/app/marea-segments/sections/section-documentation.ts",
+      "bytes": 4439,
+      "sha256": "f73d838713adb0701e35a512fb1a2c0c033c33e28442fab1c811b1d33047e548"
+    },
+    {
+      "path": "src/app/marea-segments/sections/section-ecosystem.ts",
+      "bytes": 4056,
+      "sha256": "72796c4902e5fd13ba3451a5b9ca16189800f008d2bf6fae59ed6f4657ef0bb6"
+    },
+    {
+      "path": "src/app/marea-segments/sections/section-families.ts",
+      "bytes": 3315,
+      "sha256": "959afaf2f09bf7c37b4bc9143b4e8fc9ef8d636c0e2dbf6ed3d2e101b7e86faa"
+    },
+    {
+      "path": "src/app/marea-segments/sections/section-hero.ts",
+      "bytes": 3978,
+      "sha256": "3751db88c6a1323848a47175f8148d43ec57c33fefc604a27cdb498754385b3d"
+    },
+    {
+      "path": "src/app/marea-segments/sections/section-readiness.ts",
+      "bytes": 6079,
+      "sha256": "2997b727f6a644de779c0ea370bbac3ab272d57f9412c60155baf446fe3bf7d5"
+    },
+    {
+      "path": "src/app/marea-segments/sections/section-scope.ts",
+      "bytes": 6785,
+      "sha256": "275ab11503f728a266c13a6d943d86e47cb924f1c07e0bf72809a8996942b72b"
+    },
+    {
+      "path": "src/app/marea-segments/segment-page.ts",
+      "bytes": 15184,
+      "sha256": "2adc426bf8a0234f98b8776fdbdfff542d2df17f74075d3ef0dfffb240e2101b"
+    }
+  ],
+  "totals": {
+    "files": 74,
+    "bytes": 553406
+  },
+  "reusedDesignSystemModules": [
+    "src/app/marea-design-system/components/commerce/marea-commercial-cta",
+    "src/app/marea-design-system/components/commerce/marea-family-card",
+    "src/app/marea-design-system/components/commerce/marea-readiness-panel",
+    "src/app/marea-design-system/components/foundation/marea-button",
+    "src/app/marea-design-system/components/foundation/marea-container",
+    "src/app/marea-design-system/components/foundation/marea-grid",
+    "src/app/marea-design-system/components/foundation/marea-notice",
+    "src/app/marea-design-system/components/foundation/marea-status-badge",
+    "src/app/marea-design-system/components/foundation/marea-surface",
+    "src/app/marea-design-system/components/foundation/marea-text",
+    "src/app/marea-design-system/components/structured/marea-definition-list",
+    "src/app/marea-design-system/components/structured/marea-responsive-nav",
+    "src/app/marea-design-system/core/i18n",
+    "src/app/marea-design-system/core/types",
+    "src/app/marea-design-system/theme/marea-theme"
+  ],
+  "reusedLandingModules": [
+    "src/app/marea-landing/components/landing-section",
+    "src/app/marea-landing/components/landing-sheet-index",
+    "src/app/marea-landing/content/content.types",
+    "src/app/marea-landing/data/landing-domain",
+    "src/app/marea-landing/landing",
+    "src/app/marea-landing/models/publication-gates",
+    "src/app/marea-landing/models/seo"
+  ]
+}

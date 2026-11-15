@@ -4,6 +4,7 @@ import { BUNDLE_PREVIEW_ROUTES } from '../../src/app/marea-catalog/models/bundle
 import { CONFIGURATOR_PREVIEW_ROUTES } from '../../src/app/marea-catalog/models/configurator-identity';
 import { GOVERNANCE_PREVIEW_ROUTES } from '../../src/app/marea-catalog/models/governance-identity';
 import { PAYMENTS_PREVIEW_ROUTES } from '../../src/app/marea-catalog/models/payments-identity';
+import { SEGMENT_PREVIEW_ROUTES } from '../../src/app/marea-segments/models/segment-identity';
 
 /**
  * Isolated preview routes.
@@ -47,6 +48,12 @@ const paymentsRoutes: Routes = PAYMENTS_PREVIEW_ROUTES.map((route) => ({
   data: { locale: route.locale },
 }));
 
+const segmentRoutes: Routes = SEGMENT_PREVIEW_ROUTES.map((route) => ({
+  path: route.path,
+  loadComponent: () => import('./segment-preview').then((m) => m.SegmentPreview),
+  data: { segment: route.segmentId, locale: route.locale },
+}));
+
 export const landingPreviewRoutes: Routes = [
   { path: 'internal/demo', loadComponent: () => import('./mc33-demo').then((m) => m.Mc33Demo) },
   {
@@ -74,6 +81,7 @@ export const landingPreviewRoutes: Routes = [
   ...configuratorRoutes,
   ...governanceRoutes,
   ...paymentsRoutes,
+  ...segmentRoutes,
   {
     path: '**',
     loadComponent: () => import('./preview-not-found').then((m) => m.LandingPreviewNotFound),

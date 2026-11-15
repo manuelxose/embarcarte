@@ -1,0 +1,201 @@
+{
+  "contractId": "MC19-RISK-REGISTER",
+  "contractVersion": "1.1.0",
+  "milestone": "MC-19",
+  "date": "2026-11-04",
+  "status": "ACTIVE",
+  "description": "Risk register for MC-19: the scope proposal (R01-R14) and the authorized internal implementation (R15-R20).",
+  "risks": [
+    {
+      "id": "R01",
+      "risk": "Scope invented from a one-line placeholder does not match the owner's intent.",
+      "likelihood": "HIGH",
+      "impact": "HIGH",
+      "mitigation": "Stop implementation until P01/P10; bind the exact Master Prompt to the scope revision.",
+      "owner": "programme lead",
+      "status": "CLOSED",
+      "closureEvidence": "MC-19 instruction recorded 2026-11-04 (data/mc19-scope-instruction.json); scope frozen to Option A."
+    },
+    {
+      "id": "R02",
+      "risk": "Owners/professional-fleets pages create route or entity collisions, or contradict MC-15.",
+      "likelihood": "HIGH",
+      "impact": "HIGH",
+      "mitigation": "Record an IA/route decision (P02) with a collision check before any code; do not touch LOCALIZED_ROUTES in the internal milestone.",
+      "owner": "architecture owner",
+      "status": "CLOSED",
+      "closureEvidence": "MC19-IA-DECISION.md + validator MC19-I02: 3 identities, 0 collisions with 21 public and 23 proposed routes, no public shipowners path."
+    },
+    {
+      "id": "R03",
+      "risk": "A form, endpoint or lead store is introduced without a lawful privacy basis.",
+      "likelihood": "MEDIUM",
+      "impact": "BLOCKER",
+      "mitigation": "Hard gate: no form/input/endpoint/lead store while GATE-PRIVACY-DPA-DPIA is blocked; adversarial tests and independent review.",
+      "owner": "privacy owner + programme lead",
+      "status": "BLOCKED"
+    },
+    {
+      "id": "R04",
+      "risk": "A segment page is accidentally registered in the public router, sitemap or navigation.",
+      "likelihood": "MEDIUM",
+      "impact": "BLOCKER",
+      "mitigation": "Preview-only routes; no production import; build-scan and 404 probes; route-diff check.",
+      "owner": "implementation owner",
+      "status": "OPEN"
+    },
+    {
+      "id": "R05",
+      "risk": "Price, stock, purchase, certification or availability claims leak into segment copy or CTAs.",
+      "likelihood": "MEDIUM",
+      "impact": "BLOCKER",
+      "mitigation": "Claims guard, copy-class constraints, fail-closed CTA component, adversarial mutations.",
+      "owner": "content owner + programme lead",
+      "status": "OPEN"
+    },
+    {
+      "id": "R06",
+      "risk": "The design system is forked or a second bilingual component tree is created.",
+      "likelihood": "LOW",
+      "impact": "HIGH",
+      "mitigation": "Reuse MC-17 components; import-graph check; empty design-system diff; independent review.",
+      "owner": "implementation owner",
+      "status": "OPEN"
+    },
+    {
+      "id": "R07",
+      "risk": "ES/EN parity or translation quality is claimed without evidence.",
+      "likelihood": "MEDIUM",
+      "impact": "MEDIUM",
+      "mitigation": "Deterministic parity checks; evidence-provenanced blocks; no claim of professional translation review.",
+      "owner": "content owner",
+      "status": "OPEN"
+    },
+    {
+      "id": "R08",
+      "risk": "MC-19 solution pages duplicate MC-20-23 family or bundle pages.",
+      "likelihood": "HIGH",
+      "impact": "MEDIUM",
+      "mitigation": "Decide page ownership in P02; Option A embeds solution context instead of creating bundle routes.",
+      "owner": "programme lead",
+      "status": "CLOSED",
+      "closureEvidence": "Boundary table recorded in MC19-IA-DECISION.md section 5; no family/bundle page implemented."
+    },
+    {
+      "id": "R09",
+      "risk": "Evidence drifts or counts are prefixed before execution.",
+      "likelihood": "MEDIUM",
+      "impact": "MEDIUM",
+      "mitigation": "Single deterministic validator; regenerate datasets; record real command output; independent re-run.",
+      "owner": "verification owner",
+      "status": "OPEN"
+    },
+    {
+      "id": "R10",
+      "risk": "The inherited V-18 financial gate is hidden or reported as green.",
+      "likelihood": "LOW",
+      "impact": "MEDIUM",
+      "mitigation": "Keep FINANCIAL_V18 = INHERITED_OPEN; run test:financial and report the real result.",
+      "owner": "programme lead",
+      "status": "OPEN"
+    },
+    {
+      "id": "R11",
+      "risk": "Automated axe results are overstated as WCAG 2.2 AA conformance.",
+      "likelihood": "MEDIUM",
+      "impact": "MEDIUM",
+      "mitigation": "State the automated, Chromium-only limits; no conformance claim without manual/screen-reader review.",
+      "owner": "accessibility reviewer",
+      "status": "OPEN"
+    },
+    {
+      "id": "R12",
+      "risk": "The loopback preview isolation is weakened (public bind, Host allowlist removed, noindex lost).",
+      "likelihood": "LOW",
+      "impact": "BLOCKER",
+      "mitigation": "Keep the MC-18 server controls; isolation probes and adversarial mutations; independent review.",
+      "owner": "implementation owner",
+      "status": "OPEN"
+    },
+    {
+      "id": "R13",
+      "risk": "A late Master Prompt rebinds the scope after implementation starts.",
+      "likelihood": "MEDIUM",
+      "impact": "HIGH",
+      "mitigation": "Do not start before P01 is frozen; bind the prompt to a scope revision; re-plan if it changes.",
+      "owner": "programme lead",
+      "status": "CLOSED",
+      "closureEvidence": "Instruction bound to contractVersion 1.0.0 and baseline ba63baa; later change requires a new recorded instruction."
+    },
+    {
+      "id": "R14",
+      "risk": "The stacked draft PR is merged or deployed by mistake.",
+      "likelihood": "LOW",
+      "impact": "HIGH",
+      "mitigation": "Draft PR only; no merge/deploy; explicit base/head; delivery record states the state.",
+      "owner": "programme lead",
+      "status": "OPEN"
+    },
+    {
+      "id": "R15",
+      "risk": "The reused MC-18 preview server serves a stale build during an evidence run.",
+      "likelihood": "MEDIUM",
+      "impact": "BLOCKER",
+      "mitigation": "Rebuild preview before the Playwright run; reuseExistingServer documented; production-bundle scan and noindex probes.",
+      "owner": "verification owner",
+      "status": "OPEN"
+    },
+    {
+      "id": "R16",
+      "risk": "A public shipowners route or path is created later without an IA and publication decision.",
+      "likelihood": "LOW",
+      "impact": "BLOCKER",
+      "mitigation": "Identity model reserves no public path; validator rejects a reserved shipowners path; proposed routes unchanged.",
+      "owner": "architecture owner",
+      "status": "OPEN"
+    },
+    {
+      "id": "R17",
+      "risk": "The internal segment routes are prerendered into a static, indexable artefact.",
+      "likelihood": "LOW",
+      "impact": "HIGH",
+      "mitigation": "All preview routes are RenderMode.Server; validator rejects prerender/client render; no static output in dist/marea-landing-preview.",
+      "owner": "implementation owner",
+      "status": "OPEN"
+    },
+    {
+      "id": "R18",
+      "risk": "A validator passes against stale committed datasets.",
+      "likelihood": "MEDIUM",
+      "impact": "MEDIUM",
+      "mitigation": "Dataset check compares re-derived projection and per-file SHA-256; build:mc19:data --check gate.",
+      "owner": "verification owner",
+      "status": "OPEN"
+    },
+    {
+      "id": "R19",
+      "risk": "Content parity or claim guards pass while a rendered page differs from the source.",
+      "likelihood": "MEDIUM",
+      "impact": "MEDIUM",
+      "mitigation": "Playwright SSR/hydration and content tests derive expectations from the same content source.",
+      "owner": "verification owner",
+      "status": "OPEN"
+    },
+    {
+      "id": "R20",
+      "risk": "The English copy is not reviewed by a professional marine translator.",
+      "likelihood": "HIGH",
+      "impact": "MEDIUM",
+      "mitigation": "Disclosed as a limitation; automated parity only; no claim of professional translation review.",
+      "owner": "content owner",
+      "status": "OPEN"
+    }
+  ],
+  "summary": {
+    "total": 20,
+    "blocker": 6,
+    "high": 6,
+    "medium": 8,
+    "closed": 4
+  }
+}

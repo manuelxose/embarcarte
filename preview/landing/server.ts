@@ -29,6 +29,7 @@ import { CATALOG_PREVIEW_ROUTES } from '../../src/app/marea-catalog/models/catal
 import { CONFIGURATOR_PREVIEW_ROUTES } from '../../src/app/marea-catalog/models/configurator-identity';
 import { GOVERNANCE_PREVIEW_ROUTES } from '../../src/app/marea-catalog/models/governance-identity';
 import { PAYMENTS_PREVIEW_ROUTES } from '../../src/app/marea-catalog/models/payments-identity';
+import { SEGMENT_PREVIEW_ROUTES } from '../../src/app/marea-segments/models/segment-identity';
 import { Mc35Professional } from './mc35-professional';
 import { Mc34Scenarios, MC34_SCENARIOS } from './mc34-scenarios';
 import { Mc35NavigationHealth } from './mc35-navigation-health';
@@ -344,6 +345,7 @@ app.get('/__preview/health', (_req, res) => {
     configuratorPaths: CONFIGURATOR_PREVIEW_ROUTES.map((route) => `/${route.path}`),
     governancePaths: GOVERNANCE_PREVIEW_ROUTES.map((route) => `/${route.path}`),
     paymentsPaths: PAYMENTS_PREVIEW_ROUTES.map((route) => `/${route.path}`),
+    segmentPaths: SEGMENT_PREVIEW_ROUTES.map((route) => `/${route.path}`),
   });
 });
 
@@ -915,7 +917,7 @@ app.use((_req, res) => {
  */
 const server = isMainModule(import.meta.url)
   ? app.listen(port, host, () => {
-      console.log(`MC-18/MC-21 internal preview (NOT PUBLISHED): http://${host}:${port}/marea`);
+      console.log(`MC-18/MC-36 internal preview (NOT PUBLISHED): http://${host}:${port}/marea`);
       console.log('Publication NOT_AUTHORIZED · indexation disabled · loopback only');
       for (const route of CATALOG_PREVIEW_ROUTES) {
         console.log(`  catalogue: http://${host}:${port}/${route.path} (${route.familyId})`);
@@ -928,6 +930,9 @@ const server = isMainModule(import.meta.url)
       }
       for (const route of PAYMENTS_PREVIEW_ROUTES) {
         console.log(`  payments: http://${host}:${port}/${route.path} (${route.locale})`);
+      }
+      for (const route of SEGMENT_PREVIEW_ROUTES) {
+        console.log(`  segment: http://${host}:${port}/${route.path} (${route.segmentId})`);
       }
     })
   : null;
