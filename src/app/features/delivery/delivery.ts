@@ -9,30 +9,33 @@ import { DELIVERY_PAGE } from './content/delivery.content';
 
 @Component({
   selector: 'app-delivery',
+  styleUrl: './delivery.css',
   imports: [RouterLink],
   template: `
-    <section class="hero" style="height: min(600px, calc(100svh - 76px))">
-      <div
-        class="hero-image"
-        role="img"
-        [attr.aria-label]="c().imageAlt"
-        [style.background-image]="'url(' + images.transfers + ')'"
-      ></div>
+    <section class="hero hero-inner">
+      <img class="hero-image" [src]="images.transfers" [alt]="c().imageAlt" width="1600" height="1000" fetchpriority="high" decoding="async" />
       <div class="hero-shade"></div>
       <div class="hero-content wrap">
+        <nav class="crumbs" [attr.aria-label]="i18n.t('a11y.breadcrumb')">
+          <a [routerLink]="locale.url('home')">{{ i18n.t('nav.home') }}</a> / <span>{{ i18n.t('nav.delivery') }}</span>
+        </nav>
         <p class="eyebrow">{{ c().eyebrow }}</p>
-        <h1 class="display h-xl">{{ c().heading[0] }}<br /><em>{{ c().headingEm }}</em></h1>
+        <h1 class="display h-xl">{{ c().heading[0] }} <em>{{ c().headingEm }}</em></h1>
         <p class="hero-copy">{{ c().copy }}</p>
         <div class="hero-actions">
-          <a class="button button-light" [routerLink]="locale.url('contact')" [queryParams]="{ tema: 'traslados' }">{{ c().cta }} <span>↗</span></a>
+          <a class="button button-dark" [routerLink]="locale.url('contact')" [queryParams]="{ tema: 'traslados' }">{{ c().cta }} <span aria-hidden="true">→</span></a>
         </div>
       </div>
     </section>
 
-    <section class="section-pad">
-      <div class="wrap intro-grid">
-        <p class="eyebrow">{{ c().howEyebrow }}</p>
-        <ol class="steps">
+    <section class="section-pad" aria-labelledby="how-title">
+      <div class="wrap">
+        <div class="section-heading center">
+          <div>
+            <h2 id="how-title" class="display h-lg">{{ c().howEyebrow }}</h2>
+          </div>
+        </div>
+        <ol class="route" [style.--n]="c().steps.length">
           @for (step of c().steps; track step) {
             <li>{{ step }}</li>
           }
@@ -40,13 +43,33 @@ import { DELIVERY_PAGE } from './content/delivery.content';
       </div>
     </section>
 
-    <section class="manifesto section-pad">
-      <div class="manifesto-bg"></div>
-      <div class="wrap manifesto-inner">
-        <p class="eyebrow">{{ c().quoteEyebrow }}</p>
-        <h2 class="display h-lg">{{ c().quoteHeading[0] }}<br /><em>{{ c().quoteHeadingEm }}</em></h2>
-        <p>{{ c().quoteText }}</p>
-        <a class="button button-outline" [routerLink]="locale.url('contact')" [queryParams]="{ tema: 'traslados' }">{{ c().quoteCta }} <span>↗</span></a>
+    <section class="photo-panel" aria-labelledby="includes-title">
+      <img [src]="images.sea" alt="" width="1600" height="1000" loading="lazy" decoding="async" />
+      <div class="wrap">
+        <div class="photo-panel-card">
+          <p class="eyebrow">{{ c().includesEyebrow }}</p>
+          <h2 id="includes-title" class="display h-lg">{{ c().includesHeading }}</h2>
+          <ul class="checklist two-col">
+            @for (item of c().includes; track item) {
+              <li>{{ item }}</li>
+            }
+          </ul>
+        </div>
+      </div>
+    </section>
+
+    <section class="section-pad">
+      <div class="wrap">
+        <div class="cta-band">
+          <div>
+            <p class="eyebrow">{{ c().quoteEyebrow }}</p>
+            <h2>{{ c().quoteHeading[0] }} {{ c().quoteHeadingEm }}</h2>
+            <p>{{ c().quoteText }}</p>
+          </div>
+          <div class="hero-actions">
+            <a class="button button-dark" [routerLink]="locale.url('contact')" [queryParams]="{ tema: 'traslados' }">{{ c().quoteCta }} <span aria-hidden="true">→</span></a>
+          </div>
+        </div>
       </div>
     </section>
   `,

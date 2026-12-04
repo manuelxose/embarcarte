@@ -27,7 +27,7 @@ export const LEGAL_ES: Record<LegalPageId, LegalText> = {
         heading: 'Propiedad intelectual',
         paragraphs: [
           'Los textos, diseños y marcas de este sitio pertenecen a {owner} o a sus licenciantes. El software ' +
-            'Open Marine distribuido como código abierto se rige por su propia licencia.',
+            'Embarcarte distribuido como código abierto se rige por su propia licencia.',
         ],
       },
       {

@@ -1,9 +1,10 @@
 import type { LocalizedContent } from '../../../shared/models/localized';
+import type { IconName } from '../../../shared/ui/icon';
 
 interface AboutSection {
-  /** The English page published these blocks as card titles; Spanish runs them as prose. */
-  readonly heading?: string;
+  readonly heading: string;
   readonly text: string;
+  readonly icon: IconName;
 }
 
 export interface AboutContent {
@@ -32,20 +33,19 @@ export const ABOUT_PAGE: LocalizedContent<AboutContent> = {
     workEyebrow: 'Cómo trabajamos',
     sections: [
       {
-        text:
-          'Cada sistema se prueba primero en un banco de simulación que reproduce viento, corriente, AIS y fallos de ' +
-          'sensores. Solo después lo llevamos al barco. Así reducimos sorpresas en el agua.',
+        heading: 'Probado antes de llegar al agua',
+        text: 'Cada sistema se prueba primero en tierra, simulando situaciones reales de navegación y posibles fallos. Solo después lo llevamos al barco, para reducir sorpresas en el agua.',
+        icon: 'shield',
       },
       {
-        text:
-          'Apostamos por estándares abiertos como Signal K y NMEA para que tu inversión no dependa de un único ' +
-          'fabricante, y por la seguridad por diseño: el piloto automático incluye parada de emergencia física y ' +
-          'vigilancia permanente de la comunicación.',
+        heading: 'Abierto y sin ataduras',
+        text: 'Trabajamos con equipos de distintos fabricantes para que tu inversión no dependa de una sola marca y puedas renovar tu barco por partes.',
+        icon: 'layers',
       },
       {
-        text:
-          'Además de la tecnología, organizamos experiencias en el mar y trasladamos embarcaciones entre puertos, con la ' +
-          'misma forma de hacer las cosas: planificación cuidada y comunicación clara.',
+        heading: 'Experiencia en el mar',
+        text: 'Además de la tecnología, organizamos experiencias en el mar y trasladamos embarcaciones entre puertos, con planificación cuidada y comunicación clara.',
+        icon: 'sail',
       },
     ],
     manifestoEyebrow: 'Nuestra filosofía',
@@ -56,7 +56,7 @@ export const ABOUT_PAGE: LocalizedContent<AboutContent> = {
     seo: {
       title: 'Sobre Embarcarte',
       description:
-        'Embarcarte une tecnología náutica abierta, experiencias en el mar y traslados de embarcaciones, con la plataforma Open Marine.',
+        'Embarcarte une tecnología náutica abierta, experiencias en el mar y traslados de embarcaciones, con servicios pensados desde la experiencia real a bordo.',
     },
   },
   en: {
@@ -68,16 +68,19 @@ export const ABOUT_PAGE: LocalizedContent<AboutContent> = {
     workEyebrow: 'How we work',
     sections: [
       {
-        heading: 'Open technology',
-        text: 'We use open standards such as Signal K and NMEA to help integrate compatible equipment.',
+        heading: 'Tested before it reaches the water',
+        text: 'Every system is first tested ashore, simulating real sailing situations and possible faults. Only then do we take it on board, to reduce surprises at sea.',
+        icon: 'shield',
       },
       {
-        heading: 'Built around the vessel',
-        text: 'We plan, integrate and test solutions for the equipment and requirements of each boat.',
+        heading: 'Open, with no strings attached',
+        text: 'We work with equipment from different manufacturers so your investment does not depend on a single brand and you can upgrade your boat step by step.',
+        icon: 'layers',
       },
       {
         heading: 'Experience at sea',
-        text: 'We also arrange marine experiences and boat deliveries with careful planning and clear communication.',
+        text: 'Beyond technology, we arrange marine experiences and boat deliveries between ports, with careful planning and clear communication.',
+        icon: 'sail',
       },
     ],
     manifestoEyebrow: 'Our philosophy',

@@ -52,7 +52,7 @@ test('language switcher preserves identity, query and fragment', async ({ page }
   await waitForHydration(page);
   await page.locator('header a[hreflang="es"]').click();
   await expect(page).toHaveURL('/tecnologia/navegador?ref=e2e#specs');
-  await expect(page.getByRole('heading', { level: 1 })).toContainText('Open Marine Navigator');
+  await expect(page.getByRole('heading', { level: 1 })).toContainText('Embarcarte Navigator');
 
   await page.goto('/en/guides/que-es-signal-k?ref=e2e#top');
   await waitForHydration(page);

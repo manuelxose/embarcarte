@@ -88,3 +88,52 @@ export const GUIDES: readonly Guide[] = GUIDES_ES.map(({ slug, title, descriptio
 });
 
 export const findGuide = (slug: string): Guide | undefined => GUIDES.find((guide) => guide.slug === slug);
+
+/** Topic of each guide: groups the list and picks related reading. */
+export type GuideTopic = 'datos' | 'instrumentos' | 'cartas' | 'ais' | 'piloto' | 'travesias';
+
+export const GUIDE_TOPICS: readonly GuideTopic[] = ['instrumentos', 'cartas', 'ais', 'datos', 'piloto', 'travesias'];
+
+export const GUIDE_TOPIC: Record<GuideSlug, GuideTopic> = {
+  'que-es-signal-k': 'datos',
+  'cartas-nauticas-sin-internet': 'cartas',
+  'ais-barcos-receptor': 'ais',
+  'nmea-0183-nmea-2000': 'datos',
+  'anemometro-veleta-barco': 'instrumentos',
+  'piloto-automatico-vela': 'piloto',
+  'raspberry-pi-navegacion': 'datos',
+  'red-wifi-barco': 'datos',
+  'gps-ais-instrumentos-barco': 'instrumentos',
+  'electronica-nautica-abierta': 'datos',
+  'elegir-plotter-nautico-tablet': 'cartas',
+  'conectar-gps-signalk': 'datos',
+  'alimentacion-raspberry-pi-barco': 'datos',
+  'instalar-antena-ais-velero': 'ais',
+  'sensor-viento-nmea-2000': 'instrumentos',
+  'diagnosticar-sensor-viento': 'instrumentos',
+  'calibrar-veleta-velero': 'instrumentos',
+  'cartas-mbtiles-navegacion': 'cartas',
+  'cartas-s57-s63-diferencias': 'cartas',
+  'actualizar-cartas-nauticas-offline': 'cartas',
+  'alarma-ais-cpa-tcpa': 'ais',
+  'ais-sdr-receptor-barco': 'ais',
+  'integrar-sonda-signalk': 'instrumentos',
+  'velocidad-sobre-agua-sobre-fondo': 'instrumentos',
+  'red-nmea-2000-componentes': 'datos',
+  'nmea-0183-a-signalk': 'datos',
+  'piloto-automatico-perdida-senal': 'piloto',
+  'planificar-traslado-velero': 'travesias',
+  'preparar-barco-traslado-maritimo': 'travesias',
+  'mantenimiento-electronica-nautica': 'travesias',
+};
+
+/** Good first reads, shown large on the list page. */
+export const FEATURED_GUIDES: readonly GuideSlug[] = [
+  'electronica-nautica-abierta',
+  'cartas-nauticas-sin-internet',
+  'elegir-plotter-nautico-tablet',
+];
+
+/** Minutes to read at ~200 words per minute, never less than one. */
+export const readingMinutes = (sections: readonly GuideSection[]): number =>
+  Math.max(1, Math.round(sections.reduce((words, [h, t]) => words + `${h} ${t}`.split(/\s+/).length, 0) / 200));

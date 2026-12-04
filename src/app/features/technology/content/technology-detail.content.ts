@@ -5,6 +5,8 @@ export interface TechnologyDetailContent {
   readonly audience: string;
   readonly specs: string;
   readonly shopCta: string;
+  /** Call to action for modules still in development, which are not sold. */
+  readonly interestCta: string;
   readonly help: string;
   readonly helpCta: string;
   readonly related: string;
@@ -17,20 +19,22 @@ export interface TechnologyDetailContent {
 
 export const TECHNOLOGY_DETAIL: LocalizedContent<TechnologyDetailContent> = {
   es: {
-    features: 'Características',
+    features: 'Qué te ofrece',
     audience: 'Para quién',
-    specs: 'Ficha técnica',
+    specs: 'En resumen',
     shopCta: 'Ver en la tienda',
+    interestCta: 'Quiero recibir información',
     help: '¿Necesitas instalación o una configuración especial?',
     helpCta: 'Pide presupuesto',
     related: 'Otros módulos',
     titleKind: { Software: 'software de navegación', Hardware: 'hardware náutico' },
   },
   en: {
-    features: 'Features',
+    features: 'What it gives you',
     audience: 'Who it is for',
-    specs: 'Specifications',
+    specs: 'At a glance',
     shopCta: 'Explore the shop',
+    interestCta: 'Keep me informed',
     help: 'Compatibility and configuration depend on your vessel and equipment.',
     helpCta: 'Contact us',
     related: 'Other modules',

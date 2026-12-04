@@ -4,13 +4,14 @@ import { LocaleService } from '../../core/i18n/locale.service';
 import { TranslationService } from '../../core/i18n/translation.service';
 import { SAMPLE_PRODUCTS, sampleText } from '../../core/sample-products';
 import { SeoService, pageSeo } from '../../core/seo.service';
+import { Icon } from '../../shared/ui/icon';
 import { ProductImage } from '../../shared/ui/product-image';
 
 @Component({
   selector: 'app-sample-detail',
-  imports: [RouterLink, ProductImage],
+  imports: [RouterLink, ProductImage, Icon],
   template: `
-    <section class="section-pad"><div class="wrap">
+    <section class="section-pad" style="background: linear-gradient(180deg, var(--mist), #fff 60%)"><div class="wrap">
       <nav class="crumbs" [attr.aria-label]="i18n.t('a11y.breadcrumb')">
         <a [routerLink]="locale.url('home')">{{ i18n.t('nav.home') }}</a> /
         <a [routerLink]="locale.url('shop')">{{ i18n.t('nav.shop') }}</a> /
@@ -22,8 +23,11 @@ import { ProductImage } from '../../shared/ui/product-image';
           <p class="eyebrow">{{ text().category }} · {{ i18n.t('shop.sampleBadge') }}</p>
           <h1 class="display h-md">{{ text().name }}</h1>
           <p class="lead muted">{{ text().summary }}</p>
-          <p>{{ i18n.t('sample.note') }}</p>
-          <a class="button button-outline" [routerLink]="locale.url('contact')" [queryParams]="{ tema: 'tienda', producto: text().name }">{{ i18n.t('sample.ask') }} →</a>
+          <div class="scope-note" style="margin: 24px 0">
+            <app-icon name="info" />
+            <p style="margin: 0">{{ i18n.t('sample.note') }}</p>
+          </div>
+          <a class="button button-dark" [routerLink]="locale.url('contact')" [queryParams]="{ tema: 'tienda', producto: text().name }">{{ i18n.t('sample.ask') }} <span aria-hidden="true">→</span></a>
         </div>
       </div>
     </div></section>

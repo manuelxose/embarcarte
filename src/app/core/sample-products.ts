@@ -23,7 +23,7 @@ export const SAMPLE_PRODUCTS: SampleProduct[] = [
   { slug: 'corredera', category: 'Sensores', categoryEn: 'Sensors', name: 'Corredera náutica', nameEn: 'Boat speed log', summary: 'Sensor de velocidad del barco a través del agua.', summaryEn: 'Measures boat speed through the water.', image: '' },
   { slug: 'adaptador-nmea', category: 'Conectividad', categoryEn: 'Connectivity', name: 'Adaptador NMEA', nameEn: 'NMEA adapter', summary: 'Interfaz de conexión para instrumentos y pasarelas compatibles.', summaryEn: 'Interface for compatible instruments and gateways.', image: '' },
   { slug: 'antena-ais', category: 'Conectividad', categoryEn: 'Connectivity', name: 'Antena AIS', nameEn: 'AIS antenna', summary: 'Antena de recepción para un sistema AIS compatible.', summaryEn: 'Receiving antenna for a compatible AIS system.', image: '' },
-  { slug: 'hub', category: 'Open Marine', categoryEn: 'Open Marine', name: 'Open Marine Hub', nameEn: 'Open Marine Hub', summary: 'Ordenador de navegación para integrar datos y servicios a bordo.', summaryEn: 'Navigation computer for onboard data and services.', image: '' },
+  { slug: 'hub', category: 'Embarcarte', categoryEn: 'Embarcarte', name: 'Embarcarte Core', nameEn: 'Embarcarte Core', summary: 'Unidad a bordo que reúne los datos de tus instrumentos.', summaryEn: 'Onboard unit that gathers your instrument data.', image: '' },
 ];
 
 export interface SampleText {

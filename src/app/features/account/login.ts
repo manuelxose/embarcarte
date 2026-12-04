@@ -17,7 +17,9 @@ import { mountGoogleButton } from '../../core/google-identity';
 import { LocaleService } from '../../core/i18n/locale.service';
 import { TranslationService } from '../../core/i18n/translation.service';
 import { SeoService } from '../../core/seo.service';
+import { IMAGES } from '../../core/images';
 import { SITE } from '../../core/site.config';
+import { Icon } from '../../shared/ui/icon';
 import type { TranslationKey } from '../../i18n/dictionary';
 
 const AUTH_ERRORS: Record<number, TranslationKey> = {
@@ -28,11 +30,23 @@ const AUTH_ERRORS: Record<number, TranslationKey> = {
 
 @Component({
   selector: 'app-login',
-  imports: [ReactiveFormsModule, RouterLink],
+  imports: [ReactiveFormsModule, RouterLink, Icon],
   template: `
-    <section class="page-hero" style="min-height: calc(100svh - 76px)">
-      <div class="wrap">
-        <h1 class="sr-only">{{ i18n.t('auth.seoTitle') }}</h1>
+    <section class="auth-page">
+      <div class="wrap auth-split">
+        <div class="auth-aside">
+          <img [src]="images.hero" alt="" width="1200" height="1400" decoding="async" />
+          <div class="auth-aside-body">
+            <p class="eyebrow">{{ i18n.t('auth.seoTitle') }}</p>
+            <h1 class="display h-lg">{{ i18n.t('auth.welcomeTitle') }}</h1>
+            <p>{{ i18n.t('auth.welcomeText') }}</p>
+            <ul class="trust">
+              <li><app-icon name="package" />{{ i18n.t('auth.benefitOrders') }}</li>
+              <li><app-icon name="user" />{{ i18n.t('auth.benefitDetails') }}</li>
+              <li><app-icon name="support" />{{ i18n.t('auth.benefitSupport') }}</li>
+            </ul>
+          </div>
+        </div>
         <div class="panel auth-card">
           <div class="tabs" role="tablist">
             <button type="button" role="tab" [class.on]="mode() === 'login'" [attr.aria-selected]="mode() === 'login'" (click)="mode.set('login')">{{ i18n.t('auth.signIn') }}</button>
@@ -59,7 +73,7 @@ const AUTH_ERRORS: Record<number, TranslationKey> = {
               <p class="error" role="alert">{{ error() }}</p>
             }
             <button class="button button-dark button-block" type="submit" [disabled]="sending()">
-              {{ i18n.t(mode() === 'login' ? 'auth.signIn' : 'auth.register') }} <span aria-hidden="true">↗</span>
+              {{ i18n.t(mode() === 'login' ? 'auth.signIn' : 'auth.register') }} <span aria-hidden="true">→</span>
             </button>
           </form>
 
@@ -84,6 +98,7 @@ export class Login implements AfterViewInit {
   protected readonly locale = inject(LocaleService);
   protected readonly i18n = inject(TranslationService);
   protected readonly site = SITE;
+  protected readonly images = IMAGES;
   protected readonly mode = signal<'login' | 'register'>('login');
   protected readonly sending = signal(false);
   protected readonly error = signal('');

@@ -18,8 +18,8 @@ import type { LegalPageId } from './models/legal';
         <h1 class="display h-lg">{{ text().title }}</h1>
       </div>
     </section>
-    <section class="section-pad">
-      <div class="wrap-narrow prose">
+    <section class="section-pad bg-soft" style="padding-top: 24px">
+      <div class="wrap-narrow prose panel" style="padding: clamp(24px, 5vw, 56px)">
         @for (block of text().blocks; track $index) {
           @if (block.heading) {
             <h2>{{ block.heading }}</h2>

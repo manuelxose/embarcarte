@@ -20,7 +20,7 @@ export const LEGAL_EN: Record<LegalPageId, LegalText> = {
       {
         heading: 'Intellectual property',
         paragraphs: [
-          'Text, designs and trademarks belong to {owner} or its licensors. Open Marine software distributed as open source is governed by its own licence.',
+          'Text, designs and trademarks belong to {owner} or its licensors. Open-source software included in our products is governed by its own licence.',
         ],
       },
       {

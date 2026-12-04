@@ -10,6 +10,7 @@ import { LocaleService } from '../../core/i18n/locale.service';
 import { TranslationService } from '../../core/i18n/translation.service';
 import { SeoService } from '../../core/seo.service';
 import type { TranslationKey } from '../../i18n/dictionary';
+import { Icon } from '../../shared/ui/icon';
 import { ProductImage } from '../../shared/ui/product-image';
 
 const CHECKOUT_ERRORS: Record<string, TranslationKey> = {
@@ -20,28 +21,40 @@ const CHECKOUT_ERRORS: Record<string, TranslationKey> = {
 
 @Component({
   selector: 'app-cart',
-  imports: [RouterLink, ReactiveFormsModule, ProductImage],
+  imports: [RouterLink, ReactiveFormsModule, ProductImage, Icon],
   template: `
-    <section class="section-pad">
+    <section class="page-strip">
       <div class="wrap">
+        <nav class="crumbs" [attr.aria-label]="i18n.t('a11y.breadcrumb')">
+          <a [routerLink]="locale.url('home')">{{ i18n.t('nav.home') }}</a> /
+          <a [routerLink]="locale.url('shop')">{{ i18n.t('nav.shop') }}</a> /
+          <span>{{ i18n.t('cart.title') }}</span>
+        </nav>
         <p class="eyebrow">{{ i18n.t('cart.eyebrow') }}</p>
-        <h1 class="display h-md" style="margin-bottom: 32px">{{ i18n.t('cart.title') }}</h1>
+        <h1 class="display h-lg">{{ i18n.t('cart.title') }}</h1>
+        <p class="lead-lg">{{ i18n.t('cart.lead') }}</p>
+      </div>
+    </section>
 
+    <section class="section-tight">
+      <div class="wrap">
         @if (!cart.items().length) {
-          <div class="panel empty">
-            <p>{{ i18n.t('cart.empty') }}</p>
-            <a class="button button-dark" [routerLink]="locale.url('shop')">{{ i18n.t('cart.goShop') }} <span aria-hidden="true">↗</span></a>
+          <div class="panel empty-state">
+            <span class="card-icon"><app-icon name="bag" /></span>
+            <h2 class="dash-title">{{ i18n.t('cart.empty') }}</h2>
+            <p class="muted">{{ i18n.t('cart.emptyText') }}</p>
+            <a class="button button-dark" [routerLink]="locale.url('shop')">{{ i18n.t('cart.goShop') }} <span aria-hidden="true">→</span></a>
           </div>
         } @else {
-          <div class="detail-grid">
+          <div class="checkout-grid">
             <div class="table-wrap">
-              <table class="data">
-                <thead><tr><th colspan="2">{{ i18n.t('cart.product') }}</th><th>{{ i18n.t('cart.quantity') }}</th><th class="num">{{ i18n.t('cart.amount') }}</th><th></th></tr></thead>
+              <table class="data cart-table">
+                <thead><tr><th colspan="2">{{ i18n.t('cart.product') }}</th><th>{{ i18n.t('cart.quantity') }}</th><th class="num">{{ i18n.t('cart.amount') }}</th><th><span class="sr-only">{{ i18n.t('cart.remove') }}</span></th></tr></thead>
                 <tbody>
                   @for (item of cart.items(); track item.slug) {
                     <tr>
-                      <td style="width: 72px"><div class="thumb"><app-product-image [src]="item.image" [alt]="nameOf(item)" /></div></td>
-                      <td><a [routerLink]="locale.url('shopDetail', { slug: item.slug })"><strong>{{ nameOf(item) }}</strong></a><br /><span class="small muted">{{ price(item.price_cents) }}</span></td>
+                      <td style="width: 84px"><div class="thumb"><app-product-image [src]="item.image" [alt]="nameOf(item)" /></div></td>
+                      <td><a class="cart-name" [routerLink]="locale.url('shopDetail', { slug: item.slug })">{{ nameOf(item) }}</a><span class="small muted">{{ price(item.price_cents) }}</span></td>
                       <td>
                         <div class="qty">
                           <button type="button" [attr.aria-label]="i18n.t('cart.decrease')" (click)="cart.setQty(item.slug, item.qty - 1)">−</button>
@@ -49,24 +62,29 @@ const CHECKOUT_ERRORS: Record<string, TranslationKey> = {
                           <button type="button" [attr.aria-label]="i18n.t('cart.increase')" (click)="cart.setQty(item.slug, item.qty + 1)">+</button>
                         </div>
                       </td>
-                      <td class="num">{{ price(item.price_cents * item.qty) }}</td>
-                      <td><button class="button button-ghost button-small" type="button" (click)="cart.remove(item.slug)" [attr.aria-label]="i18n.t('cart.remove')">✕</button></td>
+                      <td class="num"><strong>{{ price(item.price_cents * item.qty) }}</strong></td>
+                      <td><button class="icon-button" type="button" (click)="cart.remove(item.slug)" [attr.aria-label]="i18n.t('cart.remove')"><span aria-hidden="true">✕</span></button></td>
                     </tr>
                   }
                 </tbody>
               </table>
             </div>
 
-            <aside class="panel">
-              <dl class="specs">
+            <aside class="panel summary">
+              <h2 class="footer-title">{{ i18n.t('cart.summary') }}</h2>
+              <dl class="specs summary-total">
                 <div><dt>{{ i18n.t('cart.total') }}</dt><dd class="price">{{ price(cart.totalCents()) }}</dd></div>
               </dl>
               <p class="small muted">{{ i18n.t('cart.shippingNote') }}</p>
               @if (!auth.user()) {
-                <p class="muted small">{{ i18n.t('cart.signInNote') }}</p>
-                <a class="button button-dark button-block" [routerLink]="locale.url('login')" [queryParams]="{ volver: locale.url('cart') }">{{ i18n.t('cart.signInCta') }} <span aria-hidden="true">↗</span></a>
+                <div class="scope-note" style="margin: 18px 0">
+                  <app-icon name="lock" />
+                  <p style="margin: 0">{{ i18n.t('cart.signInNote') }}</p>
+                </div>
+                <a class="button button-dark button-block" [routerLink]="locale.url('login')" [queryParams]="{ volver: locale.url('cart') }">{{ i18n.t('cart.signInCta') }} <span aria-hidden="true">→</span></a>
               } @else {
                 <form class="form" [formGroup]="form" (ngSubmit)="checkout()" novalidate>
+                  <h3 class="form-step"><app-icon name="package" />{{ i18n.t('cart.shippingHeading') }}</h3>
                   <label for="sname">{{ i18n.t('cart.shippingName') }}</label>
                   <input id="sname" formControlName="shippingName" autocomplete="name" />
                   <label for="sphone">{{ i18n.t('cart.phone') }}</label>
@@ -75,11 +93,13 @@ const CHECKOUT_ERRORS: Record<string, TranslationKey> = {
                   <textarea id="saddress" rows="3" formControlName="shippingAddress" autocomplete="street-address"></textarea>
                   <label for="notes">{{ i18n.t('cart.notes') }}</label>
                   <textarea id="notes" rows="2" formControlName="notes" [placeholder]="i18n.t('cart.notesPlaceholder')"></textarea>
-                  <span class="field-label">{{ i18n.t('cart.payment') }}</span>
-                  @if (stripe()) {
-                    <label class="check"><input type="radio" formControlName="payment" value="tarjeta" /> <span>{{ i18n.t('cart.card') }}</span></label>
-                  }
-                  <label class="check"><input type="radio" formControlName="payment" value="transferencia" /> <span>{{ i18n.t('cart.transfer') }}</span></label>
+                  <fieldset class="pay-options">
+                    <legend class="form-step"><app-icon name="card" />{{ i18n.t('cart.payment') }}</legend>
+                    @if (stripe()) {
+                      <label class="pay-option"><input type="radio" formControlName="payment" value="tarjeta" /><app-icon name="card" /><span>{{ i18n.t('cart.card') }}</span></label>
+                    }
+                    <label class="pay-option"><input type="radio" formControlName="payment" value="transferencia" /><app-icon name="bank" /><span>{{ i18n.t('cart.transfer') }}</span></label>
+                  </fieldset>
                   <label class="check">
                     <input type="checkbox" formControlName="terms" />
                     <span>{{ i18n.t('cart.termsAccept') }} <a [routerLink]="locale.url('termsOfSale')">{{ i18n.t('common.termsOfSale') }}</a> {{ i18n.t('cart.termsAnd') }} <a [routerLink]="locale.url('privacy')">{{ i18n.t('common.privacyPolicy') }}</a>.</span>
@@ -88,10 +108,14 @@ const CHECKOUT_ERRORS: Record<string, TranslationKey> = {
                     <p class="error" role="alert">{{ error() }}</p>
                   }
                   <button class="button button-dark button-block" type="submit" [disabled]="sending()">
-                    {{ i18n.t(sending() ? 'cart.sending' : 'cart.submit') }} <span aria-hidden="true">↗</span>
+                    {{ i18n.t(sending() ? 'cart.sending' : 'cart.submit') }} <span aria-hidden="true">→</span>
                   </button>
                 </form>
               }
+              <ul class="trust">
+                <li><app-icon name="shield" />{{ i18n.t('cart.trustVerified') }}</li>
+                <li><app-icon name="support" /><a [routerLink]="locale.url('contact')" [queryParams]="{ tema: 'tienda' }">{{ i18n.t('cart.trustHelp') }}</a></li>
+              </ul>
             </aside>
           </div>
         }

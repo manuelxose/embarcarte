@@ -1,0 +1,37 @@
+.icon-rows { display: grid; grid-template-columns: repeat(3, 1fr); gap: 44px 48px; }
+.icon-rows article { display: grid; grid-template-columns: auto 1fr; gap: 8px 18px; align-content: start; }
+.icon-rows .card-icon { grid-row: span 2; }
+.icon-rows h3 { font-size: 19px; letter-spacing: -0.015em; align-self: center; }
+.icon-rows p { grid-column: 2; margin: 0; color: var(--muted); line-height: 1.7; font-size: 15.5px; }
+.showcase { display: grid; gap: 28px; }
+.showcase-card { display: grid; grid-template-columns: 0.8fr 1.2fr; border-radius: 28px; overflow: hidden; background: #fff; border: 1px solid var(--line); box-shadow: var(--shadow); }
+.showcase-card:nth-child(even) .showcase-art { order: 2; }
+.showcase-art { position: relative; min-height: 340px; display: grid; place-items: center; align-content: center; gap: 18px; overflow: hidden; isolation: isolate; color: var(--sea); background: radial-gradient(circle at 30% 20%, #fff, var(--sky) 60%, #cfeafa); }
+.showcase-art::before, .showcase-art::after { content: ''; position: absolute; z-index: -1; border-radius: 50%; border: 1px solid rgba(23, 118, 173, 0.16); }
+.showcase-art::before { width: 280px; height: 280px; }
+.showcase-art::after { width: 420px; height: 420px; }
+.showcase-art app-icon { width: 104px; height: 104px; }
+.showcase-art span { font-size: 13px; font-weight: 700; letter-spacing: 0.1em; text-transform: uppercase; color: var(--sea-strong); }
+.showcase-art[data-kind='Software'] { color: #a46b00; background: radial-gradient(circle at 70% 20%, #fff, var(--sand) 55%, #fde9c2); }
+.showcase-art[data-kind='Software']::before, .showcase-art[data-kind='Software']::after { border-color: rgba(164, 107, 0, 0.16); }
+.showcase-art[data-kind='Software'] span { color: #7a4f00; }
+.showcase-body { padding: 44px 48px; display: flex; flex-direction: column; align-items: flex-start; gap: 14px; }
+.showcase-body .lead-lg { margin: 0; }
+.showcase-body .checklist { margin: 6px 0 10px; }
+
+@media (max-width: 1024px) {
+  .showcase-card { grid-template-columns: 1fr; gap: 36px; }
+  .showcase-card { gap: 0; }
+  .showcase-card:nth-child(even) .showcase-art { order: 0; }
+  .showcase-art { min-height: 220px; }
+}
+
+@media (max-width: 900px) {
+  .icon-rows { grid-template-columns: 1fr 1fr; }
+}
+
+@media (max-width: 600px) {
+  .icon-rows { grid-template-columns: 1fr; gap: 14px; }
+  .icon-rows { gap: 28px; }
+  .showcase-body { padding: 28px 22px; }
+}

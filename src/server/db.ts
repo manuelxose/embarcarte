@@ -111,15 +111,15 @@ export const transaction = <T>(fn: () => T): T => {
 const seed = [
   {
     slug: 'open-marine-hub',
-    name: 'Open Marine Hub',
+    name: 'Embarcarte Core',
     summary: 'Ordenador de navegación con Signal K, cartas offline y Wi-Fi a bordo.',
     description:
       'Equipo compacto basado en Raspberry Pi que recoge los datos de tus instrumentos NMEA 0183 y NMEA 2000 ' +
-      'y los comparte con tablets y móviles del barco. Incluye Open Marine Navigator y el motor de cartas.',
+      'y los comparte con tablets y móviles del barco. Incluye Embarcarte Navigator y el motor de cartas.',
   },
   {
     slug: 'open-marine-autopilot',
-    name: 'Controlador Open Marine Autopilot',
+    name: 'Controlador Embarcarte Pilot',
     summary: 'Controlador de piloto automático con Pico 2, driver MD30C y parada de emergencia.',
     description:
       'Controlador dedicado para actuadores DC de 12 V: PWM a 20 kHz, supervisión de corriente, corte por pérdida ' +
@@ -128,8 +128,8 @@ const seed = [
   {
     slug: 'kit-ais-sdr',
     name: 'Kit receptor AIS',
-    summary: 'Receptor AIS por SDR listo para conectar al Open Marine Hub.',
-    description: 'Receptor AIS basado en RTL-SDR con antena y configuración para Open Marine. Solo recepción.',
+    summary: 'Receptor AIS por SDR listo para conectar a Embarcarte Core.',
+    description: 'Receptor AIS basado en RTL-SDR con antena y configuración para Embarcarte. Solo recepción.',
   },
 ];
 const insertSeed = db.prepare(

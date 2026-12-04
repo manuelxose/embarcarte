@@ -4,11 +4,11 @@ export const GUIDES_ES: readonly GuideEntry[] = [
   { slug: 'que-es-signal-k', title: 'Qué es Signal K y cómo conecta los datos de tu barco', description: 'Una introducción a Signal K, los instrumentos y el intercambio de datos a bordo.', sections: [
     ['Un lenguaje común para los instrumentos', 'Signal K es un formato abierto para compartir datos náuticos en una red. Una pasarela puede recibir información de instrumentos compatibles y ofrecerla a distintas aplicaciones, evitando que cada pantalla necesite una conexión independiente.'],
     ['Qué comprobar antes de instalarlo', 'Identifica las interfaces de tus equipos, su alimentación y los adaptadores necesarios. La compatibilidad depende de cada instrumento y de su configuración; consulta los manuales y prueba los datos antes de confiar en ellos durante una travesía.'],
-    ['Signal K con Open Marine', 'Open Marine utiliza Signal K como bus de datos para mostrar información en dispositivos conectados a la red del barco. La instalación y la integración pueden adaptarse a los equipos existentes.']
+    ['Signal K con Embarcarte', 'Embarcarte utiliza Signal K como bus de datos para mostrar información en dispositivos conectados a la red del barco. La instalación y la integración pueden adaptarse a los equipos existentes.']
   ] },
   { slug: 'cartas-nauticas-sin-internet', title: 'Cartas náuticas sin Internet: cómo preparar la navegación', description: 'Claves para gestionar cartas locales y preparar su disponibilidad a bordo.', sections: [
     ['Preparar las cartas antes de salir', 'Una conexión móvil no está garantizada en el mar. Disponer de cartas autorizadas en almacenamiento local permite consultarlas sin depender de la cobertura, siempre que el equipo y la red de a bordo funcionen.'],
-    ['Formatos y licencias', 'Comprueba la cobertura, actualización y licencia de cada fuente. Open Marine Charts admite MBTiles y flujos de importación de archivos ráster y S-57 sin cifrar; no descifra cartas comerciales protegidas.'],
+    ['Formatos y licencias', 'Comprueba la cobertura, actualización y licencia de cada fuente. Embarcarte Navigator admite MBTiles y flujos de importación de archivos ráster y S-57 sin cifrar; no descifra cartas comerciales protegidas.'],
     ['Plan de respaldo', 'Verifica las cartas y la alimentación antes de zarpar y conserva medios de navegación alternativos apropiados. Una aplicación no sustituye la vigilancia ni los procedimientos de navegación.']
   ] },
   { slug: 'ais-barcos-receptor', title: 'AIS para barcos: qué muestra un receptor y cuáles son sus límites', description: 'Entiende los datos AIS, la recepción y sus limitaciones en navegación.', sections: [
@@ -32,18 +32,18 @@ export const GUIDES_ES: readonly GuideEntry[] = [
     ['Pruebas y supervisión', 'Configura y verifica el sistema en condiciones controladas con personal competente. El piloto no reemplaza la guardia, la vigilancia del entorno ni la responsabilidad del patrón.']
   ] },
   { slug: 'raspberry-pi-navegacion', title: 'Raspberry Pi a bordo: un ordenador para datos de navegación', description: 'Qué considerar al instalar un ordenador compacto para navegación en red local.', sections: [
-    ['Un centro de datos a bordo', 'Un ordenador compacto puede ejecutar servicios que recopilan datos de instrumentos y los muestran en pantallas conectadas a la red del barco. Open Marine está diseñado para funcionar en una Raspberry Pi o un equipo de desarrollo.'],
+    ['Un centro de datos a bordo', 'Un ordenador compacto puede ejecutar servicios que recopilan datos de instrumentos y los muestran en pantallas conectadas a la red del barco. Embarcarte está diseñado para funcionar en una Raspberry Pi o un equipo de desarrollo.'],
     ['Alimentación y almacenamiento', 'La instalación debe contemplar protección eléctrica, ventilación, humedad y almacenamiento adecuado. Los datos de cartas pueden ocupar mucho espacio y conviene planificar copias de seguridad y actualizaciones.'],
     ['Disponibilidad y respaldo', 'Comprueba el arranque y el acceso local antes de salir. Conserva medios independientes apropiados para la navegación: cualquier ordenador, red o fuente de alimentación puede fallar.']
   ] },
   { slug: 'red-wifi-barco', title: 'Cómo compartir los datos del barco por una red Wi-Fi local', description: 'Conceptos básicos para consultar instrumentos desde tablets y portátiles a bordo.', sections: [
     ['Una red local para las pantallas', 'Una red Wi-Fi a bordo permite que tablets y portátiles accedan a servicios locales sin depender necesariamente de Internet. El servidor y los dispositivos deben estar conectados a la misma red configurada.'],
     ['Seguridad y cobertura', 'Protege el acceso con credenciales adecuadas, actualiza los equipos y limita los servicios expuestos. Comprueba la cobertura en los lugares de uso y la estabilidad de la alimentación.'],
-    ['Pantallas y disponibilidad', 'Con Open Marine, la interfaz se consulta desde un navegador. La disponibilidad de los datos depende de los sensores conectados y de que el servidor y la red estén operativos.']
+    ['Pantallas y disponibilidad', 'Con Embarcarte, la interfaz se consulta desde un navegador. La disponibilidad de los datos depende de los sensores conectados y de que el servidor y la red estén operativos.']
   ] },
   { slug: 'gps-ais-instrumentos-barco', title: 'Integrar GPS, AIS y sensores en una sola pantalla', description: 'Cómo planificar la integración de datos de navegación sin sustituir todos los instrumentos.', sections: [
     ['Inventario de equipos', 'Empieza identificando GPS, AIS, sonda y sensores de viento, junto con sus salidas y versiones. No todos los dispositivos facilitan los mismos datos ni utilizan la misma interfaz.'],
-    ['Pasarela y red de datos', 'Una pasarela compatible puede convertir o distribuir los datos para que una aplicación los presente conjuntamente. En Open Marine, Signal K actúa como bus de datos entre las fuentes y la interfaz.'],
+    ['Pasarela y red de datos', 'Una pasarela compatible puede convertir o distribuir los datos para que una aplicación los presente conjuntamente. En Embarcarte, Signal K actúa como bus de datos entre las fuentes y la interfaz.'],
     ['Verificación a bordo', 'Compara las lecturas con los instrumentos originales, revisa unidades y fuentes duplicadas y documenta la instalación. Si un dato no es fiable, no debe usarse como base única para una decisión.']
   ] },
   { slug: 'electronica-nautica-abierta', title: 'Electrónica náutica abierta: ventajas y decisiones antes de empezar', description: 'Qué significa usar tecnologías abiertas y cómo planificar una instalación ampliable.', sections: [
@@ -88,12 +88,12 @@ export const GUIDES_ES: readonly GuideEntry[] = [
   ] },
   { slug: 'cartas-mbtiles-navegacion', title: 'Qué es MBTiles y cómo usarlo en un sistema de cartas náuticas', description: 'Entiende el formato de teselas y sus límites para navegación sin conexión.', sections: [
     ['Un archivo de teselas', 'MBTiles almacena teselas de mapas en una base de datos SQLite. Puede contener datos ráster o vectoriales según cómo se haya creado; el formato por sí solo no garantiza contenido náutico actualizado ni autorizado.'],
-    ['Importar y comprobar cobertura', 'Open Marine Charts puede importar MBTiles y servir teselas en la red local. Antes de una salida, comprueba la zona, niveles de detalle, simbología y fecha de los datos en el dispositivo que utilizarás.'],
+    ['Importar y comprobar cobertura', 'Embarcarte Navigator puede importar MBTiles y servir teselas en la red local. Antes de una salida, comprueba la zona, niveles de detalle, simbología y fecha de los datos en el dispositivo que utilizarás.'],
     ['Licencias y respaldo', 'Utiliza fuentes y licencias que permitan el uso previsto. Conserva los medios de navegación y cartas exigidos o apropiados para tu embarcación y zona; un archivo descargado no sustituye estas comprobaciones.']
   ] },
-  { slug: 'cartas-s57-s63-diferencias', title: 'Cartas S-57 y S-63: diferencias y compatibilidad con Open Marine', description: 'Diferencia datos ENC sin cifrar y cartas comerciales protegidas antes de importar.', sections: [
+  { slug: 'cartas-s57-s63-diferencias', title: 'Cartas S-57 y S-63: diferencias y compatibilidad con Embarcarte', description: 'Diferencia datos ENC sin cifrar y cartas comerciales protegidas antes de importar.', sections: [
     ['Formato y protección', 'S-57 es un estándar de intercambio de datos hidrográficos; S-63 establece un esquema de protección para datos ENC. La disponibilidad de un archivo no implica que cualquier aplicación pueda utilizarlo ni que su licencia lo permita.'],
-    ['Qué admite Open Marine', 'El motor de cartas de Open Marine contempla la importación y conversión de S-57 sin cifrar. No implementa descifrado de S-63 ni de cartas comerciales protegidas.'],
+    ['Qué admite Embarcarte', 'El motor de cartas de Embarcarte contempla la importación y conversión de S-57 sin cifrar. No implementa descifrado de S-63 ni de cartas comerciales protegidas.'],
     ['Antes de salir', 'Comprueba origen, cobertura, actualizaciones y condiciones de uso. El software disponible no convierte una fuente no autorizada o desactualizada en una carta apta para navegación.']
   ] },
   { slug: 'actualizar-cartas-nauticas-offline', title: 'Cómo organizar actualizaciones de cartas náuticas sin conexión', description: 'Un proceso para revisar fuentes, cobertura y copias locales antes de una travesía.', sections: [
