@@ -1,0 +1,17 @@
+.page-hero.editorial { text-align: center; padding: 80px 0 160px; }
+.page-hero.editorial .lead { margin-inline: auto; }
+.panorama { position: relative; z-index: 2; margin-top: -120px; }
+.panorama img { width: 100%; aspect-ratio: 5 / 2; object-fit: cover; border-radius: 28px; box-shadow: 0 30px 60px rgba(42, 104, 150, 0.18); }
+.values-title { max-width: 760px; margin-bottom: 56px; }
+.values { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 40px 48px; }
+.values li { position: relative; padding-top: 30px; border-top: 2px solid var(--navy); }
+.values-num { position: absolute; top: 26px; right: 0; font-family: var(--display); font-weight: 800; font-size: 44px; line-height: 1; letter-spacing: -0.04em; color: #c9e6f7; }
+.values .card-icon { margin-bottom: 22px; }
+.values h3 { font-size: 22px; margin-bottom: 10px; letter-spacing: -0.02em; }
+.values p { margin: 0; color: var(--muted); line-height: 1.75; }
+
+@media (max-width: 600px) {
+  .page-hero.editorial { padding: 52px 0 120px; }
+  .panorama { margin-top: -80px; }
+  .panorama img { aspect-ratio: 4 / 3; border-radius: 20px; }
+}

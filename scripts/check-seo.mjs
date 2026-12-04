@@ -129,7 +129,7 @@ async function main() {
   assert.match(sitemap, /<\/urlset>\s*$/);
 
   const blocks = [...sitemap.matchAll(/<url>([\s\S]*?)<\/url>/g)].map((m) => m[1]);
-  assert.ok(blocks.length >= 100, `sitemap has the static surface and products (${blocks.length})`);
+  assert.ok(blocks.length >= 90, `sitemap has the static surface and products (${blocks.length})`);
   const entries = blocks.map((block) => ({
     loc: block.match(/<loc>([^<]+)<\/loc>/)?.[1],
     lastmod: block.match(/<lastmod>([^<]+)<\/lastmod>/)?.[1],
@@ -251,6 +251,8 @@ async function main() {
         'Article',
         'ItemList',
         'Service',
+        // Home and technology publish the FAQ rendered on the page.
+        'FAQPage',
       ]);
       for (const item of structured) {
         if (!allowed.has(item['@type']))

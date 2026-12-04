@@ -31,7 +31,7 @@ const summarize = (text: string, max = 158): string =>
   imports: [RouterLink, ProductImage],
   template: `
     @if (product(); as p) {
-      <section class="section-pad">
+      <section class="section-pad" style="background: linear-gradient(180deg, var(--mist), #fff 60%)">
         <div class="wrap">
           <nav class="crumbs" [attr.aria-label]="i18n.t('a11y.breadcrumb')">
             <a [routerLink]="locale.url('home')">{{ i18n.t('nav.home') }}</a> /
@@ -44,7 +44,8 @@ const summarize = (text: string, max = 158): string =>
               <p class="eyebrow" [attr.lang]="contentLang()">{{ textOf(p).category }}</p>
               <h1 class="display h-md" [attr.lang]="contentLang()">{{ textOf(p).name }}</h1>
               <p class="lead muted" [attr.lang]="contentLang()" style="margin: 18px 0 24px">{{ textOf(p).summary }}</p>
-              <p class="price" style="font-size: 30px">{{ price(p.price_cents) }} <span class="small muted">{{ i18n.t('shopDetail.vat') }}</span></p>
+              <div class="panel">
+              <p class="price" style="font-size: 30px; margin: 0">{{ price(p.price_cents) }} <span class="small muted">{{ i18n.t('shopDetail.vat') }}</span></p>
               @if (p.stock > 0) {
                 <div class="hero-actions" style="margin: 24px 0">
                   <div class="qty">
@@ -52,7 +53,7 @@ const summarize = (text: string, max = 158): string =>
                     <span>{{ qty() }}</span>
                     <button type="button" [attr.aria-label]="i18n.t('cart.increase')" (click)="qty.set(Math.min(p.stock, qty() + 1))">+</button>
                   </div>
-                  <button class="button button-dark" type="button" (click)="add(p)">{{ i18n.t('shopDetail.addToCart') }} <span aria-hidden="true">↗</span></button>
+                  <button class="button button-dark" type="button" (click)="add(p)">{{ i18n.t('shopDetail.addToCart') }} <span aria-hidden="true">→</span></button>
                 </div>
                 @if (added()) {
                   <p class="success" role="status">{{ i18n.t('shopDetail.added') }} <a class="text-link" [routerLink]="locale.url('cart')">{{ i18n.t('shopDetail.viewCart') }} →</a></p>
@@ -62,6 +63,7 @@ const summarize = (text: string, max = 158): string =>
                 <p><span class="badge off">{{ i18n.t('shop.soldOut') }}</span></p>
                 <a class="text-link" [routerLink]="locale.url('contact')" [queryParams]="{ tema: 'tienda' }">{{ i18n.t('shopDetail.notify') }} →</a>
               }
+              </div>
               <div class="prose" [attr.lang]="contentLang()" style="margin-top: 32px; white-space: pre-line">{{ textOf(p).description }}</div>
             </div>
           </div>
@@ -151,7 +153,7 @@ export class ShopDetail {
             description: text.description || text.summary,
             sku: product.slug,
             category: text.category,
-            brand: { '@type': 'Brand', name: 'Open Marine' },
+            brand: { '@type': 'Brand', name: 'Embarcarte' },
             image: product.image ? (product.image.startsWith('/') ? SITE.url + product.image : product.image) : `${SITE.url}/og-image.png`,
             offers: {
               '@type': 'Offer',

@@ -1,5 +1,5 @@
 import { HttpClient } from '@angular/common/http';
-import { Component, effect, inject, signal } from '@angular/core';
+import { Component, computed, effect, inject, signal } from '@angular/core';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { Router, RouterLink } from '@angular/router';
 import { firstValueFrom } from 'rxjs';
@@ -8,6 +8,7 @@ import { LocaleService } from '../../core/i18n/locale.service';
 import { TranslationService } from '../../core/i18n/translation.service';
 import { OrderSummary, User, formatDate, formatPrice } from '../../core/models';
 import { SeoService } from '../../core/seo.service';
+import { Icon } from '../../shared/ui/icon';
 import { StatusBadge } from '../../shared/ui/status-badge';
 import { paymentLabel } from './payment-label';
 
@@ -18,27 +19,39 @@ interface Feedback {
 
 @Component({
   selector: 'app-account',
-  imports: [ReactiveFormsModule, RouterLink, StatusBadge],
+  imports: [ReactiveFormsModule, RouterLink, StatusBadge, Icon],
   template: `
+    <section class="page-strip">
+      <div class="wrap account-head">
+        <span class="avatar" aria-hidden="true">{{ initial() }}</span>
+        <div>
+          <p class="eyebrow">{{ i18n.t('account.nav') }}</p>
+          <h1 class="display h-lg">{{ i18n.t('account.greeting', { name: auth.user()?.name ?? '' }) }}</h1>
+          <p class="lead-lg">{{ i18n.t('account.lead') }}</p>
+        </div>
+      </div>
+    </section>
+
     <div class="wrap dash">
       <nav class="dash-nav" [attr.aria-label]="i18n.t('account.nav')">
-        <button type="button" [class.active]="tab() === 'orders'" (click)="tab.set('orders')">{{ i18n.t('account.orders') }}</button>
-        <button type="button" [class.active]="tab() === 'profile'" (click)="tab.set('profile')">{{ i18n.t('account.profile') }}</button>
+        <button type="button" [class.active]="tab() === 'orders'" [attr.aria-current]="tab() === 'orders' ? 'page' : null" (click)="tab.set('orders')"><app-icon name="package" />{{ i18n.t('account.orders') }}</button>
+        <button type="button" [class.active]="tab() === 'profile'" [attr.aria-current]="tab() === 'profile' ? 'page' : null" (click)="tab.set('profile')"><app-icon name="user" />{{ i18n.t('account.profile') }}</button>
         @if (auth.isAdmin()) {
-          <a routerLink="/admin">{{ i18n.t('account.admin') }}</a>
+          <a routerLink="/admin"><app-icon name="settings" />{{ i18n.t('account.admin') }}</a>
         }
-        <button type="button" (click)="logout()">{{ i18n.t('account.signOut') }}</button>
+        <button type="button" class="dash-signout" (click)="logout()"><app-icon name="logout" />{{ i18n.t('account.signOut') }}</button>
       </nav>
 
       <div>
-        <h1 class="dash-title">{{ i18n.t('account.greeting', { name: auth.user()?.name ?? '' }) }}</h1>
         @if (tab() === 'orders') {
+          <h2 class="dash-title">{{ i18n.t('account.orders') }}</h2>
           @if (orders() === null) {
             <p class="muted">{{ i18n.t('account.loadingOrders') }}</p>
           } @else if (!orders()!.length) {
-            <div class="panel empty">
-              <p>{{ i18n.t('account.noOrders') }}</p>
-              <a class="button button-dark" [routerLink]="locale.url('shop')">{{ i18n.t('cart.goShop') }} <span aria-hidden="true">↗</span></a>
+            <div class="panel empty-state">
+              <span class="card-icon"><app-icon name="package" /></span>
+              <p class="muted">{{ i18n.t('account.noOrders') }}</p>
+              <a class="button button-dark" [routerLink]="locale.url('shop')">{{ i18n.t('cart.goShop') }} <span aria-hidden="true">→</span></a>
             </div>
           } @else {
             <div class="table-wrap">
@@ -51,7 +64,7 @@ interface Feedback {
                       <td>{{ date(o.created_at) }}</td>
                       <td><app-status-badge [status]="o.status" /></td>
                       <td>{{ paymentOf(o.payment_method) }}</td>
-                      <td class="num">{{ price(o.total_cents) }}</td>
+                      <td class="num"><strong>{{ price(o.total_cents) }}</strong></td>
                     </tr>
                   }
                 </tbody>
@@ -59,9 +72,10 @@ interface Feedback {
             </div>
           }
         } @else {
-          <div class="stack">
+          <h2 class="dash-title">{{ i18n.t('account.profile') }}</h2>
+          <div class="profile-grid">
             <form class="panel form" [formGroup]="profile" (ngSubmit)="saveProfile()">
-              <h2 class="footer-title">{{ i18n.t('account.contactHeading') }}</h2>
+              <h3 class="form-step"><app-icon name="user" />{{ i18n.t('account.contactHeading') }}</h3>
               <label for="name">{{ i18n.t('account.name') }}</label>
               <input id="name" formControlName="name" autocomplete="name" />
               <label for="email">{{ i18n.t('account.email') }}</label>
@@ -73,11 +87,11 @@ interface Feedback {
               @if (profileMsg(); as feedback) {
                 <p [class]="feedback.ok ? 'success' : 'error'" role="status">{{ feedback.text }}</p>
               }
-              <button class="button button-dark" type="submit">{{ i18n.t('account.save') }} <span aria-hidden="true">↗</span></button>
+              <button class="button button-dark" type="submit">{{ i18n.t('account.save') }}</button>
             </form>
 
             <form class="panel form" [formGroup]="password" (ngSubmit)="savePassword()">
-              <h2 class="footer-title">{{ i18n.t('account.changePassword') }}</h2>
+              <h3 class="form-step"><app-icon name="lock" />{{ i18n.t('account.changePassword') }}</h3>
               <label for="current">{{ i18n.t('account.currentPassword') }}</label>
               <input id="current" type="password" formControlName="current" autocomplete="current-password" />
               <label for="next">{{ i18n.t('account.newPassword') }}</label>
@@ -102,6 +116,7 @@ export class Account {
   protected readonly i18n = inject(TranslationService);
   protected readonly tab = signal<'orders' | 'profile'>('orders');
   protected readonly orders = signal<OrderSummary[] | null>(null);
+  protected readonly initial = computed(() => (this.auth.user()?.name.trim()[0] ?? '·').toUpperCase());
   protected readonly profileMsg = signal<Feedback | null>(null);
   protected readonly passwordMsg = signal<Feedback | null>(null);
 

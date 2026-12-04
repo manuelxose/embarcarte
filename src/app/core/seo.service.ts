@@ -36,7 +36,8 @@ export class SeoService {
   set(data: SeoData): void {
     const url = data.path === undefined ? undefined : absoluteUrl(data.path);
     const image = SITE.url + (data.image ?? '/og-image.png');
-    const fullTitle = data.path === '/' ? data.title : `${data.title} | ${SITE.name}`;
+    // Titles that already carry the brand (both home pages) are not suffixed twice.
+    const fullTitle = data.path === '/' || data.title.includes(SITE.name) ? data.title : `${data.title} | ${SITE.name}`;
     const locale = LOCALE_INFO[data.language ?? DEFAULT_LOCALE];
     this.document.documentElement.lang = locale.htmlLang;
 
@@ -117,7 +118,13 @@ export const breadcrumb = (items: { name: string; path: string }[], locale: Loca
   })),
 });
 
-export type PageSeoData = Omit<SeoData, 'path' | 'language' | 'alternates' | 'xDefault'> & { params?: RouteParams };
+/** FAQPage from the same questions rendered on the page, so markup never claims hidden content. */
+export const faqPage = (items: readonly { q: string; a: string }[]) => ({
+  '@type': 'FAQPage',
+  mainEntity: items.map((item) => ({ '@type': 'Question', name: item.q, acceptedAnswer: { '@type': 'Answer', text: item.a } })),
+});
+
+export type PageSeoData =Omit<SeoData, 'path' | 'language' | 'alternates' | 'xDefault'> & { params?: RouteParams };
 
 /**
  * Canonical path, locale and `hreflang` alternates derived from the localized

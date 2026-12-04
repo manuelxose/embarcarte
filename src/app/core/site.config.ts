@@ -9,7 +9,7 @@ export const SITE = {
   locale: 'es_ES',
   defaultDescription:
     'Embarcarte diseña y comercializa tecnología náutica abierta: electrónica de navegación, ' +
-    'cartografía, instrumentación y piloto automático para tu embarcación con Open Marine.',
+    'cartografía, instrumentación y piloto automático para tu embarcación con Embarcarte.',
   email: 'info@embarcarte.com',
   /**
    * Misma credencial OAuth que GuíaTV. Un client ID de Google es público; el

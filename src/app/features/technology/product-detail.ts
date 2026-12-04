@@ -2,9 +2,11 @@ import { Component, computed, effect, inject, input } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { LocaleService } from '../../core/i18n/locale.service';
 import { TranslationService } from '../../core/i18n/translation.service';
+import { IMAGES } from '../../core/images';
 import { SeoService, breadcrumb, pageSeo } from '../../core/seo.service';
 import { SITE, absoluteUrl } from '../../core/site.config';
 import { localized } from '../../shared/models/localized';
+import { CoreDiagram } from '../../shared/ui/core-diagram';
 import { TECHNOLOGY_DETAIL } from './content/technology-detail.content';
 import { TECHNOLOGY, findTechnology } from './models/technology';
 import type { TechnologyProduct } from './models/technology';
@@ -14,26 +16,47 @@ const summarize = (text: string, max = 158): string =>
 
 @Component({
   selector: 'app-product-detail',
-  imports: [RouterLink],
+  imports: [RouterLink, CoreDiagram],
   template: `
     <section class="page-hero">
-      <div class="wrap">
-        <nav class="crumbs" [attr.aria-label]="i18n.t('a11y.breadcrumb')">
-          <a [routerLink]="locale.url('home')">{{ i18n.t('nav.home') }}</a> /
-          <a [routerLink]="locale.url('technology')">{{ i18n.t('nav.technology') }}</a> /
-          <span>{{ text().name }}</span>
-        </nav>
-        <p class="eyebrow">{{ product().kind }}</p>
-        <h1 class="display h-xl">{{ text().name }}</h1>
-        <p class="lead">{{ text().tagline ?? text().description }}</p>
+      <div class="wrap page-hero-grid">
+        <div>
+          <nav class="crumbs" [attr.aria-label]="i18n.t('a11y.breadcrumb')">
+            <a [routerLink]="locale.url('home')">{{ i18n.t('nav.home') }}</a> /
+            <a [routerLink]="locale.url('technology')">{{ i18n.t('nav.technology') }}</a> /
+            <span>{{ text().name }}</span>
+          </nav>
+          @if (text().status; as status) {
+            <span class="badge warn">{{ status }}</span>
+          }
+          <h1 class="display h-xl" style="margin-top: 16px">{{ text().name }}</h1>
+          <p class="lead">{{ text().tagline ?? text().description }}</p>
+          <div class="hero-actions">
+            @if (text().status) {
+              <a class="button button-dark" [routerLink]="locale.url('contact')" [queryParams]="{ tema: 'tecnologia' }">{{ c().interestCta }} <span aria-hidden="true">→</span></a>
+            } @else {
+              <a class="button button-dark" [routerLink]="locale.url('shop')">{{ c().shopCta }} <span aria-hidden="true">→</span></a>
+            }
+            <a class="button button-outline" href="#features">{{ c().features }}</a>
+          </div>
+        </div>
+        <div class="page-hero-media">
+          <img [src]="image()" alt="" width="1200" height="960" fetchpriority="high" decoding="async" />
+        </div>
       </div>
     </section>
 
-    <section class="section-pad">
+    @if (product().slug === 'embarcarte-core') {
+      <section class="section-tight">
+        <div class="wrap"><app-core-diagram /></div>
+      </section>
+    }
+
+    <section class="section-pad" id="features">
       <div class="wrap detail-grid">
         <div class="prose">
           @if (text().tagline) {
-            <p>{{ text().description }}</p>
+            <p class="lead-lg" style="max-width: none">{{ text().description }}</p>
           }
           <h2>{{ c().features }}</h2>
           <ul class="checklist">
@@ -55,7 +78,11 @@ const summarize = (text: string, max = 158): string =>
               }
             </dl>
           }
-          <a class="button button-dark button-block" [routerLink]="locale.url('shop')">{{ c().shopCta }} <span aria-hidden="true">↗</span></a>
+          @if (text().status) {
+            <a class="button button-dark button-block" [routerLink]="locale.url('contact')" [queryParams]="{ tema: 'tecnologia' }">{{ c().interestCta }} <span aria-hidden="true">→</span></a>
+          } @else {
+            <a class="button button-dark button-block" [routerLink]="locale.url('shop')">{{ c().shopCta }} <span aria-hidden="true">↗</span></a>
+          }
           <p class="form-hint">
             {{ c().help }}
             <a class="text-link" [routerLink]="locale.url('contact')" [queryParams]="{ tema: 'tecnologia' }">{{ c().helpCta }}</a>
@@ -75,7 +102,7 @@ const summarize = (text: string, max = 158): string =>
                 <h3>{{ textOf(other).name }}</h3>
                 <p>{{ textOf(other).tagline ?? textOf(other).description }}</p>
                 <a class="arrow-link stretched" [routerLink]="locale.url('technologyDetail', { slug: other.slug })">
-                  {{ i18n.t('common.viewDetails') }} <span>↗</span>
+                  {{ i18n.t('common.viewDetails') }} <span aria-hidden="true">↗</span>
                 </a>
               </div>
             </article>
@@ -94,6 +121,9 @@ export class ProductDetail {
   protected readonly i18n = inject(TranslationService);
   protected readonly text = computed(() => localized(this.product().content, this.locale.locale()));
   protected readonly c = computed(() => localized(TECHNOLOGY_DETAIL, this.locale.locale()));
+  protected readonly image = computed(() =>
+    this.product().slug === 'embarcarte-core' ? IMAGES.tech : this.product().kind === 'Software' ? IMAGES.sea : IMAGES.services,
+  );
 
   protected textOf(product: TechnologyProduct) {
     return localized(product.content, this.locale.locale());
@@ -122,7 +152,7 @@ export class ProductDetail {
               image: `${SITE.url}/og-image.png`,
               ...(product.kind === 'Software'
                 ? { applicationCategory: 'NavigationApplication', operatingSystem: 'Web' }
-                : { brand: { '@type': 'Brand', name: 'Open Marine' } }),
+                : { brand: { '@type': 'Brand', name: text.brand ?? 'Embarcarte' } }),
             },
           ],
         }),

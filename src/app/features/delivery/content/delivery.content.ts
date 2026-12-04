@@ -9,6 +9,9 @@ export interface DeliveryContent {
   readonly imageAlt: string;
   readonly howEyebrow: string;
   readonly steps: readonly string[];
+  readonly includesEyebrow: string;
+  readonly includesHeading: string;
+  readonly includes: readonly string[];
   readonly quoteEyebrow: string;
   readonly quoteHeading: readonly string[];
   readonly quoteHeadingEm?: string;
@@ -19,7 +22,7 @@ export interface DeliveryContent {
 
 export const DELIVERY_PAGE: LocalizedContent<DeliveryContent> = {
   es: {
-    eyebrow: '03 / Traslados',
+    eyebrow: 'Traslados',
     heading: ['Tu barco, rumbo'],
     headingEm: 'al próximo puerto.',
     copy: 'Traslados marítimos de embarcaciones con planificación cuidada y comunicación clara en cada etapa.',
@@ -31,6 +34,14 @@ export const DELIVERY_PAGE: LocalizedContent<DeliveryContent> = {
       'Planificación: ruta, escalas y ventana meteorológica adecuada.',
       'Navegación con seguimiento: te mantenemos informado de la posición y del avance.',
       'Entrega: llegada a puerto, informe del viaje y de cualquier incidencia detectada.',
+    ],
+    includesEyebrow: 'Qué incluye',
+    includesHeading: 'Tu barco en buenas manos, de puerto a puerto',
+    includes: [
+      'Revisión de la embarcación, la documentación y la seguridad antes de salir',
+      'Ruta y escalas planificadas según la meteorología',
+      'Información del avance durante la navegación',
+      'Informe del viaje al entregar el barco',
     ],
     quoteEyebrow: 'Para el presupuesto',
     quoteHeading: ['Cuéntanos el barco,'],
@@ -45,7 +56,7 @@ export const DELIVERY_PAGE: LocalizedContent<DeliveryContent> = {
     },
   },
   en: {
-    eyebrow: '03 / Boat delivery',
+    eyebrow: 'Boat delivery',
     heading: ['Your boat, on its way'],
     headingEm: 'to the next port.',
     copy: 'Boat deliveries by sea with careful planning and clear communication at every stage.',
@@ -57,6 +68,14 @@ export const DELIVERY_PAGE: LocalizedContent<DeliveryContent> = {
       'Planning: route, stops and a suitable weather window.',
       'Passage tracking: we keep you informed of position and progress.',
       'Handover: arrival, passage report and any incidents.',
+    ],
+    includesEyebrow: 'What is included',
+    includesHeading: 'Your boat in good hands, from port to port',
+    includes: [
+      'Review of the vessel, documents and safety before departure',
+      'Route and stops planned around the weather',
+      'Progress updates during the passage',
+      'Passage report at handover',
     ],
     quoteEyebrow: 'For your quote',
     quoteHeading: ['Tell us about the boat,'],

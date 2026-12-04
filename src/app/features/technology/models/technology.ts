@@ -9,16 +9,24 @@ export type TechnologyKind = 'Software' | 'Hardware';
  * is, and it is the same in both locales.
  */
 const TECHNOLOGY_IDENTITY = {
+  'embarcarte-core': 'Hardware',
   navegador: 'Software',
-  cartografia: 'Software',
-  hub: 'Hardware',
   'piloto-automatico': 'Hardware',
-  simulacion: 'Software',
-  'pasarela-sensores': 'Hardware',
 } as const satisfies Record<string, TechnologyKind>;
 
 /** Stable, language-independent identifier: the slug is public and identical in both locales. */
 export type TechnologySlug = keyof typeof TECHNOLOGY_IDENTITY;
+
+/**
+ * Former pages that were modules, not final products: they answer 301 to the product
+ * that now includes them (null = the technology index).
+ */
+export const RETIRED_TECHNOLOGY: Readonly<Record<string, TechnologySlug | null>> = {
+  hub: 'embarcarte-core',
+  'pasarela-sensores': 'embarcarte-core',
+  cartografia: 'navegador',
+  simulacion: null,
+};
 
 export interface TechnologySpec {
   readonly label: string;
@@ -33,6 +41,10 @@ export interface TechnologyContent {
   readonly tagline?: string;
   readonly specs?: readonly TechnologySpec[];
   readonly audience?: string;
+  /** Development stage, shown instead of a shop link: the module is not for sale yet. */
+  readonly status?: string;
+  /** Brand for structured data; defaults to Embarcarte. */
+  readonly brand?: string;
 }
 
 export interface TechnologyProduct {

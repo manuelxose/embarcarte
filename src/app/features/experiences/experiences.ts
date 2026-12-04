@@ -5,46 +5,48 @@ import { TranslationService } from '../../core/i18n/translation.service';
 import { IMAGES } from '../../core/images';
 import { SeoService, breadcrumb, pageSeo } from '../../core/seo.service';
 import { localized } from '../../shared/models/localized';
+import { Icon } from '../../shared/ui/icon';
 import { EXPERIENCES_PAGE } from './content/experiences.content';
 
 @Component({
   selector: 'app-experiences',
-  imports: [RouterLink],
+  styleUrl: './experiences.css',
+  imports: [RouterLink, Icon],
   template: `
-    <section class="hero" style="height: min(600px, calc(100svh - 76px))">
-      <div
-        class="hero-image"
-        role="img"
-        [attr.aria-label]="c().imageAlt"
-        [style.background-image]="'url(' + images.experiences + ')'"
-      ></div>
+    <section class="hero hero-inner">
+      <img class="hero-image" [src]="images.experiences" [alt]="c().imageAlt" width="1600" height="1000" fetchpriority="high" decoding="async" />
       <div class="hero-shade"></div>
       <div class="hero-content wrap">
+        <nav class="crumbs" [attr.aria-label]="i18n.t('a11y.breadcrumb')">
+          <a [routerLink]="locale.url('home')">{{ i18n.t('nav.home') }}</a> / <span>{{ i18n.t('nav.experiences') }}</span>
+        </nav>
         <p class="eyebrow">{{ c().eyebrow }}</p>
-        <h1 class="display h-xl">{{ c().heading[0] }}<br /><em>{{ c().headingEm }}</em></h1>
+        <h1 class="display h-xl">{{ c().heading[0] }} <em>{{ c().headingEm }}</em></h1>
         <p class="hero-copy">{{ c().copy }}</p>
         <div class="hero-actions">
-          <a class="button button-light" [routerLink]="locale.url('contact')" [queryParams]="{ tema: 'experiencias' }">{{ c().cta }} <span>↗</span></a>
+          <a class="button button-dark" [routerLink]="locale.url('contact')" [queryParams]="{ tema: 'experiencias' }">{{ c().cta }} <span aria-hidden="true">→</span></a>
         </div>
       </div>
     </section>
 
-    <section class="services bg-soft section-pad">
+    <section class="section-pad" aria-labelledby="list-title">
       <div class="wrap">
         <div class="section-heading">
           <div>
             <p class="eyebrow">{{ c().listEyebrow }}</p>
-            <h2 class="display h-lg">{{ c().listHeading[0] }}<br /><em>{{ c().listHeadingEm }}</em></h2>
+            <h2 id="list-title" class="display h-lg">{{ c().listHeading[0] }} <em>{{ c().listHeadingEm }}</em></h2>
           </div>
           <p class="heading-note">{{ c().listNote }}</p>
         </div>
-        <div class="service-grid">
+        <div class="zigzag">
           @for (item of c().items; track item.title; let i = $index) {
-            <article class="service-card">
-              <div class="card-content">
-                <span class="card-number">0{{ i + 1 }}</span>
-                <h3>{{ item.title }}</h3>
+            <article class="zigzag-row">
+              <img [src]="images[item.image]" alt="" width="1200" height="800" loading="lazy" decoding="async" />
+              <div class="zigzag-body">
+                <span class="bento-num" aria-hidden="true">{{ (i + 1).toString().padStart(2, '0') }}</span>
+                <h3 class="display h-md">{{ item.title }}</h3>
                 <p>{{ item.text }}</p>
+                <a class="text-link" [routerLink]="locale.url('contact')" [queryParams]="{ tema: 'experiencias' }">{{ c().enquiryCta }} <span aria-hidden="true">→</span></a>
               </div>
             </article>
           }
@@ -52,17 +54,46 @@ import { EXPERIENCES_PAGE } from './content/experiences.content';
       </div>
     </section>
 
-    <section class="section-pad">
-      <div class="wrap intro-grid">
-        <p class="eyebrow">{{ c().bookEyebrow }}</p>
-        <div>
-          <ol class="steps">
-            @for (step of c().steps; track step) {
-              <li>{{ step }}</li>
-            }
-          </ol>
-          <div class="hero-actions" style="margin-top: 28px">
-            <a class="button button-dark" [routerLink]="locale.url('contact')" [queryParams]="{ tema: 'experiencias' }">{{ c().enquiryCta }} <span>↗</span></a>
+    <section class="section-pad band-navy" aria-labelledby="highlights-title">
+      <div class="wrap">
+        <div class="section-heading">
+          <div>
+            <p class="eyebrow">{{ c().highlightsEyebrow }}</p>
+            <h2 id="highlights-title" class="display h-lg">{{ c().highlightsHeading }}</h2>
+          </div>
+        </div>
+        <ul class="pill-list">
+          @for (item of c().highlights; track item) {
+            <li><app-icon name="check" />{{ item }}</li>
+          }
+        </ul>
+      </div>
+    </section>
+
+    <section class="section-pad" aria-labelledby="book-title">
+      <div class="wrap">
+        <div class="section-heading">
+          <div>
+            <h2 id="book-title" class="display h-lg">{{ c().bookEyebrow }}</h2>
+          </div>
+        </div>
+        <ol class="num-list">
+          @for (step of c().steps; track step) {
+            <li>{{ step }}</li>
+          }
+        </ol>
+      </div>
+    </section>
+
+    <section class="section-tight" style="padding-top: 0">
+      <div class="wrap">
+        <div class="cta-band">
+          <div>
+            <h2>{{ c().ctaHeading }}</h2>
+            <p>{{ c().ctaText }}</p>
+          </div>
+          <div class="hero-actions">
+            <a class="button button-dark" [routerLink]="locale.url('contact')" [queryParams]="{ tema: 'experiencias' }">{{ c().enquiryCta }} <span aria-hidden="true">→</span></a>
           </div>
         </div>
       </div>

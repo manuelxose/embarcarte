@@ -6,125 +6,88 @@ import type { TechnologyContent, TechnologySlug } from '../models/technology';
  * source. The keys are the stable slugs; the type below enforces parity.
  */
 export const TECHNOLOGY_EN: Record<TechnologySlug, TechnologyContent> = {
-  navegador: {
-    name: 'Open Marine Navigator',
-    tagline: 'Plotter, instruments and alarms on any tablet or laptop on board.',
+  'embarcarte-core': {
+    name: 'Embarcarte Core',
+    tagline: 'Keep your instruments, use your phone, tablet or computer and upgrade your boat step by step.',
     description:
-      'A web navigation application that runs without an Internet connection on the boat’s local network. ' +
-      'It displays nautical charts, own position, AIS targets, heading, wind and engine data, ' +
-      'with configurable alarms and passage logging.',
+      'Embarcarte Core is the unit installed on board to gather the information from your current instruments ' +
+      'and show it on the devices you already own, without relying on the internet or single-brand displays. ' +
+      'Whenever you like, you will be able to add Embarcarte wind, speed and depth instruments without changing systems ' +
+      'or losing what already works.',
     features: [
-      'Nautical chart with OpenSeaMap layers, routes, tracks and range rings',
-      'AIS targets with CPA/TCPA calculation and collision alarms',
-      'Instrument panels: depth, true and apparent wind, speed, heading',
-      'Passage playback and system diagnostics',
-      'Runs in the browser: iPad, Android, Windows, macOS or Linux, with nothing to install',
-      'Built on Signal K, the open marine data standard',
+      'Makes use of the electronics you already have: wind, depth, speed, GPS and AIS',
+      'See your data on your phone, tablet or computer, in the browser with nothing to install',
+      'Works without internet, inside the boat itself',
+      'Keeps collecting data even when no screen is switched on',
+      'Choose which instrument leads when two measure the same thing',
+      'Warns you when a reading stops arriving or cannot be trusted',
+      'Grows with you: add Embarcarte instruments when you need them',
+      'First version focused on showing and integrating data, without acting on the autopilot',
     ],
     specs: [
-      { label: 'Platform', value: 'Web application (PWA) served from the boat itself' },
-      { label: 'Data bus', value: 'Signal K (WebSocket and REST)' },
-      { label: 'Connectivity', value: 'Local Wi-Fi or Ethernet network, with no Internet dependency' },
-      { label: 'Base licence', value: 'Open source, with commercial support and customisation' },
+      { label: 'Status', value: 'In development. It will be sold after validation on a boat' },
+      { label: 'Screens', value: 'Your phone, tablet or computer' },
+      { label: 'Internet', value: 'Not required' },
+      { label: 'Instruments', value: 'The ones you have and Embarcarte ones' },
+      { label: 'Installation', value: "On board, powered by the boat's electrical system" },
+      { label: 'First version', value: 'Show and integrate data; no autopilot control' },
+    ],
+    audience:
+      'Owners who want to modernise their boat electronics gradually, keeping their instruments and using the devices they already own.',
+    status: 'In development',
+    brand: 'Embarcarte',
+  },
+  navegador: {
+    name: 'Embarcarte Navigator',
+    tagline: "Your boat's navigation app: chart, instruments, alarms and routes on any screen.",
+    description:
+      'Navigation app that opens in the browser and works without internet inside the boat. ' +
+      'It brings together the nautical chart with your charts stored on board, nearby vessels, instruments, ' +
+      'safety alarms, route planning and sailing performance. ' +
+      'Alarms are a support: they do not replace keeping watch on board.',
+    features: [
+      'Nautical chart with your position, heading, tracks and range rings',
+      'Charts stored on board that open offline; lawful charts only',
+      'Nearby vessels via AIS with collision-risk alerts',
+      'Anchor watch with adjustable radius and an alert if the boat drags',
+      'Man overboard: saves the position and time with one tap, and shows distance and bearing to return',
+      'Shallow water ahead alert based on the chart',
+      'Routes and waypoints on the chart, with GPX file import',
+      'Instrument dashboard your way: navigation, wind, depth, engine and power',
+      'Sailing performance: polars, target speed and VMG',
+      'Every reading shows whether it is current, delayed or missing',
+      'Replay of past passages',
+      'Works on iPad, Android, Windows, macOS or Linux, with nothing to install',
+    ],
+    specs: [
+      { label: 'Status', value: 'Included with Embarcarte Core' },
+      { label: 'Where it runs', value: 'In the browser of your tablet, phone or computer' },
+      { label: 'Internet', value: 'Not required on board' },
+      { label: 'Engine and power', value: 'When the boat provides that data' },
+      { label: 'Weather', value: 'Wind, wave and current layer in development' },
+      { label: 'Ideal for', value: 'Sail and power, schools and charter' },
     ],
     audience: 'Sail and power boat owners, sailing schools and charter companies.',
-  },
-  cartografia: {
-    name: 'Open Marine Charts',
-    tagline: 'Your lawfully obtained charts, stored locally and always available on board.',
-    description:
-      'A chart engine that imports, converts and serves your charts from the onboard computer. ' +
-      'It manages sources, import jobs and a tile cache so the chart loads instantly.',
-    features: [
-      'Direct import of raster and vector MBTiles',
-      'Conversion of GeoTIFF and KAP to MBTiles',
-      'Conversion of open S-57 charts to vector tiles',
-      'Source catalogue and load-error diagnostics',
-      'Storage on SSD/USB, separate from the system',
-      'Legal workflows only: protected commercial charts are never decrypted',
-    ],
-    specs: [
-      { label: 'Formats', value: 'MBTiles, GeoTIFF, KAP, S-57 (unencrypted)' },
-      { label: 'Service', value: 'Raster and vector tiles on the local network' },
-      { label: 'Integration', value: 'Open Marine Navigator and MapLibre clients' },
-    ],
-    audience: 'Offshore, coastal and professional sailors who need offline charts.',
-  },
-  hub: {
-    name: 'Open Marine Hub',
-    tagline: 'The navigation computer that brings every sensor on the boat together.',
-    description:
-      'A compact Raspberry Pi based unit that runs Signal K, the chart engine and the navigator. ' +
-      'It collects data from your existing instruments and shares it with every device on board.',
-    features: [
-      'NMEA 0183 and NMEA 2000 inputs (via adapter)',
-      'AIS reception with an optional RTL-SDR',
-      'GPS and attitude sensor (IMU) can be integrated',
-      'Wi-Fi access point for tablets and phones',
-      'Installation, configuration and commissioning included',
-      'Software updates and technical support',
-    ],
-    specs: [
-      { label: 'Base', value: 'Raspberry Pi with SSD storage' },
-      { label: 'Power', value: '12 V boat supply, protected' },
-      { label: 'Protocols', value: 'NMEA 0183, NMEA 2000, Signal K, AIS' },
-      { label: 'Configuration', value: 'Tailored to each vessel' },
-    ],
-    audience: 'Boats that want to integrate their electronics without changing brand.',
+    status: 'Included with Embarcarte Core',
   },
   'piloto-automatico': {
-    name: 'Open Marine Autopilot',
-    tagline: 'An open autopilot controller, safe by design.',
+    name: 'Embarcarte Pilot',
+    tagline: 'An open, easy-to-maintain autopilot, with safety first.',
     description:
-      'An autopilot engine with a dedicated controller based on the Raspberry Pi Pico 2 and a power driver ' +
-      'for 12 V actuators. Heading and wind modes, current supervision and a physical emergency stop.',
+      'Autopilot that steers to a heading or to the wind, designed to renew older equipment ' +
+      'and be maintained with accessible parts. It includes an emergency stop and automatic protections.',
     features: [
-      'Autopilot state machine with a command API',
-      'Dedicated controller with 20 kHz PWM and rudder control',
-      'Motor current supervision',
-      'Automatic cut-off if communication is lost (500 ms heartbeat)',
-      'Physical emergency stop that cuts power to the actuator',
-      'Compatible with two-wire DC actuators, such as the ST3000 type',
+      'Heading and wind modes',
+      'Physical emergency stop',
+      'Disengages on its own if it detects a communication fault',
+      'Protection against motor overload',
+      'Compatible with many common drive units',
     ],
     specs: [
-      { label: 'Controller', value: 'Raspberry Pi Pico 2' },
-      { label: 'Power driver', value: 'Cytron MD30C R2' },
-      { label: 'Voltage', value: '12 V DC, with fuse and isolator' },
-      { label: 'Safety', value: 'Physical e-stop, watchdog and current limit' },
+      { label: 'Modes', value: 'Heading and wind' },
+      { label: 'Safety', value: 'Emergency stop and automatic protections' },
+      { label: 'Installation', value: 'Assessed for each boat' },
     ],
     audience: 'Owners who want to renew or build a maintainable autopilot.',
-  },
-  simulacion: {
-    name: 'Open Marine Simulation',
-    tagline: 'Data and scenario simulation for development and testing.',
-    description:
-      'A simulation platform for generating signals, running scenarios and testing Signal K integrations in a controlled environment.',
-    features: [
-      'Deterministic signal generation',
-      'Shared scenario and channel registry',
-      'Publishing to Signal K',
-      'Test bench with runs and sample storage',
-    ],
-    specs: [
-      { label: 'Use', value: 'Development, diagnostics and testing' },
-      { label: 'Integration', value: 'Signal K over WebSocket or HTTP' },
-    ],
-    audience: 'Developers, integrators and training or R&D teams.',
-  },
-  'pasarela-sensores': {
-    name: 'Open Marine sensor gateway',
-    tagline: 'Sensor and navigation data integration for your vessel.',
-    description:
-      'A tailored integration that collects data from the sensors and equipment available on board and shares it with Open Marine.',
-    features: [
-      'Connection of data sources according to compatibility',
-      'Signal K integration',
-      'Configuration adapted to the existing instruments',
-    ],
-    specs: [
-      { label: 'Configuration', value: 'Tailored to each installation' },
-      { label: 'Connectivity', value: 'Depending on devices and adapters' },
-    ],
-    audience: 'Owners and professionals who need to integrate existing instrumentation.',
   },
 };

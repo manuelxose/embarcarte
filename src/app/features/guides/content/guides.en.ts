@@ -5,11 +5,11 @@ export const GUIDES_EN: Record<GuideSlug, GuideText> = {
   'que-es-signal-k': { title: 'What is Signal K and how does it connect your boat data?', description: 'An introduction to Signal K, instruments and onboard data exchange.', sections: [
     ['A common language for instruments', 'Signal K is an open format for sharing marine data on a network. A gateway can receive data from compatible instruments and make it available to different applications, avoiding a separate connection for every display.'],
     ['What to check before installation', 'Identify your equipment interfaces, power requirements and necessary adapters. Compatibility depends on each instrument and its configuration; consult the manuals and test the data before relying on it underway.'],
-    ['Signal K with Open Marine', 'Open Marine uses Signal K as a data bus to show information on devices connected to the boat network. Installation and integration can be adapted to existing equipment.'],
+    ['Signal K with Embarcarte', 'Embarcarte uses Signal K as a data bus to show information on devices connected to the boat network. Installation and integration can be adapted to existing equipment.'],
   ] },
   'cartas-nauticas-sin-internet': { title: 'Offline nautical charts: preparing for navigation without internet', description: 'How to manage local charts and make sure they are available on board.', sections: [
     ['Prepare your charts before departure', 'Mobile coverage is not guaranteed at sea. Keeping authorised charts in local storage makes them available without a connection, provided your equipment and onboard network are working.'],
-    ['Formats and licences', 'Check the coverage, currency and licence of each source. Open Marine Charts supports MBTiles and import workflows for raster files and unencrypted S-57; it does not decrypt protected commercial charts.'],
+    ['Formats and licences', 'Check the coverage, currency and licence of each source. Embarcarte Navigator supports MBTiles and import workflows for raster files and unencrypted S-57; it does not decrypt protected commercial charts.'],
     ['Have a backup plan', 'Check your charts and power supply before departure and carry appropriate alternative navigation resources. An application does not replace a proper lookout or navigation procedures.'],
   ] },
   'ais-barcos-receptor': { title: 'Boat AIS: what a receiver shows and its limitations', description: 'Understand AIS data, reception and its limitations when navigating.', sections: [
@@ -33,18 +33,18 @@ export const GUIDES_EN: Record<GuideSlug, GuideText> = {
     ['Testing and supervision', 'Configure and test the system in controlled conditions with qualified personnel. An autopilot does not replace a watch, lookout or the skipper’s responsibilities.'],
   ] },
   'raspberry-pi-navegacion': { title: 'Raspberry Pi on a boat: a compact navigation computer', description: 'Considerations for installing a small computer on an onboard network.', sections: [
-    ['An onboard data hub', 'A compact computer can run services that collect instrument data and show it on screens connected to the boat network. Open Marine is designed to run on a Raspberry Pi or development computer.'],
+    ['An onboard data hub', 'A compact computer can run services that collect instrument data and show it on screens connected to the boat network. Embarcarte is designed to run on a Raspberry Pi or development computer.'],
     ['Power and storage', 'Plan electrical protection, ventilation, moisture protection and suitable storage. Chart data can take considerable space, so plan backups and updates.'],
     ['Availability and backup', 'Check startup and local access before departure. Keep appropriate independent navigation resources: any computer, network or power supply can fail.'],
   ] },
   'red-wifi-barco': { title: 'How to share boat instrument data over local Wi-Fi', description: 'The basics of viewing onboard instruments from tablets and laptops.', sections: [
     ['A local network for screens', 'Onboard Wi-Fi allows tablets and laptops to access local services without necessarily depending on internet access. The server and devices must be connected to the configured network.'],
     ['Security and coverage', 'Protect access with suitable credentials, keep equipment updated and limit exposed services. Check coverage where devices will be used and ensure the power supply is reliable.'],
-    ['Screens and availability', 'The Open Marine interface is accessed through a browser. Data availability depends on connected sensors and on the server and network remaining operational.'],
+    ['Screens and availability', 'The Embarcarte interface is accessed through a browser. Data availability depends on connected sensors and on the server and network remaining operational.'],
   ] },
   'gps-ais-instrumentos-barco': { title: 'Combine GPS, AIS and boat sensors on one screen', description: 'Plan navigation data integration without replacing every instrument.', sections: [
     ['Inventory your equipment', 'Identify GPS, AIS, depth and wind sensors, along with their outputs and versions. Devices do not all provide the same data or use the same interface.'],
-    ['Gateway and data network', 'A compatible gateway can convert or distribute data for an application to display together. In Open Marine, Signal K provides the data bus between sources and the interface.'],
+    ['Gateway and data network', 'A compatible gateway can convert or distribute data for an application to display together. In Embarcarte, Signal K provides the data bus between sources and the interface.'],
     ['Verify on board', 'Compare readings with the original instruments, check units and duplicate sources, and document the installation. Unreliable data must not be the sole basis for a decision.'],
   ] },
   'electronica-nautica-abierta': { title: 'Open marine electronics: benefits and decisions before you start', description: 'What open technology means and how to plan an expandable installation.', sections: [
@@ -89,12 +89,12 @@ export const GUIDES_EN: Record<GuideSlug, GuideText> = {
   ] },
   'cartas-mbtiles-navegacion': { title: 'What is MBTiles and how can it be used for nautical charts?', description: 'Understand tiled chart files and their limitations offline.', sections: [
     ['A tiled database', 'MBTiles stores map tiles in a SQLite database. It may contain raster or vector data; the format alone does not guarantee authorised, current nautical information.'],
-    ['Import and check coverage', 'Open Marine Charts can import MBTiles and serve tiles on the local network. Before departure, check the area, detail levels, symbology and data age on the device you will use.'],
+    ['Import and check coverage', 'Embarcarte Navigator can import MBTiles and serve tiles on the local network. Before departure, check the area, detail levels, symbology and data age on the device you will use.'],
     ['Licences and backup', 'Use sources licensed for your intended use. Carry the navigation resources and charts required or appropriate for your vessel and area.'],
   ] },
-  'cartas-s57-s63-diferencias': { title: 'S-57 vs S-63 charts: differences and Open Marine support', description: 'Understand unencrypted ENC data and protected commercial charts.', sections: [
+  'cartas-s57-s63-diferencias': { title: 'S-57 vs S-63 charts: differences and Embarcarte support', description: 'Understand unencrypted ENC data and protected commercial charts.', sections: [
     ['Format and protection', 'S-57 is a hydrographic data exchange standard; S-63 provides a protection scheme for ENC data. Having a file does not mean every application can use it or that its licence permits use.'],
-    ['Open Marine support', 'Open Marine Charts supports importing and converting unencrypted S-57. It does not decrypt S-63 or protected commercial charts.'],
+    ['Embarcarte support', 'Embarcarte Navigator supports importing and converting unencrypted S-57. It does not decrypt S-63 or protected commercial charts.'],
     ['Before departure', 'Check the source, coverage, updates and licence. Software does not turn an unauthorised or outdated source into a suitable navigation chart.'],
   ] },
   'actualizar-cartas-nauticas-offline': { title: 'How to organise offline nautical chart updates', description: 'Review chart sources, coverage and local copies before a voyage.', sections: [

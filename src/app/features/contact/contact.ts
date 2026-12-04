@@ -7,7 +7,9 @@ import { TranslationService } from '../../core/i18n/translation.service';
 import type { TranslationKey } from '../../i18n/dictionary';
 import { SeoService, breadcrumb, pageSeo } from '../../core/seo.service';
 import { SITE } from '../../core/site.config';
+import { IMAGES } from '../../core/images';
 import { localized } from '../../shared/models/localized';
+import { Icon } from '../../shared/ui/icon';
 import { CONTACT_PAGE } from './content/contact.content';
 
 type Status = 'idle' | 'sending' | 'sent' | 'error';
@@ -26,19 +28,36 @@ const TOPICS = [
 
 @Component({
   selector: 'app-contact',
-  imports: [ReactiveFormsModule, RouterLink],
+  imports: [ReactiveFormsModule, RouterLink, Icon],
   template: `
-    <section class="section-pad">
+    <section class="page-hero" style="padding-bottom: 100px">
+      <div class="wrap">
+        <nav class="crumbs" [attr.aria-label]="i18n.t('a11y.breadcrumb')">
+          <a [routerLink]="locale.url('home')">{{ i18n.t('nav.home') }}</a> / <span>{{ i18n.t('nav.contact') }}</span>
+        </nav>
+        <p class="eyebrow">{{ c().eyebrow }}</p>
+        <h1 class="display h-xl">{{ c().heading[0] }} <em>{{ c().heading[1] }}</em></h1>
+        <p class="lead">{{ c().lead }}</p>
+      </div>
+    </section>
+
+    <section class="section-pad" style="padding-top: 24px">
       <div class="wrap contact-grid">
         <div>
-          <p class="eyebrow">{{ c().eyebrow }}</p>
-          <h1 class="display h-lg">{{ c().heading[0] }}<br />{{ c().heading[1] }}</h1>
-          <p class="contact-copy">
-            {{ c().lead }}
-            {{ c().emailPrefix }}
-            <a class="text-link" [href]="'mailto:' + site.email">{{ site.email }}</a>.
-          </p>
-          <div class="contact-note"><span class="contact-dot"></span> {{ c().note }}</div>
+          <div class="contact-cards" style="margin-top: 0">
+            <div class="contact-card">
+              <span class="card-icon"><app-icon name="mail" style="width: 22px; height: 22px" /></span>
+              <div>
+                <strong>{{ c().emailPrefix }}</strong>
+                <a [href]="'mailto:' + site.email">{{ site.email }}</a>
+              </div>
+            </div>
+            <div class="contact-card">
+              <span class="card-icon"><app-icon name="clock" style="width: 22px; height: 22px" /></span>
+              <div><strong>{{ c().note }}</strong></div>
+            </div>
+          </div>
+          <div class="media-wave"><img [src]="images.shore" alt="" width="1200" height="960" loading="lazy" decoding="async" /></div>
         </div>
 
         @if (status() === 'sent') {
@@ -47,7 +66,7 @@ const TOPICS = [
             <p class="muted">{{ i18n.t('contact.sentText') }}</p>
           </div>
         } @else {
-          <form class="form" [formGroup]="form" (ngSubmit)="submit()" novalidate>
+          <form class="form form-card" [formGroup]="form" (ngSubmit)="submit()" novalidate>
             <label for="name">{{ i18n.t('contact.name') }}</label>
             <input id="name" formControlName="name" autocomplete="name" [placeholder]="i18n.t('contact.namePlaceholder')" required />
             <label for="email">{{ i18n.t('contact.email') }}</label>
@@ -76,7 +95,7 @@ const TOPICS = [
               <p class="error" role="alert">{{ i18n.t('contact.error', { email: site.email }) }}</p>
             }
             <button class="button button-dark" type="submit" [disabled]="status() === 'sending'">
-              {{ status() === 'sending' ? i18n.t('contact.sending') : i18n.t('contact.send') }} <span aria-hidden="true">↗</span>
+              {{ status() === 'sending' ? i18n.t('contact.sending') : i18n.t('contact.send') }} <span aria-hidden="true">→</span>
             </button>
           </form>
         }
@@ -89,6 +108,7 @@ export class Contact {
   protected readonly locale = inject(LocaleService);
   protected readonly i18n = inject(TranslationService);
   protected readonly site = SITE;
+  protected readonly images = IMAGES;
   protected readonly topics = TOPICS;
   protected readonly c = computed(() => localized(CONTACT_PAGE, this.locale.locale()));
   protected readonly status = signal<Status>('idle');

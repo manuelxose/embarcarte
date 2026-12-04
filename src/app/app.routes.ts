@@ -4,10 +4,16 @@ import type { RouteId } from './core/i18n/locale-routes';
 import { SAMPLE_PRODUCTS } from './core/sample-products';
 import { adminGuard, authGuard } from './core/guards';
 import { findGuide } from './features/guides/models/guides';
-import { findTechnology } from './features/technology/models/technology';
+import { RETIRED_TECHNOLOGY, findTechnology } from './features/technology/models/technology';
 
 /** Path of a semantic route, so public URLs are written once, in the registry. */
 const path = (id: RouteId, locale: 'es' | 'en'): string => LOCALIZED_ROUTES[id][locale];
+
+/** Current address of a technology page, following retired slugs to the product that replaced them. */
+const technologyUrl = (slug: string, locale: 'es' | 'en'): string => {
+  const target = Object.hasOwn(RETIRED_TECHNOLOGY, slug) ? RETIRED_TECHNOLOGY[slug] : slug;
+  return '/' + (target ? path('technologyDetail', locale).replace(':slug', target) : path('technology', locale));
+};
 
 const technologyExists: CanMatchFn = (_route, segments) => !!findTechnology(segments.at(-1)?.path ?? '');
 const guideExists: CanMatchFn = (_route, segments) => !!findGuide(segments.at(-1)?.path ?? '');
@@ -119,7 +125,14 @@ export const routes: Routes = [
   // Direcciones antiguas
   { path: 'open-marine', redirectTo: '/tecnologia', pathMatch: 'full' },
   { path: 'productos', redirectTo: '/tecnologia', pathMatch: 'full' },
-  { path: 'productos/:slug', redirectTo: ({ params }) => `/tecnologia/${params['slug']}` },
+  { path: 'productos/:slug', redirectTo: ({ params }) => technologyUrl(params['slug'], 'es') },
+  ...Object.keys(RETIRED_TECHNOLOGY).flatMap((slug) =>
+    (['es', 'en'] as const).map((locale) => ({
+      path: path('technologyDetail', locale).replace(':slug', slug),
+      redirectTo: technologyUrl(slug, locale),
+      pathMatch: 'full' as const,
+    })),
+  ),
 
   { path: '**', loadComponent: () => import('./features/not-found/not-found').then((m) => m.NotFound) },
 ];

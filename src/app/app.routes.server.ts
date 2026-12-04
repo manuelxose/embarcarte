@@ -4,7 +4,7 @@ import type { RouteId } from './core/i18n/locale-routes';
 import { LOCALES } from './core/i18n/locale.types';
 import type { Locale } from './core/i18n/locale.types';
 import { GUIDE_SLUGS } from './features/guides/models/guides';
-import { TECHNOLOGY } from './features/technology/models/technology';
+import { RETIRED_TECHNOLOGY, TECHNOLOGY } from './features/technology/models/technology';
 
 /** Path of a semantic route in a locale: the registry is the only list of public URLs. */
 const path = (id: RouteId, locale: Locale): string => LOCALIZED_ROUTES[id][locale];
@@ -34,6 +34,14 @@ const DETAILS: readonly { readonly id: RouteId; readonly slugs: readonly string[
 const prerender = (id: RouteId, locale: Locale): ServerRoute => ({ path: path(id, locale), renderMode: RenderMode.Prerender });
 
 export const serverRoutes: ServerRoute[] = [
+  // Fichas retiradas: 301 al producto que las incluye (antes que el detalle con :slug).
+  ...LOCALES.flatMap((locale) =>
+    Object.keys(RETIRED_TECHNOLOGY).map((slug): ServerRoute => ({
+      path: path('technologyDetail', locale).replace(':slug', slug),
+      renderMode: RenderMode.Server,
+      status: 301,
+    })),
+  ),
   ...LOCALES.flatMap((locale) => PRERENDERED.map((id) => prerender(id, locale))),
   ...LOCALES.flatMap((locale) =>
     DETAILS.map(({ id, slugs }) => ({

@@ -44,11 +44,11 @@ const csrShells = (() => {
         .replace('<html lang="es"', '<html lang="en"')
         .replace(
           /<title>[^<]*<\/title>/,
-          '<title>Embarcarte · Open marine technology</title>',
+          '<title>Embarcarte · Marine electronics to upgrade your boat</title>',
         )
         .replace(
           /<meta name="description" content="[^"]*">/,
-          '<meta name="description" content="Embarcarte designs and sells open marine technology: navigation electronics, charts, instrumentation and autopilot with Open Marine.">',
+          '<meta name="description" content="Upgrade your boat’s electronics without switching brands: keep your instruments and see all your data on your phone, tablet or computer.">',
         ),
     } satisfies Record<'es' | 'en', string>;
   } catch {
