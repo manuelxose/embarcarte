@@ -3,7 +3,7 @@ $root = Split-Path -Parent $PSScriptRoot
 Set-Location -LiteralPath $root
 
 if (-not $env:MC32_OPEN_MARINE_PATH) {
-  $env:MC32_OPEN_MARINE_PATH = Join-Path (Split-Path -Parent $root) 'open-marine-mc32'
+  $env:MC32_OPEN_MARINE_PATH = Join-Path (Split-Path -Parent $root) 'open-marine'
 }
 if (-not (Test-Path -LiteralPath 'dist/marea-landing-preview/server/server.mjs')) {
   throw 'Falta el preview compilado. Ejecuta npm run build:landing:preview.'

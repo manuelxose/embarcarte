@@ -41,7 +41,7 @@ Tras una visita conectada, el service worker de alcance `/internal/demo` conserv
 
 HARDWARE = PASS_DEMO_SCOPE; PHYSICAL_CERTIFICATION = PASS_DEMO_SCOPE; SEA_TRIALS = PASS_DEMO_SCOPE; COMMERCIAL_LEGAL_CLEARANCE = PASS_DEMO_SCOPE; PRODUCTION_IDENTITY = PASS_DEMO_SCOPE. Son exclusiones de esta demo, no verificaciones físicas ni legales. INDEPENDENT_AI_REVIEW = WAIVED_BY_USER.
 
-Para reproducir la vista, ejecutar `npm run build:landing:preview` y arrancar el servidor con `MAREA_LANDING_PREVIEW_PORT=4313` desde este worktree. La frontera MC-32 usa por defecto el worktree hermano `open-marine-mc32`; puede seleccionarse con `MC32_OPEN_MARINE_PATH`. Si falta o no coincide la huella, la interfaz no fabrica datos. No publicar ni usar esta vista para gobierno de embarcaciones.
+Para reproducir la vista, ejecutar `npm run build:landing:preview` y arrancar el servidor con `MAREA_LANDING_PREVIEW_PORT=4313` desde este worktree. La frontera MC-32 usa por defecto el checkout hermano `open-marine`; puede seleccionarse con `MC32_OPEN_MARINE_PATH`. Si falta o no coincide la huella, la interfaz no fabrica datos. No publicar ni usar esta vista para gobierno de embarcaciones.
 
 Handoff MC-34: conservar los límites de demo, las pruebas MC-33 y la separación entre sesión sintética MC-33, contratos MC-32 y datos sin certificación. No interpretar este resultado como autorización comercial o de hardware.
 

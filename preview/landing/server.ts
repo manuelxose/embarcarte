@@ -103,7 +103,7 @@ async function mc35Safety() {
   return (mc35SafetyPromise ??= (async () => {
     const root = process.cwd();
     const marine = resolve(
-      process.env['MC32_OPEN_MARINE_PATH'] ?? resolve(root, '../open-marine-mc32'),
+      process.env['MC32_OPEN_MARINE_PATH'] ?? resolve(root, '../open-marine'),
     );
     const pin = JSON.parse(await readFile(resolve(root, 'scripts/mc32-contract-pin.json'), 'utf8'));
     const { createMc35Mc32Safety } = await import(
@@ -359,7 +359,7 @@ async function createSnapshot(vessel = 'DEMO-VESSEL-01') {
   }
   const root = process.cwd();
   const marine = resolve(
-    process.env['MC32_OPEN_MARINE_PATH'] ?? resolve(root, '../open-marine-mc32'),
+    process.env['MC32_OPEN_MARINE_PATH'] ?? resolve(root, '../open-marine'),
   );
   const pin = JSON.parse(await readFile(resolve(root, 'scripts/mc32-contract-pin.json'), 'utf8'));
   const pinModule = await import(
@@ -783,7 +783,7 @@ app.post(
         }
         const root = process.cwd();
         const marine = resolve(
-          process.env['MC32_OPEN_MARINE_PATH'] ?? resolve(root, '../open-marine-mc32'),
+          process.env['MC32_OPEN_MARINE_PATH'] ?? resolve(root, '../open-marine'),
         );
         const pin = JSON.parse(
           await readFile(resolve(root, 'scripts/mc32-contract-pin.json'), 'utf8'),

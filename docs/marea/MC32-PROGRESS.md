@@ -113,6 +113,13 @@ independent physical emergency stop is still required. The original Open Marine 
 and deployed systems are not modified by that worktree. No authentication or physical
 safety approval is claimed. An independent review found no HTTP mutation bypass in the
 examined implementation, but did not accept MC-32; other motor paths remain outside it.
+
+Update (M1 of the Open Marine roadmap): that branch is now merged into the Open Marine
+main line and the separate `open-marine-mc32` worktree is retired; the sibling checkout
+is `../open-marine`. HTTP commands are accepted again only with
+`Authorization: Bearer <AP_API_TOKEN>` (no token configured rejects every command);
+GET stays open. `requireSimulatedMotor` still refuses any non-simulated motor backend.
+The paragraph above remains the historical record of the interim read-only API.
 The API starts before the engine so a rejected host or failed bind cannot start the
 motor; the reviewer verified this ordering statically, not through a full startup test.
 

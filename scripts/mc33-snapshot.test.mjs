@@ -5,7 +5,7 @@ import { pathToFileURL } from 'node:url';
 import { createMc33Snapshot } from './mc33-snapshot.mjs';
 
 test('snapshot publishes four admitted families in one synthetic session', async () => {
-  const marine = process.env.MC32_OPEN_MARINE_PATH ?? resolve('../open-marine-mc32');
+  const marine = process.env.MC32_OPEN_MARINE_PATH ?? resolve('../open-marine');
   const contract = await import(
     pathToFileURL(resolve(marine, 'marine-data-contract/dist/index.js'))
   );
@@ -17,7 +17,7 @@ test('snapshot publishes four admitted families in one synthetic session', async
 });
 
 test('separate fleet vessels have separate admitted identities and sessions', async () => {
-  const marine = process.env.MC32_OPEN_MARINE_PATH ?? resolve('../open-marine-mc32');
+  const marine = process.env.MC32_OPEN_MARINE_PATH ?? resolve('../open-marine');
   const contract = await import(
     pathToFileURL(resolve(marine, 'marine-data-contract/dist/index.js'))
   );

@@ -10,14 +10,14 @@ test('actual MC32 safety events latch and reject unhealthy recovery', async () =
   const pin = JSON.parse(await readFile('scripts/mc32-contract-pin.json', 'utf8'));
   await assert.rejects(
     createMc35Mc32Safety({
-      marine: resolve(process.env.MC32_OPEN_MARINE_PATH ?? '../open-marine-mc32'),
+      marine: resolve(process.env.MC32_OPEN_MARINE_PATH ?? '../open-marine'),
       contractHash: '0'.repeat(64),
       state: () => ({ health: {} }),
     }),
     /INCOMPATIBLE_CONTRACT_FINGERPRINT/,
   );
   const bridge = await createMc35Mc32Safety({
-    marine: resolve(process.env.MC32_OPEN_MARINE_PATH ?? '../open-marine-mc32'),
+    marine: resolve(process.env.MC32_OPEN_MARINE_PATH ?? '../open-marine'),
     contractHash: pin.sha256,
     now: () => 1000000,
     state: () => ({ health: { gnss: healthy, hub: true, supervisor: true } }),
@@ -38,7 +38,7 @@ test('expired MC32 simulation credentials fail closed and a new session can reco
   let now = 1_000_000;
   const pin = JSON.parse(await readFile('scripts/mc32-contract-pin.json', 'utf8'));
   const bridge = await createMc35Mc32Safety({
-    marine: resolve(process.env.MC32_OPEN_MARINE_PATH ?? '../open-marine-mc32'),
+    marine: resolve(process.env.MC32_OPEN_MARINE_PATH ?? '../open-marine'),
     contractHash: pin.sha256,
     now: () => now,
     state: () => ({ health: { gnss: true, hub: true, supervisor: true } }),
