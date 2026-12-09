@@ -5,7 +5,7 @@ import { pathToFileURL } from 'node:url';
 import { admitMc34Speed } from './mc34-motion.mjs';
 
 test('dynamic synthetic speed passes through MC-32 and invalid input cannot be admitted', async () => {
-  const marine = process.env.MC32_OPEN_MARINE_PATH ?? resolve('../open-marine-mc32');
+  const marine = process.env.MC32_OPEN_MARINE_PATH ?? resolve('../open-marine');
   const contract = await import(
     pathToFileURL(resolve(marine, 'marine-data-contract/dist/index.js'))
   );

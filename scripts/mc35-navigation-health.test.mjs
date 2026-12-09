@@ -10,7 +10,7 @@ test('admitted MC33 snapshot and session isolate loss, staleness and recovery', 
   const contract = await import(
     pathToFileURL(
       resolve(
-        process.env.MC32_OPEN_MARINE_PATH ?? '../open-marine-mc32',
+        process.env.MC32_OPEN_MARINE_PATH ?? '../open-marine',
         'marine-data-contract/dist/index.js',
       ),
     )

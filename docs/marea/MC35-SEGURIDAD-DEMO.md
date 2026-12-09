@@ -36,7 +36,7 @@ Resultado: **25/25 pruebas superadas** (9 del modelo MC-35, 1 del servicio MC-35
 
 El puente real rechaza huellas incompatibles, recuperación sin salud y credenciales caducadas; una sesión nueva puede detener y recuperar la simulación. El reinicio pierde los historiales en memoria y no constituye evidencia de persistencia duradera. Esta matriz solo cubre la demo de software.
 
-Para ejecutar el puente, compilar antes el simulador de Open Marine correspondiente con `npx tsc -p marine-autopilot-engine/tsconfig.json` en el worktree `open-marine-mc32`. El puente comprueba la huella del contrato y de los tres archivos compilados que utiliza; si faltan o difieren, la recuperación falla cerrada. La ruta se puede configurar con `MC32_OPEN_MARINE_PATH`.
+Para ejecutar el puente, compilar antes el simulador de Open Marine correspondiente con `npx tsc -p marine-autopilot-engine/tsconfig.json` en el checkout `open-marine`. El puente comprueba la huella del contrato y de los tres archivos compilados que utiliza; si faltan o difieren, la recuperación falla cerrada. La ruta se puede configurar con `MC32_OPEN_MARINE_PATH`.
 
 ## Plan futuro de validación física — no ejecutado
 

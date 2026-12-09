@@ -9,7 +9,7 @@ change to the covered inputs requires review and an explicit pin update.
 With both worktrees available, from the Open Marine checkout in PowerShell:
 
 ```powershell
-$env:MC32_EMBARCARTE_PATH = '../embarcarte-mc32'
+$env:MC32_EMBARCARTE_PATH = '../embarcarte'
 npm run build:contract
 npm run test:mc32:cross
 ```

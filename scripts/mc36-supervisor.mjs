@@ -18,7 +18,7 @@ const credentials = Object.fromEntries(
 );
 
 export async function createDemoSupervisor({ headless = false } = {}) {
-  const marine = resolve(process.env.MC32_OPEN_MARINE_PATH ?? resolve(root, '../open-marine-mc32'));
+  const marine = resolve(process.env.MC32_OPEN_MARINE_PATH ?? resolve(root, '../open-marine'));
   const pin = JSON.parse(await readFile(resolve(root, 'scripts/mc32-contract-pin.json'), 'utf8'));
   await createMc35Mc32Safety({ marine, contractHash: pin.sha256, state: () => null });
   const browser = await chromium.launch({ headless });

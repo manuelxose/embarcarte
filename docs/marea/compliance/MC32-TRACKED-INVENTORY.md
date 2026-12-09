@@ -12,7 +12,7 @@ From the Embarcarte worktree, with the isolated Open Marine worktree alongside i
 
 ```powershell
 node scripts/mc32-tracked-inventory.mjs check . docs/marea/compliance/mc32-tracked-inventory.json
-node scripts/mc32-tracked-inventory.mjs check ../open-marine-mc32 ../open-marine-mc32/docs/mc32-tracked-inventory.json
+node scripts/mc32-tracked-inventory.mjs check ../open-marine ../open-marine/docs/mc32-tracked-inventory.json
 node --test scripts/mc32-tracked-inventory.test.mjs
 ```
 

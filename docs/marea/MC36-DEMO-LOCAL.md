@@ -4,7 +4,7 @@ Esta es una demostración sintética interna, no apta para navegación ni actuac
 
 ## Preparación
 
-Requisitos: Node.js 22.12+ de la rama 22 o 24+ (probado con 24.18), npm, Chromium para pruebas y dos repositorios hermanos. La revisión de [Open Marine](https://github.com/manuelxose/open-marine) utilizada para la integración MC-32 es `3ed9a299dd087d2d4874125b5e2fc3b74dcd359b`. Mantener esa revisión en `../open-marine-mc32`, o indicar su ruta absoluta mediante `MC32_OPEN_MARINE_PATH`. No modificar un checkout ajeno; crear uno aislado si es necesario.
+Requisitos: Node.js 22.12+ de la rama 22 o 24+ (probado con 24.18), npm, Chromium para pruebas y dos repositorios hermanos. Open Marine ya integra MC-32 en su línea principal (revisión `a37ac38`, PR manuelxose/open-marine#16). Mantener esa revisión o una posterior con la misma huella en `../open-marine`, o indicar su ruta absoluta mediante `MC32_OPEN_MARINE_PATH`. No modificar un checkout ajeno; crear uno aislado si es necesario.
 
 En Open Marine instalar las dependencias y compilar el contrato y el simulador:
 

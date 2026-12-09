@@ -6,7 +6,7 @@ import { createMc33Snapshot } from './mc33-snapshot.mjs';
 import { Mc33State } from '../preview/landing/mc33-state.ts';
 
 test('one server session feeds the three consumers atomically and recovers after tampering', async () => {
-  const marine = process.env.MC32_OPEN_MARINE_PATH ?? resolve('../open-marine-mc32');
+  const marine = process.env.MC32_OPEN_MARINE_PATH ?? resolve('../open-marine');
   const contract = await import(
     pathToFileURL(resolve(marine, 'marine-data-contract/dist/index.js'))
   );

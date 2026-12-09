@@ -10,7 +10,7 @@ import { assertContractFingerprint } from './mc32-contract-pin.mjs';
 const pin = {
   'sim/authenticated-simulation.js':
     'a3687b7e721b558f5a8acb745aa0d7cf040f8f8c8dc947529d73a71737fb8c9f',
-  'sim/sim-world.js': '3cdff371fadf0035fdcf2de0c08196ac7f0d57827c787e136a5d06bbf253da16',
+  'sim/sim-world.js': 'd9203eccb8229638c867c50529d73232f5716bef24d84030eb3caea6594a87f4',
   'control/angle-utils.js': '1c8c7883d22540fdd99d4215e55624423c92a0fa810e85cef74ce0e081c0029a',
 };
 
@@ -36,7 +36,7 @@ export async function createMc35Mc32Safety({
     hash.update(`${file}:`);
     hash.update(await readFile(resolve(contractDist, file)));
   }
-  if (hash.digest('hex') !== '67e91e626af0292f8ea94f5cf0c5d4615734255115652143c5c2ea7a70fcc701')
+  if (hash.digest('hex') !== '7aca3f21ee3c8f1c9beec50ea9a3ddf6ffad11d65df135823181e3ac7e708e14')
     throw new Error('INCOMPATIBLE_MC32_DISTRIBUTION');
   const engineFile = resolve(dist, 'sim/authenticated-simulation.js');
   if (

@@ -7,7 +7,7 @@ import { assertContractFingerprint } from './mc32-contract-pin.mjs';
 import { createMc33MotionIngestion, mc33MotionSample } from './mc33-motion-ingestion.mjs';
 
 test('shared MC-32 contract feeds only authorized synthetic observations and recovers', async () => {
-  const marine = process.env.MC32_OPEN_MARINE_PATH ?? resolve('../open-marine-mc32');
+  const marine = process.env.MC32_OPEN_MARINE_PATH ?? resolve('../open-marine');
   const pin = JSON.parse(readFileSync(new URL('./mc32-contract-pin.json', import.meta.url)));
   assertContractFingerprint(marine, pin.sha256);
   const contract = await import(
@@ -60,7 +60,7 @@ test('shared MC-32 contract feeds only authorized synthetic observations and rec
 });
 
 test('MC-32 grants are restricted to the selected synthetic device', async () => {
-  const marine = process.env.MC32_OPEN_MARINE_PATH ?? resolve('../open-marine-mc32');
+  const marine = process.env.MC32_OPEN_MARINE_PATH ?? resolve('../open-marine');
   const contract = await import(
     pathToFileURL(resolve(marine, 'marine-data-contract/dist/index.js'))
   );

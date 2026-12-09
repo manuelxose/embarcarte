@@ -11,7 +11,7 @@ La velocidad introducida en línea pasa por el contrato MC-32 en el servidor de 
 
 El selector reinicia datos y alertas de la simulación. La preferencia de DISPLAY y la ruta MC-33 persisten según las pruebas; no se promete persistencia de alertas ni mediciones MC-34 tras recargar. Los 17 escenarios, sus reglas y recuperación se describen en [MC34-ESCENARIOS.md](MC34-ESCENARIOS.md).
 
-Para ejecutar: `npm ci`, `npm run build:landing:preview`, `$env:MAREA_LANDING_PREVIEW_PORT='4313'`, `npm run serve:landing:preview`, y abrir `http://127.0.0.1:4313/internal/demo`. El contrato compilado de Open Marine se encuentra por defecto en `../open-marine-mc32`; su huella se comprueba y la vista no fabrica admisión de servidor si no está disponible. `npm run test:mc34` y `npm run test:mc34:e2e` ejecutan las pruebas específicas.
+Para ejecutar: `npm ci`, `npm run build:landing:preview`, `$env:MAREA_LANDING_PREVIEW_PORT='4313'`, `npm run serve:landing:preview`, y abrir `http://127.0.0.1:4313/internal/demo`. El contrato compilado de Open Marine se encuentra por defecto en `../open-marine`; su huella se comprueba y la vista no fabrica admisión de servidor si no está disponible. `npm run test:mc34` y `npm run test:mc34:e2e` ejecutan las pruebas específicas.
 
 La revisión independiente de IA se dispensó expresamente para esta demo; no se declara una revisión independiente aprobada. El grafo no existía en este worktree y no se generó uno nuevo.
 
